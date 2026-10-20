@@ -45,9 +45,25 @@ void Dial::paint(juce::Graphics& g) {
     const float a0 = face.a0, a1 = face.a1;
     const float av = uigeom::dialAngle(face, norm_);
 
+    // EQX-ARC-1 fix (card t_937adece; proven by V1 card t_2783c2af against
+    // JUCE 9.0.4 juce_Path.h): Path::addArc angles are ABSOLUTE radians
+    // measured clockwise with 0 at the top-centre of the ellipse ("where 0
+    // is the top-centre"; the last angle is an end angle, not a sweep, and
+    // values > 2*Pi are intended for multi-turn spans), while uigeom's
+    // dialFace/dialAngle angles are trig-convention radians consumed via
+    // cos/sin (0 at 3 o'clock). The old code passed RELATIVE sweeps
+    // (a1 - a0 / av - a0) as absolute end angles -> degenerate phantom arcs;
+    // and startAsNewSubPath=false on an empty path left the subpath open, so
+    // the stroker connected from the path origin (0,0) to the arc point ->
+    // the band-coloured slash across the face and hub. Convert with
+    // theta_juce = theta_trig + pi/2 and start each arc as a new subpath:
+    // the track now spans the full 270deg band (1.25pi -> 2.75pi through
+    // 2*pi at 12 o'clock) and the value arc grows from the same start with
+    // norm, degenerating to zero length (no phantom) at norm 0.
+    const float halfPi = juce::MathConstants<float>::halfPi;   // trig -> JUCE frame
     juce::Path trackArc, valueArc;
-    trackArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0, a1 - a0);
-    valueArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0, av - a0);
+    trackArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0 + halfPi, a1 + halfPi, true);
+    valueArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0 + halfPi, av + halfPi, true);
     g.setColour(juce::Colour(0xff3d4450));
     g.strokePath(trackArc, juce::PathStrokeType(2.5f));
     g.setColour(colour_);

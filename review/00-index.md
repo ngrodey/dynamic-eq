@@ -100,3 +100,35 @@ One **new finding EQX-ARC-1** (dial-face band-coloured slash — `Path::addArc` 
 `startAsNewSubPath=false` origin connector; predicted in U1 metadata, deferred there): the harness's
 extended T-D arc-contract group deliberately stays FAIL (4 checks) as a regression guard until the
 follow-up fix card re-greens it. Dossier + repro + fix recipe: **`review/03-dossiers/v1-gui-harness.md`**.
+
+---
+
+## ARC-1 addendum — dial value-arc geometry fixed; EQX-ARC-1 closed (t_937adece, 2026-10-20, appended by @ux-designer)
+
+**EQX-ARC-1 (band-coloured slash across the dial face): FIXED and machine-verified; `eqx-gui-tests` exit 0.**
+`src/Plugin/Dial.cpp` paint() only: both `Path::addArc` calls now pass ABSOLUTE end angles converted from
+Dial's trig angles to JUCE's frame (`theta_juce = theta_trig + pi/2`; radians, clockwise, 0 at top-centre) and
+`startAsNewSubPath=true`. This removes both root causes — the relative sweeps that JUCE read as absolute end angles (phantom 135°→45° band-coloured arcs at norm 0/0.5) and
+the open-subpath connector from the component origin (0,0) that drew the slash through the face/hub in `colour_`.
+Track spans the full 270° band; value arc grows from the same start with norm, zero-length at norm 0 (no
+phantom). U1 chrome tick/hub paint and `colour_` usage unchanged.
+
+Harness now **OVERALL: PASS, exit 0**: T-B 8/8, U1 core 9/9, T-D value-arc paint contract (EQX-ARC-1) 6/6 —
+all live-dial inside-ring band px = 0, annulus 903/1010 px — U2 9/9, U3-1 7/7, U3-2 6/6; suites regression
+eqx-tests/processor/analyzer/spectral/u2/u3 all exit 0. Evidence PNGs regenerated; independent Python
+angular-sector scan confirms the 270° band with the 90° bottom gap intact (norm 0 → no arc px). One
+documented calibration touch in the harness (threshold only, semantics unchanged): the legacy-slash
+counterfactual `>=4` → `>=2` — the old margin was measured over the then-buggy `Dial::paint` base which
+contributed ~400 phantom px beneath the counterfactual's own slash; with the base fixed, the 1 px legacy line
+measures exactly 3 px vs 0 px on every live dial, so the discrimination proof is unchanged.
+
+Harness state: the counterfactual calibration lives in the V1-harness copy used for this verification
+(`.worktrees/v1-harness/tests/gui_evidence_harness.cpp`, untracked there) and is intentionally NOT committed
+in this card's commit — main-tree `tests/gui_evidence_harness.cpp` currently carries U2b's concurrent
+uncommitted harness updates (detach-glyph checks) and must be landed by the harness-owning lane, folding in
+the one-line `>=4` -> `>=2` threshold change documented above. Until that lands, main-HEAD's committed
+harness is stale against main-HEAD's code for U2-lane reasons independent of this fix.
+
+Verified in the insulated `.worktrees/v1-harness` tree (base 262c465 + f18a585 harness content + this fix),
+i.e. without U2b mid-flight WIP; shared `CMakeLists.txt` deliberately NOT touched/committed (hotspot lane).
+Run log: `review/evidence/gui_harness_run_log.txt`.

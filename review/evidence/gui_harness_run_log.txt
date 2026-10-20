@@ -11,45 +11,34 @@ ok     palette endpoint red 0xffef5350
 ok     palette hue walks purple->red (t=0 vs t=1 red-blue gap widens)
 T-B geometry (UiGeometry.h): PASS  (8 checks, 0 failed)
 
-       scan purple n=0.00: inside-ring band px=378 bbox=(29,27 100x96)  annulus=482  beyond=87  hub=3  chrome-at-tip(28,126)=4
+       scan purple n=0.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=0  beyond=0  hub=4  chrome-at-tip(28,126)=4
 ok     U1[purple n=0.00] pointer chrome px at mapped value angle beyond ring (>=3)
 ok     U1[purple n=0.00] chrome hub dot present at centre (>=2 px)
-FAIL   U1[purple n=0.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got   378.0000  want     0.0000 (tol 0.000)
+ok     U1[purple n=0.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
        [png] C:\Users\ngrod\equinox-dpeq\.worktrees\v1-harness\review\evidence\u1_dial_purple_n000.png  (160x160)
-       scan purple n=0.50: inside-ring band px=378 bbox=(29,27 100x96)  annulus=31  beyond=87  hub=3  chrome-at-tip(80,0)=4
+       scan purple n=0.50: inside-ring band px=0 bbox=(0,0 0x0)  annulus=451  beyond=0  hub=4  chrome-at-tip(80,0)=4
 ok     U1[purple n=0.50] pointer chrome px at mapped value angle beyond ring (>=3)
 ok     U1[purple n=0.50] chrome hub dot present at centre (>=2 px)
-FAIL   U1[purple n=0.50] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got   378.0000  want     0.0000 (tol 0.000)
+ok     U1[purple n=0.50] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
        [png] C:\Users\ngrod\equinox-dpeq\.worktrees\v1-harness\review\evidence\u1_dial_purple_n050.png  (160x160)
-       scan purple n=1.00: inside-ring band px=378 bbox=(29,27 100x96)  annulus=481  beyond=87  hub=3  chrome-at-tip(132,126)=4
+       scan purple n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=903  beyond=0  hub=4  chrome-at-tip(132,126)=4
 ok     U1[purple n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
 ok     U1[purple n=1.00] chrome hub dot present at centre (>=2 px)
-FAIL   U1[purple n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got   378.0000  want     0.0000 (tol 0.000)
+ok     U1[purple n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
 ok     U1[purple n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
        [png] C:\Users\ngrod\equinox-dpeq\.worktrees\v1-harness\review\evidence\u1_dial_purple_n100.png  (160x160)
-       scan red    n=1.00: inside-ring band px=405 bbox=(29,27 100x96)  annulus=538  beyond=94  hub=3  chrome-at-tip(132,126)=5
+       scan red    n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=1010  beyond=0  hub=4  chrome-at-tip(132,126)=5
 ok     U1[red    n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
 ok     U1[red    n=1.00] chrome hub dot present at centre (>=2 px)
-FAIL   U1[red    n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got   405.0000  want     0.0000 (tol 0.000)
+ok     U1[red    n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
 ok     U1[red    n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
        [png] C:\Users\ngrod\equinox-dpeq\.worktrees\v1-harness\review\evidence\u1_dial_red_n100.png  (160x160)
-       counterfactual scan: inside-ring band px=405
-ok     U1 counterfactual: legacy slash dial band px inside face (>=4 px)
+       counterfactual scan: inside-ring band px=3
+ok     U1 counterfactual: legacy slash dial band px inside face (>=2 px)
        [png] C:\Users\ngrod\equinox-dpeq\.worktrees\v1-harness\review\evidence\u1_legacy_slash_counterfactual.png  (160x160)
 U1 core - pointer at value angle beyond ring + hub dot + counterfactual (T-D): PASS  (9 checks, 0 failed)
 
-T-D value-arc paint contract - EQX-ARC-1 (architect addendum, D2 4.1): FAIL  (6 checks, 4 failed)
-       KNOWN DEFECT EQX-ARC-1: band-coloured connector crosses the dial face.
-       Root cause (proven against JUCE 9.0.4 juce_Path.h docs + direct arc-stroke
-       reproduction): Dial::paint calls Path::addArc passing a RELATIVE sweep
-       (a1 - a0 / av - a0) where the last parameter is an ABSOLUTE end angle
-       measured from 12 o'clock clockwise, while Dial's trig angles start at
-       3 o'clock; and startAsNewSubPath defaults false on an empty path, so
-       JUCE strokes a band-coloured line from component origin (0,0) to the arc
-       start -> the purple slash through hub and face. Predicted in U1 card
-       metadata and deferred there; tracked by follow-up ux-designer card.
-       Fix: addArc (..., true) + JUCE-convention absolute angles
-       (theta_juce = theta_trig + pi/2).
+T-D value-arc paint contract - EQX-ARC-1 (architect addendum, D2 4.1): PASS  (6 checks, 0 failed)
 
 ok     U2-1 no child enters 0..22 title strip
 ok     U2-1 strip hit-tests to panel at x=4/120/300/480/656
@@ -84,5 +73,5 @@ ok     U3-2 thr kept after ring                                   got   -10.2000
 U3-2 threshold drag beats Q-ring (gain ~= threshold) (T-C): PASS  (6 checks, 0 failed)
 
 OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2): PASS  (0 failed core checks)
-OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): FAIL  (4 failed contract checks)
-OVERALL: FAIL  (4 failed checks across 6 groups; exit code == failed checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: PASS  (0 failed checks across 6 groups; exit code == failed checks)
