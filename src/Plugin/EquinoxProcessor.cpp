@@ -128,9 +128,14 @@ void EquinoxProcessor::prepareToPlay(double sampleRate, int maxBlockSize) {
     scL_.resize(size_t(maxBlockSize));
     scR_.resize(size_t(maxBlockSize));
     bank_.prepareScratch(maxBlockSize);
-    // Report the spectral engine's OLA group delay so hosts (Ableton)
-    // time-compensate it against other devices on the track.
-    setLatencySamples(bank_.getSpectral().latencySamples());
+    // P-2 (decision D-b): the spectral engine's 768-sample OLA group delay is
+    // only incurred while the engine actually processes the bus — BandBank::
+    // processStereo bypasses it entirely when anyActive() is false. Seed the
+    // report from current activity instead of statically, and let
+    // processBlock() re-evaluate after every drainParams().
+    lastReportedLatency = bank_.getSpectral().anyActive()
+                        ? bank_.getSpectral().latencySamples() : 0;
+    setLatencySamples(lastReportedLatency);
 }
 
 void EquinoxProcessor::releaseResources() {}
@@ -200,6 +205,21 @@ void EquinoxProcessor::drainParams() {
 void EquinoxProcessor::processBlock(AudioBuffer<float>& buffer, MidiBuffer& midi) {
     // 1. Drain host automation / UI changes into the DSP bank at block start.
     drainParams();
+
+    // 1b. P-2 (decision D-b): reported latency must follow spectral-path
+    // activity — BandBank::processStereo takes the zero-latency biquad path
+    // whenever anyActive() is false. Recompute after drainParams() and report
+    // only on change (no per-block host spam). In JUCE 9, setLatencySamples()
+    // IS the latency-change report: it updates the base-class value the host
+    // reads via getLatencySamples() and fires
+    // updateHostDisplay(ChangeDetails().withLatencyChanged(true)) — JUCE 9 has
+    // no separate reportLatencyChange() method.
+    const int wantLatency = bank_.getSpectral().anyActive()
+                          ? bank_.getSpectral().latencySamples() : 0;
+    if (wantLatency != lastReportedLatency) {
+        setLatencySamples(wantLatency);
+        lastReportedLatency = wantLatency;
+    }
 
     const int numSamples = buffer.getNumSamples();
 

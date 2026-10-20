@@ -66,8 +66,13 @@ public:
     // Tracked pitch (Hz, 0 = unvoiced) per band for the UI.
     float* getTrackedPitchUi() { return trackedUi; }
 
-    // Latency the spectral engine adds (reported to the host for compensation).
-    int getLatencySamples() const { return bank_.getSpectral().latencySamples(); }
+    // Latency reporting is DYNAMIC (P-2 / decision D-b): processBlock() calls
+    // juce::AudioProcessor::setLatencySamples() with the spectral engine's
+    // 768-sample delay while its path is active and 0 while BandBank bypasses
+    // it. The host/wrapper reads the base (non-virtual) getLatencySamples();
+    // do NOT shadow it here with a static value — such a shadow was half of
+    // the P-2 bug. For the engine's nominal delay regardless of activity use
+    // getBank().getSpectral().latencySamples().
 
 private:
     void drainParams();
@@ -85,6 +90,9 @@ private:
     float engagementUi[eqx::kMaxBands] = {};
     float trackedUi[eqx::kMaxBands] = {};
     double sampleRateHz = 48000.0;
+    // P-2 (decision D-b): last latency value reported to the host, so the
+    // activity-aware recompute in processBlock() only re-reports on change.
+    int lastReportedLatency = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EquinoxProcessor)
 };

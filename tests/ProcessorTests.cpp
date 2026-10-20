@@ -347,6 +347,56 @@ int main() {
         }
     }
 
+    // ---- Test 10 (P-2): reported latency must track spectral-path activity.
+    // Regression: prepareToPlay statically called setLatencySamples(768), and
+    // EquinoxProcessor shadowed getLatencySamples() to always return the
+    // engine's fixed 768 — even though BandBank::processStereo bypasses the
+    // spectral engine (delay 0) whenever anyActive() is false. Hosts therefore
+    // compensated 768 samples for a bus that was never delayed.
+    // Decision D-b: recompute from spectral anyActive() after drainParams()
+    // every block; report via setLatencySamples only when the value changes.
+    {
+        EquinoxProcessor proc10;
+        proc10.setRateAndBufferSizeDetails(sr, block);
+        proc10.prepareToPlay(sr, block);
+        auto& a10 = proc10.getAPVTS();
+        auto set10 = [&](const juce::String& id, double v) {
+            auto* p = a10.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+
+        MidiBuffer midi;
+        AudioBuffer<float> b(2, block);
+
+        // All bands off: processStereo takes the pure-biquad path, the engine
+        // is bypassed -> reported latency must be 0.
+        for (int k = 0; k < 4; ++k) proc10.processBlock(b, midi);
+        check("P-2 latency 0 with spectral path bypassed",
+              proc10.getLatencySamples(), 0.0, 0.0);
+
+        // Symmetric Bell enabled: biquad path only -> latency stays 0 (it
+        // follows spectral-path activity, not mere band activity).
+        set10("en0", 1.0); set10("freq0", 200.0); set10("gain0", 6.0); set10("q0", 4.0);
+        set10("bellshape0", 0.0);
+        proc10.processBlock(b, midi);
+        check("P-2 latency 0 with symmetric Bell only",
+              proc10.getLatencySamples(), 0.0, 0.0);
+
+        // Bell + Asymmetric shape -> AsymBell band runs in the spectral
+        // engine: reported latency must become the 768-sample OLA delay.
+        set10("bellshape0", 1.0);
+        proc10.processBlock(b, midi);
+        check("P-2 latency 768 while spectral path active",
+              proc10.getLatencySamples(), 768.0, 0.0);
+
+        // P-1 pairing: disabling the last spectral band via the drain path
+        // must drop the engine path AND the reported latency back to 0.
+        set10("en0", 0.0);
+        proc10.processBlock(b, midi);
+        check("P-2 latency 0 again after disabling last spectral band",
+              proc10.getLatencySamples(), 0.0, 0.0);
+    }
+
     proc->releaseResources();
 
     printf(failures == 0 ? "\nALL PROCESSOR TESTS PASSED\n" : "\n%d PROCESSOR TEST(S) FAILED\n", failures);
