@@ -1,0 +1,622 @@
+// gui_evidence_harness.cpp — V1 GUI evidence harness (kanban card t_2783c2af,
+// open UI issue #3 / P-10). Closes HANDOFF L30-32: machine-verifies U1/U2/U3
+// headlessly with PASS/FAIL lines + PNG artifacts, per the tiered model in
+// review/02-analysis/gui-verification-strategy.md:
+//
+//   T-B  pure geometry assertions on src/Plugin/UiGeometry.h (U0's split),
+//   T-C  off-screen synthetic-mouse interaction harness (U2, U3-1, U3-2),
+//   T-D  paint-contract pixel probes (U1), with a counterfactual dial that
+//        reproduces the pre-fix "slash" so the probe is proven discriminating
+//        (same counterfactual methodology as tests/u3_synthetic_probe.cpp).
+//
+// Checks (exit code == total number of failed checks):
+//   U1    dial pointer does not cross the arc ring: chrome pointer px render
+//         at the mapped value angle OUTSIDE the ring (r+1..r+5 tick) plus a
+//         chrome hub dot at the centre (T-D); legacy-slash dial IS flagged by
+//         the same scan (counterfactual discrimination).
+//   T-D   value-arc paint contract (architect addendum, D2 4.1): no band-
+//         palette px strictly inside the ring (d < r-3); arc renders in the
+//         annulus. CURRENTLY FAILS BY DESIGN: known defect EQX-ARC-1 —
+//         Dial.cpp passes a relative sweep (av - a0) to Path::addArc whose
+//         last parameter is an ABSOLUTE end angle measured from 12 o'clock
+//         clockwise (Dial's trig angles start at 3 o'clock), and
+//         startAsNewSubPath defaults false -> band-coloured connector from
+//         component origin (0,0) slashes through the dial face/hub. Predicted
+//         in U1 card metadata and deferred there; proven pixel-exact here;
+//         tracked by a follow-up ux-designer fix card.
+//   U2    panel responds to synthetic mouseDown on the title strip (y<22)
+//         and moves (T-C); presses off the strip do not move it.
+//   U3-1  two double-clicks with NO audio running create TWO distinct bands.
+//   U3-2  threshold-line drag wins over the Q-ring when gain ~= threshold.
+//
+// Build: cmake --build build --config Debug --target eqx-gui-tests
+// Run:   build/Debug/eqx-gui-tests.exe            (from the repo root;
+//        optional argv[1] = repo root override)
+//        -> PASS/FAIL lines on stdout + PNGs written to review/evidence/
+#include "Plugin/EQDisplay.h"     // EQDisplay, bandPaletteColour, EquinoxProcessor
+#include "Plugin/BandControls.h"  // BandControls, Dial (via Dial.h), UiGeometry via Dial.cpp header
+#include "Plugin/UiGeometry.h"
+#include <juce_gui_basics/detail/juce_PointerState.h>
+#include <juce_gui_basics/detail/juce_ScalingHelpers.h>
+#include <juce_gui_basics/detail/juce_MouseInputSourceImpl.h>
+#include <cstdio>
+#include <cmath>
+#include <memory>
+#include <vector>
+
+using namespace juce;
+
+// ---------------------------------------------------------------------------
+// check plumbing (group tallies + per-section group verdicts)
+// ---------------------------------------------------------------------------
+struct Group { const char* name; int checks = 0, fails = 0; };
+
+static Group* currentGroup = nullptr;
+
+static void checkBool(const char* name, bool ok) {
+    ++currentGroup->checks;
+    if (! ok) ++currentGroup->fails;
+    printf("%-6s %s\n", ok ? "ok" : "FAIL", name);
+    fflush(stdout);
+}
+
+static void checkNum(const char* name, double got, double want, double tol) {
+    const bool ok = std::fabs(got - want) <= tol;
+    ++currentGroup->checks;
+    if (! ok) ++currentGroup->fails;
+    printf("%-6s %-58s got %10.4f  want %10.4f (tol %.3f)\n",
+           ok ? "ok" : "FAIL", name, got, want, tol);
+    fflush(stdout);
+}
+
+static void printGroupVerdict(Group& g) {
+    printf("%s: %s  (%d checks, %d failed)\n", g.name,
+           g.fails == 0 ? "PASS" : "FAIL", g.checks, g.fails);
+    fflush(stdout);
+}
+
+// ---------------------------------------------------------------------------
+// Synthetic, native-free ComponentPeer + input dispatch (pattern proven by
+// tests/u3_synthetic_probe.cpp and tests/u2_panel_drag_probe.cpp): gives
+// detail::MouseInputSourceImpl a valid peer so findComponentAt()/registerMouseDown
+// /double-click counting run against the REAL components with no window, no audio.
+// ---------------------------------------------------------------------------
+static constexpr int EDW = 1000, EDH = 620;   // fake editor parent size
+
+struct SyntheticPeer : ComponentPeer {
+    SyntheticPeer (Component& c) : ComponentPeer (c, 0) {}
+
+    void* getNativeHandle() const override { return nullptr; }
+    void setVisible (bool) override {}
+    void setTitle (const String&) override {}
+    void setBounds (const Rectangle<int>&, bool) override {}
+    Rectangle<int> getBounds() const override { return { 0, 0, EDW, EDH }; }
+    Point<float> localToGlobal (Point<float> p) override { return p; }
+    Point<float> globalToLocal (Point<float> p) override { return p; }
+    void setMinimised (bool) override {}
+    bool isMinimised() const override { return false; }
+    bool isShowing() const override { return true; }
+    bool contains (Point<int>, bool) const override { return true; }
+    void setFullScreen (bool) override {}
+    bool isFullScreen() const override { return false; }
+    void setIcon (const Image&) override {}
+    OptionalBorderSize getFrameSizeIfPresent() const override { return {}; }
+    BorderSize<int> getFrameSize() const override { return {}; }
+    bool setAlwaysOnTop (bool) override { return true; }
+    void toFront (bool) override {}
+    void toBehind (ComponentPeer*) override {}
+    bool isFocused() const override { return false; }
+    void grabFocus() override {}
+    void repaint (const Rectangle<int>&) override {}
+    void performAnyPendingRepaintsNow() override {}
+    void setAlpha (float) override {}
+    StringArray getAvailableRenderingEngines() override { return { "synthetic" }; }
+    void textInputRequired (Point<int>, TextInputTarget&) override {}
+};
+
+struct ProbeParent : Component {   // stands in for EquinoxEditor (panel clamps to parent)
+    ComponentPeer* createNewPeer (int styleFlags, void* native) override {
+        (void) styleFlags; (void) native;
+        return new SyntheticPeer (*this);
+    }
+};
+
+struct ProbeDisplay : EQDisplay {
+    ProbeDisplay (EquinoxProcessor& p) : EQDisplay (p) {}
+    ComponentPeer* createNewPeer (int styleFlags, void* native) override {
+        (void) styleFlags; (void) native;
+        return new SyntheticPeer (*this);
+    }
+};
+
+static detail::PointerState ps (Point<float> p) { return detail::PointerState().withPosition (p); }
+
+// Full down+up click pair (two of these within the double-click timeout = double click).
+static void clickPair (detail::MouseInputSourceImpl& impl, Component& comp, Point<float> p, Time t) {
+    impl.setComponentUnderMouse (&comp, ps (p), t);
+    impl.setButtons (ps (p), t, ModifierKeys::leftButtonModifier);
+    impl.setButtons (ps (p), t + RelativeTime::milliseconds (60), ModifierKeys());
+}
+
+// Down -> drag -> up gesture.
+static void dragGesture (detail::MouseInputSourceImpl& impl, Component& comp, ComponentPeer& peer,
+                         Point<float> from, Point<float> to, Time t) {
+    impl.setPeer (peer, ps (from), t);
+    impl.setComponentUnderMouse (&comp, ps (from), t);
+    impl.setButtons (ps (from), t, ModifierKeys::leftButtonModifier);
+    impl.sendMouseDrag (comp, ps (to), t + RelativeTime::milliseconds (80));
+    impl.setButtons (ps (to), t + RelativeTime::milliseconds (120), ModifierKeys());
+}
+
+// APVTS helpers (read/write raw values straight from the parameter store).
+static void setRaw (AudioProcessorValueTreeState& apvts, const String& id, double v) {
+    auto* p = apvts.getParameter (id);
+    p->setValueNotifyingHost (p->getNormalisableRange().convertTo0to1 (float (v)));
+}
+static double raw (AudioProcessorValueTreeState& apvts, const String& id) {
+    auto* p = apvts.getRawParameterValue (id);
+    return p ? double (p->load()) : -9999.0;
+}
+
+// ---------------------------------------------------------------------------
+// PNG evidence writer (headless Image -> review/evidence/)
+// ---------------------------------------------------------------------------
+static File evidenceDir;
+
+static void savePng (const Image& img, const String& filename) {
+    MemoryOutputStream mos;
+    PNGImageFormat png;
+    png.writeImageToStream (img, mos);
+    const File f = evidenceDir.getChildFile (filename);
+    if (f.replaceWithData (mos.getData(), mos.getDataSize()))
+        printf("       [png] %s  (%dx%d)\n", f.getFullPathName().toRawUTF8(),
+               img.getWidth(), img.getHeight());
+    else
+        printf("       [png] FAILED to write %s\n", f.getFullPathName().toRawUTF8());
+    fflush (stdout);
+}
+
+// ---------------------------------------------------------------------------
+// T-D pixel classification, calibrated by pixel forensics on saved evidence
+// PNGs (u1_dial_purple_n100.png hex dump): band-palette colours carry a large
+// hue spread (purple a06ae0 chroma 0.46, red ef5350 chroma 0.62 — every
+// bandPaletteColour stop has chroma >= 0.30 by construction), the pure chrome
+// tick is b0b6c0 (chroma 0.06), the hub dot renders chrome ON TOP of whatever
+// crosses the centre -> 4 purple+chrome blend pixels (77748d/60656e/a890d0/
+// 7a7591, chroma <= 0.16), probe bg 10141c chroma 0.05, and slash/text AA
+// blends stay darker (392c53 lum 0.24). Hue-spread (chroma) banding therefore
+// separates band vs chrome vs blends without nearest-reference drift.
+// ---------------------------------------------------------------------------
+static const Colour kProbeBg (0xff10141cu);
+
+static float chromaOf (Colour px) noexcept {
+    const float r = px.getFloatRed(), g = px.getFloatGreen(), b = px.getFloatBlue();
+    return std::max (std::max (r, g), b) - std::min (std::min (r, g), b);
+}
+static bool isBandPixel (Colour px) noexcept {              // band-palette-hued px
+    return px.getFloatAlpha() >= 0.5f && chromaOf (px) >= 0.30f;
+}
+static bool isChromePixel (Colour px) noexcept {            // tick / value-text chrome
+    const float r = px.getFloatRed(), g = px.getFloatGreen(), b = px.getFloatBlue();
+    return px.getFloatAlpha() >= 0.5f && r >= 0.60f && g >= 0.60f && b >= 0.60f
+        && chromaOf (px) <= 0.10f;
+}
+static bool isHubBlendPixel (Colour px) noexcept {          // hub dot painted over content
+    const float r = px.getFloatRed(), g = px.getFloatGreen(), b = px.getFloatBlue();
+    const float lum = (r + g + b) / 3.0f;
+    return px.getFloatAlpha() >= 0.5f && lum >= 0.35f && lum <= 0.85f
+        && chromaOf (px) <= 0.16f && b - r < 0.20f;
+}
+
+struct ScanCounts {
+    int bandInsideFace = 0;    // band px strictly inside ring (d < r-3): slash/connector zone
+    int bandInAnnulus = 0;     // band px in |d - r| <= 6: legitimate value-arc band
+    int bandOutsideAnnulus = 0;// band px at d > r+6: diagnostic only (readout zone)
+    int chromeHub = 0;         // hub-dot blend px within 3 px of dial centre
+    juce::Rectangle<int> insideFaceBox;   // bbox of inside-ring band px (diagnostics)
+};
+
+static ScanCounts scanDialImage (const Image& img, float cx, float cy, float radius) {
+    ScanCounts s;
+    for (int y = 0; y < img.getHeight(); ++y) {
+        for (int x = 0; x < img.getWidth(); ++x) {
+            const Colour px = img.getPixelAt (x, y);
+            if (px.getFloatAlpha() < 0.5f) continue;
+            const float d = std::sqrt (std::pow (float (x) + 0.5f - cx, 2.0f)
+                                     + std::pow (float (y) + 0.5f - cy, 2.0f));
+            if (isBandPixel (px)) {
+                if (d < radius - 3.0f) {
+                    ++s.bandInsideFace;
+                    const juce::Rectangle<int> cell (x, y, 1, 1);
+                    s.insideFaceBox = s.insideFaceBox.isEmpty() ? cell
+                                                                : s.insideFaceBox.getUnion (cell);
+                }
+                else if (d <= radius + 6.0f) ++s.bandInAnnulus;
+                else ++s.bandOutsideAnnulus;
+            } else if (d <= 3.0f && isHubBlendPixel (px)) {
+                ++s.chromeHub;
+            }
+        }
+    }
+    return s;
+}
+
+// Pointer-sector probe: count chrome (tick) pixels near the mapped value-angle
+// tip radius+3, strictly beyond the ring. Proves the indicator sits at the
+// right angle OUTSIDE the arc ring instead of crossing it.
+static int countChromeNear (const Image& img, float x, float y, float maxDist) {
+    int n = 0;
+    const int x0 = std::max (0,                 (int) std::floor (x - maxDist));
+    const int x1 = std::min (img.getWidth()  - 1, (int) std::ceil  (x + maxDist));
+    const int y0 = std::max (0,                 (int) std::floor (y - maxDist));
+    const int y1 = std::min (img.getHeight() - 1, (int) std::ceil  (y + maxDist));
+    for (int py = y0; py <= y1; ++py)
+        for (int px = x0; px <= x1; ++px) {
+            const float dx = float (px) + 0.5f - x, dy = float (py) + 0.5f - y;
+            if (dx * dx + dy * dy <= maxDist * maxDist
+                && isChromePixel (img.getPixelAt (px, py)))
+                ++n;
+        }
+    return n;
+}
+
+// Renders a dial (or the legacy-slash counterfactual) off-screen via the
+// component's own public paint(), no peer, no window.
+static constexpr int kDialSize = 160;
+
+struct LegacySlashDial : Dial {   // counterfactual: reproduces pre-U1 (b4ce5fe) slash paint
+    void paint (Graphics& g) override {
+        Dial::paint (g);
+        const auto r = getLocalBounds().toFloat();
+        const uigeom::DialFace face = uigeom::dialFace (r);
+        const float av = uigeom::dialAngle (face, norm_);
+        g.setColour (colour_);   // old code inherited the band palette colour
+        g.drawLine (face.cx + (face.radius - 7.0f) * std::cos (av),
+                    face.cy + (face.radius - 7.0f) * std::sin (av),
+                    face.cx + (face.radius + 2.0f) * std::cos (av),
+                    face.cy + (face.radius + 2.0f) * std::sin (av));
+    }
+};
+
+static Image renderDial (Dial& dial, Colour c, double norm) {
+    dial.setBounds (0, 0, kDialSize, kDialSize);
+    dial.setVisible (false);
+    dial.setColour (c);
+    // Dial is live in the raw -36..+36 range domain: map norm -> raw.
+    // (Passing a raw 0..1 here mapped to norm ~= 0.5 for every config.)
+    dial.setValue (-36.0 + 72.0 * norm);
+    dial.setDisplayText ("12.3 dB");
+    Image img (Image::ARGB, kDialSize, kDialSize, true);
+    Graphics g (img);
+    g.fillAll (kProbeBg);
+    dial.paint (g);
+    return img;
+}
+
+// ===========================================================================
+int main (int argc, char** argv) {
+    ScopedJuceInitialiser_GUI gui;   // MessageManager for BandControls' 20 Hz timer + fonts
+
+    const File repoRoot = (argc > 1) ? File (argv[1]) : File::getCurrentWorkingDirectory();
+    evidenceDir = repoRoot.getChildFile ("review").getChildFile ("evidence");
+    evidenceDir.createDirectory();
+    printf ("GUI evidence harness (V1 / t_2783c2af)\n");
+    printf ("HEAD tree under test; evidence -> %s\n\n", evidenceDir.getFullPathName().toRawUTF8());
+
+    int totalFails = 0;
+
+    // -----------------------------------------------------------------------
+    // T-B — pure geometry tier (UiGeometry.h, U0's split)
+    // -----------------------------------------------------------------------
+    Group gTB { "T-B geometry (UiGeometry.h)" };
+    currentGroup = &gTB;
+    {
+        const auto face = uigeom::dialFace (Rectangle<float> (0, 0, 160, 160));
+        checkNum ("dialFace cx", face.cx, 80.0, 0.001);
+        checkNum ("dialFace radius = min(w,h-14)/2-2", face.radius, 71.0, 0.001);
+        checkNum ("dialFace cy", face.cy, 74.0, 0.001);
+        checkNum ("dialAngle norm 0 -> a0", uigeom::dialAngle (face, 0.0), 0.75 * MathConstants<double>::pi, 0.001);
+        checkNum ("dialAngle norm 1 -> a1", uigeom::dialAngle (face, 1.0), 2.25 * MathConstants<double>::pi, 0.001);
+        // bandPaletteColour contract: endpoints exact, monotone walk purple -> red
+        const Colour p0 = bandPaletteColour (0.0), p1 = bandPaletteColour (1.0);
+        checkBool ("palette endpoint purple 0xffa06ae0",
+                   p0 == Colour (0xffa06ae0u));
+        checkBool ("palette endpoint red 0xffef5350",
+                   p1 == Colour (0xffef5350u));
+        checkBool ("palette hue walks purple->red (t=0 vs t=1 red-blue gap widens)",
+                   (p1.getFloatRed() - p1.getFloatBlue()) > (p0.getFloatRed() - p0.getFloatBlue()));
+    }
+    totalFails += gTB.fails;  printGroupVerdict (gTB);  printf ("\n");
+
+    // -----------------------------------------------------------------------
+    // T-D — U1 core: pointer indicator (hub dot + chrome tick) renders at the
+    // mapped value angle OUTSIDE the arc ring; counterfactual legacy-slash
+    // dial is flagged by the same scan (probe discrimination). Plus the
+    // architect's value-arc paint-contract probe (D2 4.1) as a separate group
+    // so the known EQX-ARC-1 defect reads as a named finding, not as U1
+    // acceptance failure.
+    // -----------------------------------------------------------------------
+    Group gU1  { "U1 core - pointer at value angle beyond ring + hub dot + counterfactual (T-D)" };
+    Group gArc { "T-D value-arc paint contract - EQX-ARC-1 (architect addendum, D2 4.1)" };
+    {
+        struct Cfg { const char* label; const char* pngName; Colour c; double norm; bool wantArc; };
+        const Cfg cfgs[] = {
+            { "purple n=0.00", "purple_n000", Colour (0xffa06ae0u), 0.0,  false },
+            { "purple n=0.50", "purple_n050", Colour (0xffa06ae0u), 0.5,  false },
+            { "purple n=1.00", "purple_n100", Colour (0xffa06ae0u), 1.0,  true  },
+            { "red    n=1.00", "red_n100",    Colour (0xffef5350u), 1.0,  true  },
+        };
+        for (const auto& cfg : cfgs) {
+            Dial dial;
+            dial.setRange (-36.0, 36.0, 0.0, false, 120);
+            const Image img = renderDial (dial, cfg.c, cfg.norm);
+            const auto face = uigeom::dialFace (Rectangle<float> (0, 0, kDialSize, kDialSize));
+            const ScanCounts s = scanDialImage (img, face.cx, face.cy, face.radius);
+            const float av = uigeom::dialAngle (face, cfg.norm);   // trig convention (matches Dial)
+            const float tipX = face.cx + (face.radius + 3.0f) * std::cos (av);
+            const float tipY = face.cy + (face.radius + 3.0f) * std::sin (av);
+            const int tickAtTip = countChromeNear (img, tipX, tipY, 12.0f);
+            char buf[160];
+            printf ("       scan %s: inside-ring band px=%d bbox=(%d,%d %dx%d)  annulus=%d  beyond=%d  hub=%d  chrome-at-tip(%.0f,%.0f)=%d\n",
+                    cfg.label, s.bandInsideFace, s.insideFaceBox.getX(), s.insideFaceBox.getY(),
+                    s.insideFaceBox.getWidth(), s.insideFaceBox.getHeight(),
+                    s.bandInAnnulus, s.bandOutsideAnnulus, s.chromeHub, tipX, tipY, tickAtTip);
+
+            currentGroup = &gU1;
+            std::snprintf (buf, sizeof buf, "U1[%s] pointer chrome px at mapped value angle beyond ring (>=3)", cfg.label);
+            checkBool (buf, tickAtTip >= 3);
+            std::snprintf (buf, sizeof buf, "U1[%s] chrome hub dot present at centre (>=2 px)", cfg.label);
+            checkBool (buf, s.chromeHub >= 2);
+
+            currentGroup = &gArc;
+            std::snprintf (buf, sizeof buf, "U1[%s] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1]", cfg.label);
+            checkNum (buf, s.bandInsideFace, 0, 0);
+            if (cfg.wantArc) {
+                std::snprintf (buf, sizeof buf, "U1[%s] value arc renders in annulus r+/-6 (>=25 band px)", cfg.label);
+                checkBool (buf, s.bandInAnnulus >= 25);
+            }
+            savePng (img, "u1_dial_" + String (cfg.pngName) + ".png");
+        }
+        // Counterfactual: the SAME scan must flag the pre-U1 slash dial, proving
+        // the probe discriminates the original defect (not vacuously green).
+        {
+            currentGroup = &gU1;
+            LegacySlashDial legacy;
+            legacy.setRange (-36.0, 36.0, 0.0, false, 120);
+            const Image img = renderDial (legacy, Colour (0xffef5350u), 1.0);
+            const auto face = uigeom::dialFace (Rectangle<float> (0, 0, kDialSize, kDialSize));
+            const ScanCounts s = scanDialImage (img, face.cx, face.cy, face.radius);
+            printf ("       counterfactual scan: inside-ring band px=%d\n", s.bandInsideFace);
+            checkBool ("U1 counterfactual: legacy slash dial band px inside face (>=4 px)",
+                       s.bandInsideFace >= 4);
+            savePng (img, "u1_legacy_slash_counterfactual.png");
+        }
+    }
+    totalFails += gU1.fails;  printGroupVerdict (gU1);  printf ("\n");
+    totalFails += gArc.fails; printGroupVerdict (gArc);
+    if (gArc.fails > 0)
+        printf ("       KNOWN DEFECT EQX-ARC-1: band-coloured connector crosses the dial face.\n"
+                "       Root cause (proven against JUCE 9.0.4 juce_Path.h docs + direct arc-stroke\n"
+                "       reproduction): Dial::paint calls Path::addArc passing a RELATIVE sweep\n"
+                "       (a1 - a0 / av - a0) where the last parameter is an ABSOLUTE end angle\n"
+                "       measured from 12 o'clock clockwise, while Dial's trig angles start at\n"
+                "       3 o'clock; and startAsNewSubPath defaults false on an empty path, so\n"
+                "       JUCE strokes a band-coloured line from component origin (0,0) to the arc\n"
+                "       start -> the purple slash through hub and face. Predicted in U1 card\n"
+                "       metadata and deferred there; tracked by follow-up ux-designer card.\n"
+                "       Fix: addArc (..., true) + JUCE-convention absolute angles\n"
+                "       (theta_juce = theta_trig + pi/2).\n");
+    printf ("\n");
+
+    // -----------------------------------------------------------------------
+    // T-C — U2 panel drag: title strip (y<22) hit-tests to the panel and a
+    // synthetic strip drag moves it; off-strip presses do not. PNG before/after.
+    // -----------------------------------------------------------------------
+    Group gU2 { "U2 panel title-strip drag (T-C synthetic mouse)" };
+    currentGroup = &gU2;
+    {
+        static constexpr int PW = 660, PH = 198;   // Editor kPanelW x BandControls::kPanelH
+
+        auto proc = std::make_unique<EquinoxProcessor>();
+        proc->setRateAndBufferSizeDetails (48000.0, 512);
+        proc->prepareToPlay (48000.0, 512);
+
+        ProbeParent parent;
+        parent.setBounds (0, 0, EDW, EDH);
+        parent.setVisible (true);
+        parent.addToDesktop (0);
+        ComponentPeer* peer = parent.getPeer();
+
+        BandControls controls (*proc);
+        parent.addAndMakeVisible (controls);
+        controls.setBounds (16, 16, PW, PH);   // Editor default panel pos
+        controls.showBand (0);
+        controls.toFront (true);
+
+        bool stripChildFree = true;
+        for (auto* child : controls.getChildren())
+            if (child->getBounds().getY() < BandControls::kTitleH) stripChildFree = false;
+        checkBool ("U2-1 no child enters 0..22 title strip", stripChildFree);
+
+        bool stripReachable = true;
+        for (int x : { 4, 120, 300, 480, 656 })
+            if (parent.getComponentAt (Point<int> (16 + x, 16 + 10)) != &controls)
+                stripReachable = false;
+        checkBool ("U2-1 strip hit-tests to panel at x=4/120/300/480/656", stripReachable);
+
+        // Panel render BEFORE the drag (scene context: dark editor bg, panel at 16,16).
+        auto renderPanelImage = [&] (BandControls& c) {
+            Image img (Image::ARGB, PW, PH, true);
+            { Graphics g (img);
+              g.fillAll (kProbeBg);
+              c.paint (g);   // public override; paints surface + title strip + labels
+              // JUCE 9 batches Graphics writes until Graphics dies — render children
+              // here, then let g die before the image is read/saved.
+              for (int ci = 0; ci < c.getNumChildComponents(); ++ci) {
+                  Component* ch = c.getChildComponent (ci);
+                  if (ch == nullptr || ! ch->isVisible()) continue;
+                  g.saveState();
+                  g.reduceClipRegion (ch->getBoundsInParent());
+                  ch->paint (g);
+                  g.restoreState();
+              }
+            }
+            return img;
+        };
+        auto scene = [&] (const Image& panel, Point<int> pos, bool showGhostAtOrigin) {
+            Image s (Image::ARGB, 860, 320, true);
+            Graphics g (s);
+            g.fillAll (Colour (0xff0f1218u));
+            if (showGhostAtOrigin) {
+                g.setColour (Colour (0xffff5555u));
+                g.drawRoundedRectangle (16.0f, 16.0f, (float) PW, (float) PH, 8.0f, 1.0f);
+                g.setFont (11.0f);
+                g.drawText ("panel BEFORE drag", 18, 2, 300, 14, Justification::centredLeft);
+            }
+            g.drawImageAt (panel, pos.x, pos.y);
+            return s;
+        };
+        savePng (scene (renderPanelImage (controls), { 16, 16 }, false), "u2_panel_before_drag.png");
+
+        detail::MouseInputSourceImpl impl (0, MouseInputSource::mouse);
+        const Time t0 = Time::getCurrentTime();
+        int movedCount = 0; Point<int> lastMoved { -1, -1 };
+        controls.onMoved = [&] (int x, int y) { ++movedCount; lastMoved = { x, y }; };
+
+        // Press at panel-local (300,10) — inside the y<22 strip — drag +80/+50.
+        dragGesture (impl, controls, *peer, { 316.0f, 26.0f }, { 396.0f, 76.0f }, t0);
+        checkNum ("U2-2 panel x after strip drag (16 -> 96)", controls.getX(), 96, 0);
+        checkNum ("U2-2 panel y after strip drag (16 -> 66)", controls.getY(), 66, 0);
+        checkBool ("U2-2 onMoved fired with (96,66)",
+                   movedCount >= 1 && lastMoved == Point<int> (96, 66));
+
+        savePng (scene (renderPanelImage (controls), controls.getPosition(), true),
+                 "u2_panel_after_drag.png");
+
+        // Off-strip press on bare panel surface must NOT move the panel.
+        const Point<float> S1 (96.0f + 654.0f, 66.0f + 100.0f);
+        const Point<float> S2 (S1.x + 40.0f, S1.y + 40.0f);
+        checkBool ("U2-3a surface point below strip hit-tests to panel",
+                   parent.getComponentAt (Point<int> ((int) S1.x, (int) S1.y)) == &controls);
+        dragGesture (impl, controls, *peer, S1, S2, t0 + RelativeTime::milliseconds (300));
+        checkNum ("U2-3a panel x unmoved after below-strip drag", controls.getX(), 96, 0);
+        checkNum ("U2-3a panel y unmoved after below-strip drag", controls.getY(), 66, 0);
+
+        // Press on a child button: the child consumes it; panel stays.
+        checkBool ("U2-3b button press hit-tests to child (not panel)",
+                   parent.getComponentAt (Point<int> (96 + 589, 66 + 35)) == &controls.dynButton);
+    }
+    totalFails += gU2.fails;  printGroupVerdict (gU2);  printf ("\n");
+
+    // -----------------------------------------------------------------------
+    // T-C — U3-1: two double-clicks, NO processBlock ever called -> two bands.
+    // -----------------------------------------------------------------------
+    Group gU31 { "U3-1 two double-clicks (no audio) -> two distinct bands (T-C)" };
+    currentGroup = &gU31;
+    static constexpr int W = 900, H = 500;      // ProbeDisplay canvas
+    static constexpr double DBR = 30.0, LO = 20.0, HI = 24000.0, LSPAN = 7.090170;
+    auto xToFreq = [&] (double x) { return LO * std::pow (HI / LO, x / double (W)); };
+    auto yToDb   = [&] (double y) { return (0.5 - y / double (H)) * 2.0 * DBR; };
+    auto freqToX = [&] (double f) { return double (W) * std::log (f / LO) / LSPAN; };
+    auto dbToY   = [&] (double db) { return (0.5 - db / (2.0 * DBR)) * H; };
+    {
+        auto proc = std::make_unique<EquinoxProcessor>();
+        proc->setRateAndBufferSizeDetails (48000.0, 512);
+        proc->prepareToPlay (48000.0, 512);
+        // deliberately NEVER calling processBlock: the transport-stopped state
+        // that caused the P-5 stale-bank overwrite.
+
+        ProbeDisplay disp (*proc);
+        disp.setBounds (0, 0, W, H);
+        disp.setVisible (true);
+        disp.addToDesktop (0);
+        ComponentPeer* peer = disp.getPeer();
+        detail::MouseInputSourceImpl impl (0, MouseInputSource::mouse);
+
+        const Point<float> P1 (150.0f, 400.0f), P2 (700.0f, 250.0f);
+        const Time t0 = Time::getCurrentTime();
+        impl.setPeer (*peer, ps (P1), t0);
+        clickPair (impl, disp, P1, t0);
+        clickPair (impl, disp, P1, t0 + RelativeTime::milliseconds (150));
+        clickPair (impl, disp, P2, t0 + RelativeTime::milliseconds (700));
+        clickPair (impl, disp, P2, t0 + RelativeTime::milliseconds (850));
+
+        auto& apvts = proc->getAPVTS();
+        checkNum ("U3-1 band0 enabled",    raw (apvts, "en0"), 1.0, 0.01);
+        checkNum ("U3-1 band1 enabled",    raw (apvts, "en1"), 1.0, 0.01);
+        checkNum ("U3-1 band2 still free", raw (apvts, "en2"), 0.0, 0.01);
+        checkNum ("U3-1 band0 freq kept",  raw (apvts, "freq0"), xToFreq (150.0), 2.0);
+        checkNum ("U3-1 band1 freq at P2", raw (apvts, "freq1"), xToFreq (700.0), 20.0);
+        checkNum ("U3-1 band0 gain kept",  raw (apvts, "gain0"), yToDb (400.0), 0.2);
+        checkNum ("U3-1 band1 gain at P2", raw (apvts, "gain1"), yToDb (250.0), 0.2);
+
+        Image img (Image::ARGB, W, H, true);
+        { Graphics g (img); disp.paint (g); }   // public override; draws bands straight from APVTS
+                                                 // (g must die before savePng: JUCE 9 flush is lazy)
+        savePng (img, "u3_display_after_doubleclicks.png");
+    }
+    totalFails += gU31.fails;  printGroupVerdict (gU31);  printf ("\n");
+
+    // -----------------------------------------------------------------------
+    // T-C — U3-2: threshold-line drag wins over the Q-ring when gain ~= thr.
+    // -----------------------------------------------------------------------
+    Group gU32 { "U3-2 threshold drag beats Q-ring (gain ~= threshold) (T-C)" };
+    currentGroup = &gU32;
+    {
+        auto proc = std::make_unique<EquinoxProcessor>();
+        proc->setRateAndBufferSizeDetails (48000.0, 512);
+        proc->prepareToPlay (48000.0, 512);
+        auto& apvts = proc->getAPVTS();
+        setRaw (apvts, "en0", 1.0);
+        setRaw (apvts, "freq0", 1000.0);
+        setRaw (apvts, "gain0", -12.0);
+        setRaw (apvts, "q0", 0.4);        // bandRadiusPx(0) ~= 110 px disc
+        setRaw (apvts, "dyn0", 1.0);
+        setRaw (apvts, "thr0", -12.0);    // gain == threshold (common dynamic-cut case)
+        setRaw (apvts, "range0", 24.0);
+
+        ProbeDisplay disp (*proc);
+        disp.setBounds (0, 0, W, H);
+        disp.setVisible (true);
+        disp.addToDesktop (0);
+        ComponentPeer* peer = disp.getPeer();
+        detail::MouseInputSourceImpl impl (0, MouseInputSource::mouse);
+        const Time t0 = Time::getCurrentTime();
+
+        const double bx = freqToX (1000.0), by = dbToY (-12.0);
+        // Drag point sits at d = 30.07 from the node — INSIDE the old Q-ring disc,
+        // exactly where pre-U3 code stole the gesture (q0 jumped 0.4 -> 1.3119).
+        const Point<float> L (float (bx) + 30.0f, float (by) + 2.0f);
+        const Point<float> Dq (float (bx) + 30.0f, 335.0f);
+        dragGesture (impl, disp, *peer, L, Dq, t0);
+        checkNum ("U3-2 threshold dragged", raw (apvts, "thr0"), yToDb (335.0), 0.3);
+        checkNum ("U3-2 Q NOT stolen",      raw (apvts, "q0"), 0.4, 0.005);
+        checkNum ("U3-2 gain untouched",    raw (apvts, "gain0"), -12.0, 0.005);
+        checkNum ("U3-2 freq untouched",    raw (apvts, "freq0"), 1000.0, 0.5);
+
+        // Regression: Q ring still grabbable away from the threshold strip (d = 112).
+        const Point<float> R (float (bx), float (by) - 112.0f);
+        const Point<float> Rq (float (bx), float (by) - 150.0f);
+        double r = 150.0;
+        double t1 = std::min (1.0, std::log (1000.0 / LO) / LSPAN + 2.0 * r / W);
+        double oct = LSPAN * t1 - std::log (1000.0 / LO);
+        double qWant = 1.0 / std::max (0.01, std::log2 (1000.0 * std::exp (oct) / 1000.0));
+        dragGesture (impl, disp, *peer, R, Rq, t0 + RelativeTime::milliseconds (1000));
+        checkNum ("U3-2 ring drag still works", raw (apvts, "q0"), qWant, 0.02);
+        checkNum ("U3-2 thr kept after ring",   raw (apvts, "thr0"), yToDb (335.0), 0.3);
+
+        Image img (Image::ARGB, W, H, true);
+        { Graphics g (img); disp.paint (g); }
+        savePng (img, "u3_display_after_threshold_drag.png");
+    }
+    totalFails += gU32.fails;  printGroupVerdict (gU32);  printf ("\n");
+
+    const int coreFails = gTB.fails + gU1.fails + gU2.fails + gU31.fails + gU32.fails;
+    printf ("OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2): %s  (%d failed core checks)\n",
+            coreFails == 0 ? "PASS" : "FAIL", coreFails);
+    printf ("OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): %s  (%d failed contract checks)\n",
+            gArc.fails == 0 ? "PASS" : "FAIL", gArc.fails);
+    printf ("OVERALL: %s  (%d failed checks across %d groups; exit code == failed checks)\n",
+            totalFails == 0 ? "PASS" : "FAIL", totalFails, 6);
+    return totalFails;
+}

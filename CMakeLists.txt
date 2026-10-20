@@ -19,7 +19,9 @@ target_include_directories(eqx_dsp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(eqx_dsp INTERFACE cxx_std_17)
 
 # ---------------------------------------------------------------------------
-# VST3 plugin target
+# VST3 plugin target + T-A compile gate (review/02-analysis/gui-verification-strategy.md,
+# V1 card t_2783c2af / open UI issue #3): the Standalone target must COMPILE.
+# Policy: never launched interactively; no Reaper. T-A is its own gate.
 # ---------------------------------------------------------------------------
 juce_add_plugin(equinox-dpeq-plugin
     COMPANY_NAME "Hermes Audio Works"
@@ -28,7 +30,7 @@ juce_add_plugin(equinox-dpeq-plugin
     DEFAULT_EDITOR_NAME "EquinoxEditor"
     PLUGIN_MANUFACTURER_CODE Eqxw
     PLUGIN_CODE EqDq
-    FORMATS VST3
+    FORMATS VST3 StandaloneApp
     VST3_CATEGORY "Fx"
     PLUGIN_DESCRIPTION "Dynamic / linear-phase parametric EQ with mid-side per band"
     PLUGIN_VERSION "0.1.0"
@@ -111,3 +113,19 @@ target_link_libraries(eqx-u2-probe PRIVATE
 add_executable(eqx-spectral-probe tests/SpectralProbe.cpp)
 target_link_libraries(eqx-spectral-probe PRIVATE eqx_dsp)
 
+# V1 GUI evidence harness (card t_2783c2af, open UI issue #3 / P-10): tiered
+# T-B geometry + T-C synthetic-mouse + T-D paint-contract pixel probes for
+# U1/U2/U3, with PASS/FAIL lines and PNG artifacts under review/evidence/.
+# Exit code == number of failed checks.
+add_executable(eqx-gui-tests tests/gui_evidence_harness.cpp)
+target_include_directories(eqx-gui-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-gui-tests PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+# JUCE's Windows Direct2D backend gamma-blends and corrupts off-screen image
+# contexts (U1 dialprobe precedent: 3d4450 -> 3d424b). The T-D pixel contract
+# needs JUCE's classic software renderer.
+target_compile_definitions(eqx-gui-tests PRIVATE JUCE_USE_DIRECT2D=0)

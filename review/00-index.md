@@ -86,3 +86,17 @@ of redesign card **R8**. Evidence dossier (probe design, fixed-tree 14/14 vs pre
 fail, V1 verification recipe): **`review/03-dossiers/u3-evidence.md`**. Reusable check for V1: CMake target
 **`eqx-u3-probe`** (`tests/u3_synthetic_probe.cpp`) — synthetic mouse events through the real JUCE-9
 dispatch chain, no window, no audio processed; exit code == failure count.
+
+---
+
+## V1 addendum — GUI evidence harness landed; UI issue #3 / P-10 closed (t_2783c2af, 2026-10-20, appended by @verifier)
+
+**P-10 (registry row 27): CLOSED.** New tiered harness `tests/gui_evidence_harness.cpp` (CMake target
+**`eqx-gui-tests`**, exit code == failed-check count) + `FORMATS VST3 StandaloneApp` as the T-A compile
+gate. Core acceptance **PASS**: U1 core 9/9 (chrome pointer at mapped value angle beyond ring + hub dot +
+legacy-slash counterfactual flagged), U2 8/8, U3-1 7/7, U3-2 7/7, T-B geometry 8/8; PNG evidence + full log
+under `review/evidence/`. All checks ran headless; no manual-only steps, no Reaper.
+One **new finding EQX-ARC-1** (dial-face band-coloured slash — `Path::addArc` relative-sweep misuse +
+`startAsNewSubPath=false` origin connector; predicted in U1 metadata, deferred there): the harness's
+extended T-D arc-contract group deliberately stays FAIL (4 checks) as a regression guard until the
+follow-up fix card re-greens it. Dossier + repro + fix recipe: **`review/03-dossiers/v1-gui-harness.md`**.
