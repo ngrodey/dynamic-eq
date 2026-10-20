@@ -368,9 +368,21 @@ void BandControls::mouseUp(const MouseEvent&) {
 void BandControls::mouseDrag(const MouseEvent& e) {
     if (!dragArmed) return;   // only drags that began on the title strip move the panel
     auto* parent = getParentComponent();
+    if (parent == nullptr) return;
+    // U2B-RAIL (t_4206a99a): clamp into the editor's rail-carved canvas —
+    // the same rect EquinoxEditor::resized() seats the panel in. Pre-U5 the
+    // clamp used the full parent width while resized() clamped against the
+    // rail-carved canvas, so a drag could overlap the U5 list rail and the
+    // next seat snapped the panel back −4 px (the U2b re-seat red). Hosts
+    // without a provider (fake-parent probes) keep the parent-bounds clamp.
+    auto area = parent->getLocalBounds();
+    if (dockAreaProvider) {
+        auto provided = dockAreaProvider();
+        if (provided.getWidth() > 0 && provided.getHeight() > 0) area = provided;
+    }
     auto np = getPosition() + e.getOffsetFromDragStart();
-    np.x = jlimit(0, parent->getWidth()  - getWidth(),  np.x);
-    np.y = jlimit(0, parent->getHeight() - getHeight(), np.y);
+    np.x = jlimit(0, jmax(0, area.getWidth()  - getWidth()),  np.x);
+    np.y = jlimit(0, jmax(0, area.getHeight() - getHeight()), np.y);
     setBounds(Rectangle<int>(np.x, np.y, getWidth(), getHeight()));
     if (onMoved) onMoved(np.x, np.y);   // persist across resizes
 }

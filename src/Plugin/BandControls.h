@@ -56,6 +56,14 @@ struct BandControls : public juce::Component, public juce::Timer
     std::function<void(int, int)> onMoved;     // -> EquinoxEditor persists panelX/panelY
     std::function<void()>         onUiChanged; // U2b: dock/toggle or float-window move -> editor persists dock pref + rects
 
+    // U2B-RAIL (t_4206a99a): dock-area provider — the editor reports its
+    // rail-carved canvas rect (host-local, origin 0,0; empty before the
+    // first layout). mouseDrag clamps the panel into THIS rect — the exact
+    // rect EquinoxEditor::resized() seats it in — so the two clamp paths
+    // cannot disagree (no mid-drag rail overlap, no re-seat snap-back).
+    // Null/empty -> parent bounds (pre-U5 hosts, fake-parent probes).
+    std::function<juce::Rectangle<int>()> dockAreaProvider;
+
     // ---- U2b / R3b docked ⇄ detached (true float) ----
     // The panel layout is tuned for the fixed kPanelW x kPanelH size, so the
     // float window is intentionally NOT resizable: panel content == window

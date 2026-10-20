@@ -56,6 +56,12 @@ private:
     static constexpr int kPanelH = BandControls::kPanelH;   // 198 (was 176)
     int panelX = 16, panelY = 16;
     bool panelPosInit = false;
+    // U2B-RAIL (t_4206a99a): the rail-carved canvas rect computed in
+    // resized(). Handed to BandControls via dockAreaProvider so the title-
+    // strip DRAG clamp and the seat clamp share ONE area — a drag can never
+    // overlap the U5 list rail, and a seat/re-dock can never snap the panel
+    // back a few px (the pre-fix −4 px re-seat offset).
+    juce::Rectangle<int> canvasArea;
 
     // global bar
     juce::Slider outGainSlider;

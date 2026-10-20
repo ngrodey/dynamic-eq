@@ -15,6 +15,8 @@
 //          persisted state initialised (docked=1).
 //   U2b-2  DOCKED synthetic title grab still works (regression guard for U2)
 //          AND the move is persisted (panelX/panelY in the value tree).
+//          U2B-RAIL (t_4206a99a): the grab lands rail-clamped — drag and
+//          seat share ONE clamp rect (the canvas left of the U5 list rail).
 //   U2b-3  synthetic detachButton click -> panel reparents into a real
 //          top-level DocumentWindow (parent chain ends at nullptr), panel at
 //          (0,0) filling the window, window rect == clamped screen rect.
@@ -30,8 +32,10 @@
 //          fires) re-docks and persists.
 //   U2b-9  full value-tree save/load round-trip carries dock pref + rects,
 //          and a fresh editor on the restored state reopens DOCKED at the
-//          persisted panel pos; editor resize clamps live position while the
-//          persisted value survives for the next reopen.
+//          persisted panel pos; editor resize clamps live position (floored
+//          at the canvas left, panel shrinks to canvas width when the rail
+//          leaves less than panel width) while the persisted value survives
+//          for the next reopen.
 //   U2b-10 a restored state with docked=0 reopens the panel FLOATING at the
 //          persisted rect; destroying the editor destroys the window with it
 //          (WeakReference proof — editor owns the window's lifetime).
@@ -64,6 +68,16 @@ static void checkInt(const char* name, int got, int want) {
 
 static constexpr int PW = 660, PH = 198;      // kPanelW x BandControls::kPanelH
 static constexpr int EDW = 1000, EDH = 620;   // EquinoxEditor constructor size
+
+// U2B-RAIL (t_4206a99a): U5/R5 carved a fixed right rail (BandListPanel,
+// kListW) out of the editor and pinned the docked panel fully INSIDE the
+// remaining canvas (ui-redesign §3.1; eqx-u5-probe L1/M assert
+// panel.right <= rail.x). The pre-rail literals this probe used (re-seat 96,
+// resize clamp 180) encoded the layout U5 replaced; every docked expectation
+// below now derives from the same constants the editor clamps with.
+static constexpr int RAILW    = BandListPanel::kListW;   // 248
+static constexpr int CANVASW  = EDW - RAILW;             // 752 at 1000-wide editor
+static constexpr int DOCKMAXX = CANVASW - PW;            // 92 — widest docked panel x
 
 // Native-free ComponentPeer (from u2/u3 probes), bounds param.
 // U2b: must carry the REAL style flags into the base ctor — Component::addToDesktop
@@ -230,19 +244,25 @@ int main() {
     const Time t0 = Time::getCurrentTime();
 
     // ---------- U2b-2: DOCKED synthetic title grab (regression) + persist ----------
+    // Press panel-local (300,10), drag +80/+50 -> requested panel pos (96,66).
+    // U2B-RAIL: mouseDrag now clamps into the rail-carved canvas (the same
+    // rect Editor::resized seats into), so the drag lands at DOCKMAXX (92)
+    // instead of 96 — no rail overlap mid-drag, no −4 px snap-back on the
+    // next seat. The persisted value equals the live value (doctrine: what's
+    // on screen is what gets persisted).
     const Point<float> G1 (316.0f, 26.0f), G2 (396.0f, 76.0f);   // press panel-local (300,10), drag +80/+50
     impl.setPeer (*peer1, ps (G1), t0);
     impl.setComponentUnderMouse (&ctl, ps (G1), t0);
     impl.setButtons (ps (G1), t0, ModifierKeys::leftButtonModifier);
     impl.sendMouseDrag (ctl, ps (G2), t0 + RelativeTime::milliseconds (80));
     impl.setButtons (ps (G2), t0 + RelativeTime::milliseconds (120), ModifierKeys());
-    checkInt  ("U2b-2 docked strip drag moves panel x",  ctl.getX(), 96);
+    checkInt  ("U2b-2 docked strip drag moves panel x",  ctl.getX(), DOCKMAXX);
     checkInt  ("U2b-2 docked strip drag moves panel y",  ctl.getY(), 66);
-    checkInt  ("U2b-2 docked drag persisted panelX",     prop (*proc1, "panelX", -9), 96);
+    checkInt  ("U2b-2 docked drag persisted panelX",     prop (*proc1, "panelX", -9), DOCKMAXX);
     checkInt  ("U2b-2 docked drag persisted panelY",     prop (*proc1, "panelY", -9), 66);
 
     // ---------- U2b-3: synthetic detachButton click -> DocumentWindow ----------
-    const Point<float> D1 (96.0f + 645.0f, 66.0f + 11.0f);       // glyph centre, global via identity peer
+    const Point<float> D1 (DOCKMAXX + 645.0f, 66.0f + 11.0f);    // glyph centre, global via identity peer
     const Time t1 = t0 + RelativeTime::milliseconds (300);
     impl.setPeer (*peer1, ps (D1), t1);                printf ("STEP setPeer ok\n");
     impl.setComponentUnderMouse (&ctl.detachButton, ps (D1), t1); printf ("STEP underMouse ok\n");
@@ -260,10 +280,10 @@ int main() {
     checkInt  ("U2b-3 panel fills window at (0,0) y",   ctl.getY(), 0);
     checkInt  ("U2b-3 window width == panel width",     win->getWidth(), PW);
     checkInt  ("U2b-3 window height == panel height",   win->getHeight(), PH);
-    checkInt  ("U2b-3 window floats at last screen x",  win->getX(), 96);   // in-place detach, clamped no-op
+    checkInt  ("U2b-3 window floats at last screen x",  win->getX(), DOCKMAXX);   // in-place detach, clamped no-op
     checkInt  ("U2b-3 window floats at last screen y",  win->getY(), 66);
     checkInt  ("U2b-3 state docked=0",                  prop (*proc1, "docked", -9), 0);
-    checkInt  ("U2b-3 state floatX",                    prop (*proc1, "floatX", -9), 96);
+    checkInt  ("U2b-3 state floatX",                    prop (*proc1, "floatX", -9), DOCKMAXX);
     checkInt  ("U2b-3 state floatY",                    prop (*proc1, "floatY", -9), 66);
 
     // ---------- U2b-4: DETACHED component title-strip drag is INERT ----------
@@ -282,7 +302,7 @@ int main() {
     checkBool ("U2b-4 inert: panel still parented to window", ctl.getParentComponent() == win);
     checkInt  ("U2b-4 inert: panel unmoved in window x", ctl.getX(), 0);
     checkInt  ("U2b-4 inert: panel unmoved in window y", ctl.getY(), 0);
-    checkInt  ("U2b-4 inert: window unmoved x",          win->getX(), 96);
+    checkInt  ("U2b-4 inert: window unmoved x",          win->getX(), DOCKMAXX);
     checkInt  ("U2b-4 inert: window unmoved y",          win->getY(), 66);
 
     // ---------- U2b-5: window move persists the float rect ----------
@@ -301,7 +321,7 @@ int main() {
     impl.setButtons (ps (R1), t3 + RelativeTime::milliseconds (60), ModifierKeys());
     checkBool ("U2b-6 click re-docked",                 ! ctl.isDetached());
     checkBool ("U2b-6 panel parent back to editor",     ctl.getParentComponent() == editor1.get());
-    checkInt  ("U2b-6 panel re-seated at persisted x",  ctl.getX(), 96);
+    checkInt  ("U2b-6 panel re-seated at persisted x",  ctl.getX(), DOCKMAXX);
     checkInt  ("U2b-6 panel re-seated at persisted y",  ctl.getY(), 66);
     checkInt  ("U2b-6 state docked=1",                  prop (*proc1, "docked", -9), 1);
     checkInt  ("U2b-6 last float rect kept floatX",     prop (*proc1, "floatX", -9), 420);
@@ -332,7 +352,7 @@ int main() {
     checkBool ("U2b-8 close button re-docked",          ! ctl.isDetached());
     checkBool ("U2b-8 panel back under editor",         ctl.getParentComponent() == editor1.get());
     checkInt  ("U2b-8 state docked=1 after close",      prop (*proc1, "docked", -9), 1);
-    checkInt  ("U2b-8 panel re-seated x",               ctl.getX(), 96);
+    checkInt  ("U2b-8 panel re-seated x",               ctl.getX(), DOCKMAXX);
 
     // ---------- U2b-9: value-tree save/load round-trip + reopen docked ----------
     MemoryBlock mb;
@@ -340,7 +360,7 @@ int main() {
     auto proc2 = std::make_unique<EquinoxProcessor>();
     proc2->setStateInformation (mb.getData(), int (mb.getSize()));
     checkInt  ("U2b-9 restored state docked",           prop (*proc2, "docked", -9), 1);
-    checkInt  ("U2b-9 restored state panelX",           prop (*proc2, "panelX", -9), 96);
+    checkInt  ("U2b-9 restored state panelX",           prop (*proc2, "panelX", -9), DOCKMAXX);
     checkInt  ("U2b-9 restored state panelY",           prop (*proc2, "panelY", -9), 66);
     checkInt  ("U2b-9 restored state floatX",           prop (*proc2, "floatX", -9), expX);
     checkInt  ("U2b-9 restored state floatY",           prop (*proc2, "floatY", -9), expY);
@@ -351,14 +371,20 @@ int main() {
     BandControls& ctl2 = editor2->getBandControls();
     checkBool ("U2b-9 reopen docked",                   ! ctl2.isDetached());
     checkBool ("U2b-9 reopen parent is new editor",     ctl2.getParentComponent() == editor2.get());
-    checkInt  ("U2b-9 reopen panel at persisted x",     ctl2.getX(), 96);
+    checkInt  ("U2b-9 reopen panel at persisted x",     ctl2.getX(), DOCKMAXX);
     checkInt  ("U2b-9 reopen panel at persisted y",     ctl2.getY(), 66);
 
     // Editor resize clamps the LIVE position while the persisted value survives
     // for the next reopen (survives editor resize requirement).
-    ctl2.onMoved (340, 66);                       // == what mouseDrag+persist does
-    editor2->setSize (840, 470);                 // shrink: max docked x = 840-660 = 180
-    checkInt  ("U2b-9 resize clamps live panel x",      ctl2.getX(), 180);
+    ctl2.onMoved (340, 66);                       // == what mouseDrag+persist does on a WIDER editor
+    editor2->setSize (840, 470);                 // shrink: rail jmax(150,840/4)=210 -> canvas 630 < panel 660
+    // U2B-RAIL: with the canvas narrower than the panel, the seat clamp's max
+    // bound (canvasW - panelW) is floored at 0 — the panel pins to the canvas
+    // left at panel width == canvas width instead of being seated at a
+    // negative x past the editor's left edge (pre-fix: x=-30, clipped). The
+    // persisted 340 stays untouched for the next (wider) reopen.
+    checkInt  ("U2b-9 resize seats panel at canvas left", ctl2.getX(), 0);
+    checkInt  ("U2b-9 resize shrinks panel to canvas w", ctl2.getWidth(), 840 - 210);
     checkInt  ("U2b-9 resize keeps persisted panelX",   prop (*proc2, "panelX", -9), 340);
 
     WeakReference<Component> ctl2Ref (&ctl2);

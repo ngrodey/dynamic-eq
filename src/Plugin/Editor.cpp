@@ -83,6 +83,12 @@ EquinoxEditor::EquinoxEditor(EquinoxProcessor& p)
     // mode/geometry, so what's on screen is exactly what gets persisted.
     controls.setDockHost(this);
 
+    // U2B-RAIL (t_4206a99a): the panel's title-strip drag clamp and this
+    // editor's seat clamp must share ONE rect (the rail-carved canvas
+    // computed in resized()) — the pre-fix disagreement between the two was
+    // the U2b −4 px re-seat offset.
+    controls.dockAreaProvider = [this] { return canvasArea; };
+
     auto persistUiState = [this]
     {
         const int docked = controls.isDetached() ? 0 : 1;
@@ -171,6 +177,7 @@ void EquinoxEditor::resized() {
                                              : jmax(150, r.getWidth() / 4);
     bandList.setBounds(r.getRight() - listW, r.getY(), listW, r.getHeight());
     r.removeFromRight(listW);
+    canvasArea = r;   // U2B-RAIL (t_4206a99a): single clamp area shared with BandControls::mouseDrag
 
     // spectrometer fills the canvas area; controls float on top of it
     display.setBounds(r);
@@ -180,8 +187,16 @@ void EquinoxEditor::resized() {
     // DocumentWindow — the editor layout must neither clamp it nor reparent
     // it (its on-screen rect is clamped by clampRectToDisplays at detach).
     if (controls.isDetached()) return;
-    panelX = jlimit(0, r.getWidth()  - kPanelW, panelX);
-    panelY = jlimit(0, r.getHeight() - kPanelH, panelY);
-    controls.setBounds(panelX, panelY, jmin(kPanelW, r.getWidth()), kPanelH);
+    // U2B-RAIL (t_4206a99a): the seat clamp must never seat the panel at a
+    // NEGATIVE x. When the rail-carved canvas is narrower than the panel
+    // (e.g. 840-wide editor: rail 210 -> canvas 630 < panel 660) the raw
+    // bound canvasW - kPanelW goes negative and jlimit seats the panel past
+    // the editor's left edge, clipping it. Floor the bound at 0 and shrink
+    // the panel to the canvas instead (U5 §3.1: the canvas shrinks, never
+    // the rail; U2b: the panel is always fully visible).
+    const int panelW = jmin(kPanelW, r.getWidth());
+    panelX = jlimit(0, jmax(0, r.getWidth()  - panelW), panelX);
+    panelY = jlimit(0, jmax(0, r.getHeight() - kPanelH), panelY);
+    controls.setBounds(panelX, panelY, panelW, kPanelH);
     controls.toFront(true);
 }
