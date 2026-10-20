@@ -7,10 +7,16 @@ morphing bells, spectral gating, and an interactive spectrum display.
 (Functionality only — no FabFilter code, name, or artwork.)
 
 **Installed for Ableton:** Release build deployed to
-`C:\Program Files\Common Files\VST3\equinox-dpeq-plugin.vst3`.
+`C:\Program Files\Common Files\VST3\equinox-dpeq-plugin.vst3` — reinstalled
+**2026-10-20 09:22** with the V2 delivery-gate build (pinned HEAD `f18a585`:
+spectral disable fix P-1, dynamic latency P-2, dial pointer U1, panel drag U2,
+band-slot/threshold U3, B4 coverage). A second reinstall follows after the UI
+polish chain (card V3); see HANDOFF.md.
 In Live: Preferences → Plug-ins & Media → enable VST3 → Re-Scan →
-**Plug-ins → Effects → Equinox Dynamic EQ**. The plugin reports its 768-sample
-spectral latency (`setLatencySamples`) so Live time-compensates it.
+**Plug-ins → Effects → Equinox Dynamic EQ**. The plugin reports its spectral
+latency dynamically (0 / 768 samples via `setLatencySamples`) so Live
+time-compensates it when the spectral path is active. Keep Live's **Delay
+Compensation ON**.
 
 ## Implemented
 
@@ -93,16 +99,30 @@ Artifacts:
 - VST3: `build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3`
   — copy to `C:\Program Files\Common Files\VST3\` to load in Ableton
 - Tests: `build/Debug/eqx-tests.exe`, `eqx-analyzer-tests.exe`,
-  `eqx-processor-tests.exe`, `eqx-spectral-probe.exe`
+  `eqx-processor-tests.exe`, `eqx-spectral-probe.exe`, `eqx-u2-probe.exe`,
+  `eqx-u3-probe.exe`, `eqx-gui-tests.exe`
 
 ## Tests
 
-All suites pass: filter response accuracy, dynamic engagement gating,
-Mid/Side side-chain behavior, auto gain, transition glitch-freeness, state
-save/restore round-trip, FFT magnitude accuracy, mono-bus safety, and the
-spectral probe (impulse alignment, asymmetric bell skew, pitch tracking to
-0.3 Hz accuracy, tracked-band gain applied at the tracked pitch, gate
-engagement).
+Verified 2026-10-20 (V2 delivery gate) in **both Debug and Release** — full
+logs in `review/evidence/v2-delivery/`:
+
+- `eqx-tests` 77 / 0 — filter response accuracy, dynamic engagement gating,
+  Mid/Side side-chain behavior, auto gain, transition glitch-freeness, state
+  save/restore round-trip, mono-bus safety
+- `eqx-analyzer-tests` 7 / 0 — FFT magnitude accuracy
+- `eqx-processor-tests` 42 / 0 — adds spectral state round-trip, spectral gain
+  measured through `processBlock`, MIDI note-on tracking, side-chain-bus
+  routing (B2/B3/B4 coverage)
+- `eqx-spectral-probe` PASS — impulse alignment, asymmetric bell skew, pitch
+  tracking to 0.3 Hz accuracy (220.3 Hz), tracked-band gain at tracked pitch
+  (6.05 dB), gate engagement
+- `eqx-u2-probe` / `eqx-u3-probe` 0 failures — panel drag + display gestures
+- `eqx-gui-tests` (headless GUI evidence harness, `tests/gui_evidence_harness.cpp`):
+  core acceptance PASS (geometry, dial pointer, title-strip drag, double-click
+  band slots, threshold-vs-Q). Its 4 `[EQX-ARC-1]` paint-contract checks are
+  kept red **on purpose** as a regression guard for the known dial-face slash
+  defect (fix card `t_937adece`); harness exit code == failed-check count.
 
 ## Deprecated
 

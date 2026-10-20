@@ -15,6 +15,11 @@ is enforced only by card-chaining discipline. **B1 is the hard prerequisite for 
   note the installed copy is a *directory* under Common Files\VST3.
 - V2 owns rebuild + reinstall + timestamp verification. Until V2 completes, "the product works" is
   unverifiable in-host regardless of what the repo contains.
+- **CLOSED 2026-10-20 by V2 (t_bb5a39a7):** clean Debug+Release rebuild from pinned `f18a585`
+  (worktree `.worktrees/v2-gate`), all suites green both configs (logs in `review/evidence/v2-delivery/`),
+  Release bundle reinstalled **2026-10-20 09:22** (dll sha256 `06046b28…077c5`; stale bundle backed up to
+  `build/backup-installed-20261015.vst3/`). P-7 core-fixes gate done; a **second** reinstall follows via
+  V3 (t_cc341dae) after the polish chain (U2b `8709099`, U4, U3b, U5, U6, EQX-ARC-1).
 
 ## P-9 — Scratch cruft  [LOW]
 - `scratch_min2.cpp` at repo root (10-18 mono-segfault repro — historically valuable, not build-integrated).
