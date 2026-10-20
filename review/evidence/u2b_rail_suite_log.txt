@@ -21,3 +21,7 @@ eqx-u2b-probe exit=0
 # tests/gui_evidence_harness.cpp (last touched f18a585) is stale vs committed UI evolution (U2b
 # strip glyph, U1/U6 dial changes). Follow-up card: t_e410e782 (harness refresh, coordinate with
 # t_9ad1b78d — hotspot: tests/gui_evidence_harness.cpp).
+# RE-VERIFIED at HEAD 5d97200 (includes 0876a2a, t_9ad1b78d's node-alpha fix): same pinned worktree
+# rebuilt incrementally -> identical 10/11 exit 0 incl. eqx-u2b-probe 0 failure(s); gui-tests still
+# exit 2 on the same two checks (U1 counterfactual >=4px, U2-1 strip child). 0876a2a does NOT include
+# tests/gui_evidence_harness.cpp (still dirty in the main tree) — t_e410e782 remains open.
