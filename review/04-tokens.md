@@ -145,3 +145,46 @@ card, deliberately out of R9's literals-only lane.
   L55–70 (S-excerpts), transfer rationale from `review/02-analysis/spatial-conventions-transfer.md` item 2.
 - Machine verification of the sweep: see this card's completion metadata (full Debug build
   + all probe suites + `eqx-gui-tests` exit codes against the tokenised tree).
+
+## 7. R9 watch item resolved (follow-up card t_9ad1b78d, 2026-10-20): unselected band-node contrast on viewport
+
+**Mechanism decision: raise the unselected node alpha 0.55 → 0.75** (named constant
+`kNodeUnselectedAlpha`, `src/Plugin/EQDisplay.cpp`). The knockout-ring alternative was rejected
+on measurement: the node's existing knockout outline is *viewport-coloured ink* painted over the
+fill (radius 5.25–6.75 px annulus), so on `surface.viewport` it is self-effacing and contributes
+nothing to the 3:1 data-graphics gate — its job is separating nodes from analyzer data, where it
+already works. Selected state is untouched (opaque node + `text.raised` ring 9.35 + numeral 14.88),
+so the R8 selected/unselected affordance channels are byte-identical.
+
+Recomputation with the **actual palette stops per hue plus continuous interpolation** between them
+(`review/03-dossiers/r9_followup_node_contrast.py` — JUCE 8-bit `round(a·fg + (1−a)·bg)` composite
+over opaque `#12161C`, WCAG 2.x luminance; supersedes the §5 watch-item spot calc):
+
+| alpha | purple | blue | green | yellow | orange | red | global min | gate |
+|---|---|---|---|---|---|---|---|---|
+| 0.55 (before) | 2.32 | 2.93 | 3.85 | 4.42 | 3.53 | 2.37 | 2.32 @t=0.00 | FAIL |
+| 0.70 | 3.00 | 3.97 | 5.48 | 6.49 | 4.99 | 3.12 | 2.99 @t=0.00 | FAIL |
+| **0.75 (adopted)** | **3.26** | 4.37 | 6.13 | 7.26 | 5.61 | 3.41 | 3.26 @t=0.00 | **PASS** |
+| 0.80 | 3.55 | 4.80 | 6.84 | 8.08 | 6.20 | 3.72 | 3.54 @t=0.00 | PASS |
+
+Alpha 0.55 anchors reproduce the §5 watch values exactly (purple 2.32 / red 2.37 / blue 2.93).
+**Purple, not red, is the binding constraint**: at 0.70 the purple-worst continuous point is 2.99
+(<3.0) even though the red anchor is 3.12 — so 0.70 fails and 0.75 is the floor. Values are exact
+anchor stops (t = i/5); territory minima over midpoints (stop ±0.10) at 0.75 — purple 3.26,
+blue 3.65, green 5.14, yellow 6.35, orange 4.30, red 3.41 — are also all ≥ 3.0, so there is no
+mid-spectrum dip below the gate. Blended colours at 0.75: `#A06AE0→#7C55AF` 3.26,
+`#42A5F7→#3681C0` 4.37, `#59D98A→#47A86E` 6.13, `#F2D24B→#BAA33F` 7.26, `#F4A83D→#BC8435` 5.61,
+`#EF5350→#B84443` 3.41.
+
+**Machine re-check** (`tests/u3b_gesture_probe.cpp`, new section *P0 node paint contrast
+contract*): the real `EQDisplay::paint` is rendered off-screen with the analyzer OFF (bare
+viewport background) and the node-core colour is sampled per stop hue — chroma-filtered
+chromatic pixels at max radius 4.12 from the node centre, per-channel median, deliberately clear
+of the 0 dB grid row, the 2 px response-curve stroke (rows 248.5–251.5) and the knockout annulus
+AA edge (~4.5). Measured ratios: purple 3.34, blue 4.49, green 6.27, yellow 10.45, orange 5.75,
+red 3.45 — all ≥ 3.0 (measured core colours read slightly brighter than the computed anchors
+because of fill-knockout AA). Affordance separation survives: selected red core luminance exceeds
+unselected by 0.101 (floor 0.015) and `text.raised` ring pixels appear only on the selected node
+(≥8 vs 0). u3/u5 node-pixel probes re-run green; full battery 11/11 exit 0
+(`review/evidence/r9_followup_suite_log.txt`, per-target `_run_*.txt`, renders
+`u6b_r9_nodes_unselected.png` / `u6b_r9_nodes_selected.png`).

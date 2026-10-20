@@ -22,6 +22,8 @@
 #include <cstdio>
 #include <cmath>
 #include <memory>
+#include <vector>
+#include <algorithm>
 
 using namespace juce;
 
@@ -31,6 +33,41 @@ static void check(const char* name, double got, double want, double tol) {
     bool ok = std::fabs(got - want) <= tol;
     if (!ok) ++failures;
     printf("%-6s %-52s got %10.4f  want %10.4f (tol %.3f)\n", ok ? "ok" : "FAIL", name, got, want, tol);
+    fflush(stdout);
+}
+
+// --- P0 helpers (R9-followup card t_9ad1b78d) ---------------------------------
+// WCAG 2.x contrast, same sRGB model as review/03-dossiers/u6_contrast_calc.py.
+static double chanLin(double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); }
+static double wcagLum(const Colour& c) {
+    return 0.2126 * chanLin(c.getFloatRed()) + 0.7152 * chanLin(c.getFloatGreen())
+         + 0.0722 * chanLin(c.getFloatBlue());
+}
+static double wcagRatio(const Colour& a, const Colour& b) {
+    const double la = wcagLum(a), lb = wcagLum(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+static void checkMin(const char* name, double got, double floorV) {
+    const bool ok = got >= floorV;
+    if (!ok) ++failures;
+    printf("%-6s %-52s got %10.2f  floor %10.2f\n", ok ? "ok" : "FAIL", name, got, floorV);
+    fflush(stdout);
+}
+static void checkBool(const char* name, bool ok) {
+    if (!ok) ++failures;
+    printf("%-6s %s\n", ok ? "ok" : "FAIL", name);
+    fflush(stdout);
+}
+static File evidenceDir;
+static void savePng(const Image& img, const String& filename) {
+    MemoryOutputStream mos;
+    PNGImageFormat png;
+    png.writeImageToStream(img, mos);
+    const File f = evidenceDir.getChildFile(filename);
+    if (f.replaceWithData(mos.getData(), mos.getDataSize()))
+        printf("       [png] %s  (%dx%d)\n", f.getFullPathName().toRawUTF8(), img.getWidth(), img.getHeight());
+    else
+        printf("       [png] FAILED to write %s\n", filename.toRawUTF8());
     fflush(stdout);
 }
 
@@ -391,6 +428,137 @@ int main() {
         check("B7 second tick value",             lastValue, 81.0, 0.5);
 
         dial.removeFromDesktop();
+    }
+
+    // ---------- P0 (R9-followup card t_9ad1b78d): node paint contrast contract ----------
+    // Off-screen paint of the REAL EQDisplay::paint onto an Image, analyzer OFF,
+    // so unselected nodes composite against bare surface.viewport — the exact
+    // background the review/04-tokens.md gate runs against. JUCE 9: Graphics MUST
+    // die before the image is read (U4/V1 harness lesson).
+    {
+        evidenceDir = File::getCurrentWorkingDirectory().getChildFile("review/evidence");
+        evidenceDir.createDirectory();
+
+        auto proc = std::make_unique<EquinoxProcessor>();
+        proc->setRateAndBufferSizeDetails(48000.0, 512);
+        proc->prepareToPlay(48000.0, 512);
+        auto& apvts = proc->getAPVTS();
+
+        // Bands 0..5 sit at the exact frequency whose colourT is i/5, so
+        // bandPaletteColour returns the raw palette stop: the worst-contrast
+        // point of each spectral hue (continuous-palette sampling confirms the
+        // minimum sits at the anchor stops — see r9_followup_node_contrast.py).
+        // Band 6 (1 kHz) is the selection target so all stop bands paint
+        // UNSELECTED in render A. gain 0 -> node centre exactly at y = H/2.
+        auto stopFreq = [] (int i) { return 20.0 * std::exp(LSPAN * (double(i) / 5.0)); };
+        for (int i = 0; i < 6; ++i) {
+            setRaw(apvts, EquinoxProcessor::bandParamId(i, "en"), 1.0);
+            setRaw(apvts, EquinoxProcessor::bandParamId(i, "freq"), stopFreq(i));
+            setRaw(apvts, EquinoxProcessor::bandParamId(i, "gain"), 0.0);
+            setRaw(apvts, EquinoxProcessor::bandParamId(i, "dyn"), 0.0);
+        }
+        setRaw(apvts, EquinoxProcessor::bandParamId(6, "en"), 1.0);
+        setRaw(apvts, EquinoxProcessor::bandParamId(6, "freq"), 1000.0);
+        setRaw(apvts, EquinoxProcessor::bandParamId(6, "gain"), 0.0);
+        setRaw(apvts, EquinoxProcessor::bandParamId(6, "dyn"), 0.0);
+
+        ProbeDisplay disp(*proc);
+        disp.setBounds(0, 0, W, H);
+        disp.setAnalyzerEnabled(false);
+
+        const Colour vp(0xff12161cu);   // eqxui::surface.viewport
+        static const char* hueName[6] = { "purple", "blue", "green", "yellow", "orange", "red" };
+        // Node-core sampler: single-pixel sampling proved unreliable (the knockout
+        // ring is a viewport-coloured INK annulus painted OVER the node fill at
+        // radius 5.25..6.75 incl. AA bleed down to ~4.5, and the 0 dB response
+        // curve is a 2 px #F2F4F8 stroke covering rows 248.5..251.5). Instead:
+        // candidates at dy in {±3, ±4} dx in {-1,0,1} from the node centre
+        // (max dist 4.12 — inside the clean fill core, clear of stroke +
+        // knockout AA), band-CHROMATIC pixels only (neutral contaminants —
+        // knockout ink, grid, curve stroke — are rejected), then the per-channel
+        // MEDIAN is the node's effective composite colour on viewport.
+        auto nodeCore = [] (const Image& im, int cx, int cy, Colour& out) -> int {
+            std::vector<int> rs, gs, bs;
+            for (const int dy : { -4, -3, 3, 4 }) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const int x = cx + dx, y = cy + dy;
+                    if (x < 0 || x >= im.getWidth() || y < 0 || y >= im.getHeight()) continue;
+                    const Colour c = im.getPixelAt(x, y);
+                    const int chroma = std::abs (int (c.getRed())   - int (c.getGreen()))
+                                    + std::abs (int (c.getGreen())  - int (c.getBlue()))
+                                    + std::abs (int (c.getRed())    - int (c.getBlue()));
+                    if (chroma < 55) continue;
+                    rs.push_back (c.getRed()); gs.push_back (c.getGreen()); bs.push_back (c.getBlue());
+                }
+            }
+            if (rs.empty()) return 0;
+            std::sort (rs.begin(), rs.end()); std::sort (gs.begin(), gs.end()); std::sort (bs.begin(), bs.end());
+            out = Colour (juce::uint8 (rs[rs.size() / 2]),
+                          juce::uint8 (gs[gs.size() / 2]),
+                          juce::uint8 (bs[bs.size() / 2]));
+            return int (rs.size());
+        };
+        const int nodeCy = H / 2;   // gain 0 -> node centre row (0 dB)
+
+        // Render A: band 6 selected -> every stop band unselected.
+        disp.setSelectedBand(6);
+        Image imgA(Image::ARGB, W, H, true);
+        { Graphics g(imgA); disp.paint(g); }
+
+        double redUnselLum = 0.0;
+        bool coresSampled = true;
+        for (int i = 0; i < 6; ++i) {
+            Colour core(0xff000000u);
+            const int n = nodeCore (imgA, int (std::lround (freqToX (stopFreq (i)))), nodeCy, core);
+            if (n < 4) coresSampled = false;
+            const double ratio = wcagRatio (core, vp);
+            if (i == 5) redUnselLum = wcagLum (core);
+            char buf[160];
+            std::snprintf(buf, sizeof buf, "P0 unselected node core >= 3.0:1 on viewport (%s)", hueName[i]);
+            checkMin(buf, ratio, 3.0);
+            printf("           core median #%02X%02X%02X from %d px\n",
+                   core.getRed(), core.getGreen(), core.getBlue(), n);
+        }
+        checkBool("P0 all six node cores sampled >= 4 clean px", coresSampled);
+        savePng(imgA, "u6b_r9_nodes_unselected.png");
+
+        // Render B: band 5 (red stop) selected — distinguishability must survive
+        // the alpha raise: fill-luminance gap + text.raised ring (R8 affordance
+        // channels; ring annulus sampled clear of the bright 0 dB grid row).
+        disp.setSelectedBand(5);
+        Image imgB(Image::ARGB, W, H, true);
+        { Graphics g(imgB); disp.paint(g); }
+
+        Colour selCore(0xff000000u);
+        const int selN = nodeCore(imgB, W, nodeCy, selCore);   // red node centre at x=W (edge)
+        if (selN < 4) ++failures;
+        printf("           selected red core median #%02X%02X%02X from %d px\n",
+               selCore.getRed(), selCore.getGreen(), selCore.getBlue(), selN);
+        const double redSelLum = wcagLum(selCore);
+        checkMin("P0 selected red node brighter than unselected (luminance x1000)",
+                 (redSelLum - redUnselLum) * 1000.0, 15.0);
+
+        auto ringPixels = [] (const Image& im, int cx, int cy) {
+            int n = 0;
+            for (int dy = -11; dy <= 11; ++dy) {
+                if (std::abs(dy) <= 3) continue;                 // stay clear of the 0 dB grid/cursor row
+                for (int dx = -11; dx <= 11; ++dx) {
+                    const double d = std::sqrt(double(dx) * dx + double(dy) * dy);
+                    if (d < 7.0 || d > 11.0) continue;           // text.raised ring lives at r = 9 ± 0.75
+                    const int x = cx + dx, y = cy + dy;
+                    if (x < 0 || x >= im.getWidth() || y < 0 || y >= im.getHeight()) continue;
+                    const Colour c = im.getPixelAt(x, y);
+                    if (c.getRed() >= 200 && c.getGreen() >= 215 && c.getBlue() >= 225) ++n;   // #E8F0F8 family
+                }
+            }
+            return n;
+        };
+        const int redCx = int(freqToX(stopFreq(5)));
+        checkBool("P0 selected red node carries text.raised ring pixels (>= 8)",
+                  ringPixels(imgB, redCx, H / 2) >= 8);
+        checkBool("P0 unselected red node carries NO ring pixels",
+                  ringPixels(imgA, redCx, H / 2) == 0);
+        savePng(imgB, "u6b_r9_nodes_selected.png");
     }
 
     printf("\nU3b probe: %d failure(s)\n", failures);

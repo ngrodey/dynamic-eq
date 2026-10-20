@@ -20,6 +20,17 @@ static constexpr float kNodePaintDiameter = 12.0f;
 static constexpr float kNodeHitPadDiameter = 24.0f;
 static constexpr float kThresholdSlopPx = 12.0f;   // R8: was 6.0f (hit slop = half the painted handle)
 static constexpr float kHandleSizePx = 12.0f;
+// R9 follow-up (card t_9ad1b78d): the unselected node alpha 0.55 composited the
+// worst spectral hues under the 3:1 data-graphics gate on surface.viewport
+// (purple #A06AE0 2.32, red #EF5350 2.37, blue #42A5F7 2.93). Raised to 0.75:
+// worst-stop ratios purple 3.26 (global worst) / red 3.41; alpha 0.70 FAILS the
+// gate (purple 2.99 — purple, not red, is the binding constraint), so 0.75 is
+// the floor (full continuous-palette table + territory minima in
+// review/04-tokens.md section 7; machine re-check = u3b probe section P0
+// node-paint contrast contract). Selected stays opaque + text.raised ring + numeral, so the R8
+// selected/unselected affordance channels are untouched — only the fill tint of
+// an already-dim state moved.
+static constexpr float kNodeUnselectedAlpha = 0.75f;   // was 0.55f
 
 // ---- Display reads parameter VALUES directly (APVTS), not the bank's last
 // processed copy: sliders, automation, and graph drags all reflect instantly
@@ -461,7 +472,7 @@ void EQDisplay::paint(Graphics& g) {
         // transparent for the other bands. R8: 12 px painted diameter via
         // kNodePaintDiameter (unchanged visual size) while hitTestBand grabs
         // inside the invisible 24 px pad (hit vs paint separation).
-        g.setColour(bc.withAlpha(sel ? 1.0f : 0.55f));
+        g.setColour(bc.withAlpha(sel ? 1.0f : kNodeUnselectedAlpha));
         g.fillEllipse(bx - kNodePaintDiameter * 0.5f, by - kNodePaintDiameter * 0.5f, kNodePaintDiameter, kNodePaintDiameter);
         g.setColour(Colour(eqxui::surfaceViewport));   // U6/R9: knockout ink = viewport token (was 0xff14161a)
         g.drawEllipse(bx - kNodePaintDiameter * 0.5f, by - kNodePaintDiameter * 0.5f, kNodePaintDiameter, kNodePaintDiameter, 1.5f);
