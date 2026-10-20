@@ -71,12 +71,24 @@ private:
             g.strokePath(trackArc, juce::PathStrokeType(2.5f));
             g.setColour(colour_);
             g.strokePath(valueArc, juce::PathStrokeType(3.0f));
-            // pointer line
-            g.drawLine(cx + (radius - 7.0f) * std::cos(av), cy + (radius - 7.0f) * std::sin(av),
-                       cx + (radius + 2.0f) * std::cos(av), cy + (radius + 2.0f) * std::sin(av));
-            // value text under the dial
+            // Value indicator (open UI issue #1 / P-4 fix; C6 anatomy per D2 R2):
+            // the old pointer line ran radius-7 -> radius+2, crossing the 2.5/3.0px
+            // arcs stroked at radius, and inherited the band palette colour set for
+            // the value arc above -- a loud coloured "slash" across the dial face.
+            // Now: a neutral text-class chrome tick OUTSIDE the arc only (rounded
+            // caps, radius+1 -> radius+5; its path never crosses radius toward the
+            // face), plus a 2px hub dot at the dial centre. The -135..+135deg angle
+            // mapping (av) and the arc/ring styling are unchanged.
+            juce::Path valueTick;
+            valueTick.startNewSubPath(cx + (radius + 1.0f) * std::cos(av), cy + (radius + 1.0f) * std::sin(av));
+            valueTick.lineTo(cx + (radius + 5.0f) * std::cos(av), cy + (radius + 5.0f) * std::sin(av));
+            g.setColour(juce::Colour(0xffb0b6c0));
+            g.strokePath(valueTick, juce::PathStrokeType(2.0f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
+            g.fillEllipse(cx - 1.0f, cy - 1.0f, 2.0f, 2.0f);
+            // value text under the dial: 11px monospaced = tabular figures, no readout jitter
             g.setColour(juce::Colour(0xffd0d4dc));
-            g.setFont(10.0f);
+            juce::Font valueFont (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain);
+            g.setFont(valueFont);
             g.drawText(display_, int(r.getX()), int(cy + radius + 1.0f), int(r.getWidth()), 13,
                        juce::Justification::centred, false);
         }
