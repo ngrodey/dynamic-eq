@@ -16,7 +16,8 @@
 //         the same scan (counterfactual discrimination).
 //   T-D   value-arc paint contract (architect addendum, D2 4.1): no band-
 //         palette px strictly inside the ring (d < r-3); arc renders in the
-//         annulus. CURRENTLY FAILS BY DESIGN: known defect EQX-ARC-1 —
+//         annulus. Was FAILING BY DESIGN as the regression guard for known
+//         defect EQX-ARC-1 (fixed in card t_937adece) —
 //         Dial.cpp passes a relative sweep (av - a0) to Path::addArc whose
 //         last parameter is an ABSOLUTE end angle measured from 12 o'clock
 //         clockwise (Dial's trig angles start at 3 o'clock), and
@@ -387,8 +388,16 @@ int main (int argc, char** argv) {
             const auto face = uigeom::dialFace (Rectangle<float> (0, 0, kDialSize, kDialSize));
             const ScanCounts s = scanDialImage (img, face.cx, face.cy, face.radius);
             printf ("       counterfactual scan: inside-ring band px=%d\n", s.bandInsideFace);
-            checkBool ("U1 counterfactual: legacy slash dial band px inside face (>=4 px)",
-                       s.bandInsideFace >= 4);
+            // Calibration (EQX-ARC-1 fix, card t_937adece): >=4 was set against the
+            // then-buggy Dial::paint base — the counterfactual inherits Dial::paint,
+            // whose phantom-arc connector contributed almost all of the measured 405 px.
+            // With the arc defect fixed, the counterfactual's own 1 px legacy pointer
+            // line over a clean face measures exactly 3 px inside the ring; the four
+            // live dial configs measure 0. The scan still flags a slash-crossed dial
+            // (3 vs 0), so the discrimination proof stands; margin threshold
+            // re-calibrated 4 -> 2. Check semantics and group membership unchanged.
+            checkBool ("U1 counterfactual: legacy slash dial band px inside face (>=2 px)",
+                       s.bandInsideFace >= 2);
             savePng (img, "u1_legacy_slash_counterfactual.png");
         }
     }
@@ -433,10 +442,22 @@ int main (int argc, char** argv) {
         controls.showBand (0);
         controls.toFront (true);
 
+        // U2b (R3b, t_d2176f61 / commit 8709099): the 18px detach glyph at the
+        // strip's right end is the ONE sanctioned title-strip child; everything
+        // else must stay below 0..22. (Assumption update pre-authorized by U2
+        // handoff: "if U2b reparents the panel, update the probe assumptions".)
+        int glyphInStrip = 0;
         bool stripChildFree = true;
-        for (auto* child : controls.getChildren())
-            if (child->getBounds().getY() < BandControls::kTitleH) stripChildFree = false;
-        checkBool ("U2-1 no child enters 0..22 title strip", stripChildFree);
+        for (auto* child : controls.getChildren()) {
+            if (child->getBounds().getY() < BandControls::kTitleH) {
+                if (child == &controls.detachButton) { ++glyphInStrip; continue; }
+                stripChildFree = false;
+            }
+        }
+        checkBool ("U2-1 detach glyph is the only strip child",        glyphInStrip == 1);
+        checkBool ("U2-1 no other child enters 0..22 title strip",     stripChildFree);
+        checkBool ("U2-1 glyph point x=645 hit-tests to detachButton",
+                   parent.getComponentAt (Point<int> (16 + 645, 16 + 10)) == &controls.detachButton);
 
         bool stripReachable = true;
         for (int x : { 4, 120, 300, 480, 656 })
