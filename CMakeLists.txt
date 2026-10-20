@@ -42,6 +42,11 @@ target_sources(equinox-dpeq-plugin PRIVATE
     src/Plugin/EQDisplay.cpp
     src/Plugin/Editor.h
     src/Plugin/Editor.cpp
+    src/Plugin/Dial.h
+    src/Plugin/Dial.cpp
+    src/Plugin/BandControls.h
+    src/Plugin/BandControls.cpp
+    src/Plugin/UiGeometry.h
     src/Plugin/JuceHeader.h
 )
 
