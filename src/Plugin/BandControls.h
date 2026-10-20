@@ -133,6 +133,21 @@ struct BandControls : public juce::Component, public juce::Timer
         { return (activeGroups & static_cast<unsigned>(g)) != 0u; }
     void updateGroupStates();   // applies band state to dim/disable/veil state
 
+    int selectedBand() const noexcept { return band; }   // U5/R5 hub state readback
+
+    // U5/R5: header/float-window text now carries the type name as a second
+    // identity channel (ui-redesign §3.5; typeBox shows it too but the header
+    // must read identically in floating mode). Public: it is the literal text
+    // the user sees, and the selection-sync round trip reads it back
+    // (tests/u5_selection_sync_probe.cpp). Name source: eqx::bandTypeName.
+    juce::String titleText() const
+    {
+        auto* tp = proc.getAPVTS().getRawParameterValue (EquinoxProcessor::bandParamId (band, "type"));
+        const int t = tp ? int (tp->load()) : 0;
+        return "Band " + juce::String (band + 1) + "   "
+             + juce::String (eqx::bandTypeName (static_cast<eqx::BandType> (t)));
+    }
+
     // Public traversal of the dial->veil mapping (machine verification only —
     // see tests/u4_context_groups_probe.cpp):
     int veiledDialCount() const noexcept { return (int) veiledDials.size(); }
@@ -194,8 +209,6 @@ struct BandControls : public juce::Component, public juce::Timer
     void syncFromParams();
 
 private:
-    juce::String titleText() const { return "Band " + juce::String(band + 1); }
-
     std::unique_ptr<FloatWindow> floatWindow;  // BandControls member -> editor-lifetime window
     juce::Component* dockHost = nullptr;       // EquinoxEditor: re-dock target
     bool detached = false;

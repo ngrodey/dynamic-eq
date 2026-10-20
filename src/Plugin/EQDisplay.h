@@ -72,7 +72,14 @@ public:
 
     void setAnalyzerEnabled(bool on) { analyzerOn = on; repaint(); }
     void setDbRange(double range) { dbRange = range; repaint(); }
-    void setSelectedBand(int band) { selectedBand = band; repaint(); }
+    void setSelectedBand(int band) noexcept { selectedBand = band; repaint(); }
+
+    // U5/R5 probe seam (tests/u5_selection_sync_probe.cpp): the canvas keeps
+    // its own selected-band UI state (white ring + numeral, U3b); expose it
+    // read-only so the probe can verify the hub reached all three views.
+    // (Named currentSelectedBand, NOT selectedBand: EQDisplay already has a
+    // member `selectedBand` and same-name member functions shadow each other.)
+    int currentSelectedBand() const noexcept { return selectedBand; }
 
     // Notifies the editor when the user selects a band (click/drag/add).
     std::function<void(int)> onBandSelected;

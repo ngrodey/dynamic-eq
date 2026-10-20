@@ -1,0 +1,33 @@
+MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+
+  Checking File Globs
+  equinox-dpeq-plugin_rc_lib.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\equinox-dpeq-plugin_rc_lib.dir\Debug\equinox-dpeq-plugin_rc_lib.lib
+  Building VST3 manifest helper for equinox-dpeq-plugin
+  -- Selecting Windows SDK version 10.0.22000.0 to target Windows 10.0.26300.
+  -- Configuring done (0.0s)
+  -- Generating done (0.1s)
+  -- Build files have been written to: C:/Users/ngrod/equinox-dpeq/build/vst3_helpers/equinox-dpeq-plugin
+  MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+  
+    vst3_helper.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\vst3_helpers\equinox-dpeq-plugin\vst3_helper.exe
+  equinox-dpeq-plugin.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\equinox-dpeq-plugin_artefacts\Debug\equinox-dpeq-plugin_SharedCode.lib
+  equinox-dpeq-plugin_VST3.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\equinox-dpeq-plugin_artefacts\Debug\VST3\equinox-dpeq-plugin.vst3\Contents\x86_64-win\equinox-dpeq-plugin.vst3
+  removing moduleinfo.json
+  creating C:/Users/ngrod/equinox-dpeq/build/equinox-dpeq-plugin_artefacts/Debug/VST3/equinox-dpeq-plugin.vst3/Contents/Resources/moduleinfo.json
+  eqx-analyzer-tests.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-analyzer-tests.exe
+  gui_evidence_harness.cpp
+  eqx-gui-tests.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-gui-tests.exe
+  eqx-processor-tests.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-processor-tests.exe
+  eqx-spectral-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-spectral-probe.exe
+  eqx-tests.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-tests.exe
+  u2_panel_drag_probe.cpp
+  eqx-u2-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-u2-probe.exe
+  u2b_detach_probe.cpp
+  eqx-u2b-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-u2b-probe.exe
+  eqx-u3-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-u3-probe.exe
+  eqx-u3b-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-u3b-probe.exe
+  u4_context_groups_probe.cpp
+  eqx-u4-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-u4-probe.exe
+  u5_selection_sync_probe.cpp
+  eqx-u5-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\build\Debug\eqx-u5-probe.exe
+FULLBUILD_EXIT=0

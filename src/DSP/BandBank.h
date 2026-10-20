@@ -35,6 +35,21 @@ constexpr int kMaxSections = 8;
 
 enum class BandType  : int { Bell = 0, Notch, LowShelf, HighShelf, LowCut, HighCut,
                              BandPass, TiltShelf, FlatTilt, AllPass, AsymBell, kCount };
+
+// U5/R5 (t_c17993bc): single shared display-name helper so the DSP enum, the
+// BandControls type box / panel header, and the BandListPanel row glyphs can
+// never drift apart (one fact, one source). Index == enum value. The AsymBell
+// entry is labelled "Spectral Bell" (U4 card naming: the type morphs toward an
+// asymmetric bell using spectral content). UI-only helper: no DSP behaviour.
+inline const char* bandTypeName(BandType t) noexcept
+{
+    static const char* const names[] = {
+        "Bell", "Notch", "Low Shelf", "High Shelf", "Low Cut", "High Cut",
+        "Band Pass", "Tilt Shelf", "Flat Tilt", "All Pass", "Spectral Bell"
+    };
+    const int i = static_cast<int>(t);
+    return (i >= 0 && i < static_cast<int>(BandType::kCount)) ? names[i] : "?";
+}
 enum class BandMode : int { Stereo = 0, Mid, Side, Left, Right, kCount };
 
 // Pitch-tracking source per band (SurferEQ-style):

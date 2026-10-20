@@ -1,0 +1,92 @@
+ok     L1 rail x                                                got     752  want     752
+ok     L1 rail width                                            got     248  want     248
+ok     L1 rail height                                           got     594  want     594
+ok     L1 canvas x                                              got       0  want       0
+ok     L1 canvas width (rail carved)                            got     752  want     752
+ok     L1 canvas height                                         got     594  want     594
+ok     L1 fixed slots == 24                                     got      24  want      24
+ok     L1 row band ids in order                                 got      23  want      23
+ok     L1 rail point hit-tests drills to a row                    got true
+ok     L1 panel right edge < rail x                               got true
+ok     L1 panel inside editor                                     got true
+ok     B1 hub selects slot 0 (list)                             got       0  want       0
+ok     B1 canvas agrees                                         got       0  want       0
+ok     B1 panel agrees                                          got       0  want       0
+ok     B1 panel header shows Band 1                               got true
+ok     B1 capacity: 3 enabled of 24                             got       3  want       3
+ok     B1 free = 21                                             got      21  want      21
+ok     B1 header text exact                                       got true
+ok     B1 ghost row exists + keeps numeral state                  got true
+ok     B2 canvas point hit-tests to canvas                        got true
+ok     B2 hub moved to band1                                    got       1  want       1
+ok     B2 canvas selected band1                                 got       1  want       1
+ok     B2 panel selected band1                                  got       1  want       1
+ok     B2 panel header 'Band 2'                                   got true
+ok     B2 header names the type                                   got true
+ok     B2 list row1 flagged selected                              got true
+ok     B2 list row0 no longer selected                            got true
+ok     B2 band0 freq untouched                                  got   999.9999  want  1000.0000 (tol 0.010)
+ok     B2 band3 en untouched                                    got     1.0000  want     1.0000 (tol 0.010)
+ok     B2 persisted selected=1                                  got       1  want       1
+ok     B3 row3 point hit-tests to that row                        got true
+ok     B3 hub moved to band3                                    got       3  want       3
+ok     B3 canvas selected band3                                 got       3  want       3
+ok     B3 panel selected band3                                  got       3  want       3
+ok     B3 panel header 'Band 4'                                   got true
+ok     B3 panel header names Notch                                got true
+ok     B3 row3 highlighted                                        got true
+ok     B3 row1 deselected                                         got true
+ok     B3 en0 brackets = 0                                      got       0  want       0
+ok     B3 en1 brackets = 0                                      got       0  want       0
+ok     B3 en3 brackets = 0                                      got       0  want       0
+ok     B3 band3 freq untouched                                  got  2500.0005  want  2500.0000 (tol 0.010)
+ok     B3 persisted selected=3                                  got       3  want       3
+ok     B4 bypass point hit-tests to the button                    got true
+ok     B4 band3 en -> 0                                         got     0.0000  want     0.0000 (tol 0.010)
+ok     B4 en3 bracket pair == 2                                 got       1  want       1
+ok     B4 en3 end bracket == 1                                  got       1  want       1
+ok     B4 capacity now 2 used                                   got       2  want       2
+ok     B4 free now 22                                           got      22  want      22
+ok     B4 row3 still EXISTS (dim ghost, not removed)              got true
+ok     B4 row3 now ghost (enabled=false)                          got true
+ok     B4 auto-select wrapped to band0                          got       0  want       0
+ok     B4 canvas followed auto-select                           got       0  want       0
+ok     B4 panel followed auto-select                            got       0  want       0
+ok     B4 panel header 'Band 1'                                   got true
+ok     B4 button click did NOT also select band3                  got true
+ok     B5 band3 re-enabled                                      got     1.0000  want     1.0000 (tol 0.010)
+ok     B5 capacity back to 3                                    got       3  want       3
+ok     B5 ghost row now full-state                                got true
+ok     B5 band1 en -> 0                                         got     0.0000  want     0.0000 (tol 0.010)
+ok     B5 en1 bracket begins == 1                               got       1  want       1
+ok     B5 en1 bracket ends == 1                                 got       1  want       1
+ok     B5 capacity now 2                                        got       2  want       2
+ok     B5 hub stays on band0                                    got       0  want       0
+ok     B5 panel still shows Band 1                                got true
+ok     B5 row1 ghost now                                          got true
+ok     B6 used == 24                                            got      24  want      24
+ok     B6 free == 0                                             got       0  want       0
+ok     B6 header exact at capacity                                got true
+ok     B6 persisted selected                                    got       0  want       0
+ok     G names single-sourced: list==BandBank==typeBox            got true
+ok     G glyph table: exactly 1 intentional dup                 got       1  want       1
+ok     G Bell == BandPass glyph (documented)                      got true
+ok     G AsymBell ('Spectral Bell') glyph distinct                got true
+ok     P selected row carries accent chrome                       got true
+ok     P unselected enabled row has NO accent chrome            got       0  want       0
+ok     P unselected ghost row has NO accent chrome              got       0  want       0
+ok     P enabled row dot has spectral chroma (filled)             got true
+ok     P ghost dot centre reads as veiled surface (hollow)        got true
+ok     P dot hue mirrors shared palette helper                    got true
+ok     P ghost row numeral text painted (dimmed != hidden)        got true
+ok     P enabled row numeral brighter than ghost numeral          got true
+ok     P band3 dynamic state present                              got true
+ok     P dynamic pip (amber) painted on dynamic row               got true
+ok     P capacity header text painted                             got true
+ok     M min-width rail proportion                              got     180  want     180
+ok     M min-width rail x                                       got     540  want     540
+ok     M canvas shrinks not the rail                            got     540  want     540
+ok     M row height >= 16 compression floor                       got true
+ok     M panel clamped out of rail                                got true
+
+U5 probe: 0 failure(s)

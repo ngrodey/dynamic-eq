@@ -48,6 +48,9 @@ target_sources(equinox-dpeq-plugin PRIVATE
     src/Plugin/Dial.cpp
     src/Plugin/BandControls.h
     src/Plugin/BandControls.cpp
+    # U5/R5 (t_c17993bc): band overview panel
+    src/Plugin/BandListPanel.h
+    src/Plugin/BandListPanel.cpp
     src/Plugin/UiGeometry.h
     src/Plugin/JuceHeader.h
 )
@@ -172,3 +175,16 @@ target_link_libraries(eqx-u4-probe PRIVATE
     juce::juce_gui_extra
 )
 target_compile_definitions(eqx-u4-probe PRIVATE JUCE_USE_DIRECT2D=0)
+
+# U5/R5 band-list overview + three-view selection-sync round trip (card
+# t_c17993bc). Synthetic-peer editor harness (u2b recipe); pixel contracts need
+# the software renderer like eqx-gui-tests. Exit code == number of failed checks.
+add_executable(eqx-u5-probe tests/u5_selection_sync_probe.cpp)
+target_include_directories(eqx-u5-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-u5-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-u5-probe PRIVATE JUCE_USE_DIRECT2D=0)
