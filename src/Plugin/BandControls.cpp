@@ -248,24 +248,24 @@ void BandControls::paint(Graphics& g) {
     // structural chrome, §5 item 1). Now: surface.panel #171C23 + 1 px
     // border.hairline #2A323C. Band hue stays on data: dials, title tint,
     // pitch readout.
-    g.setColour(Colour(0xff171c23));   // surface.panel
+    g.setColour(Colour(eqxui::surfacePanel));   // surface.panel token (unchanged value; U2 opaque fill-step per §5.4)
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
-    g.setColour(Colour(0xff2a323c));   // border.hairline
+    g.setColour(Colour(eqxui::borderHairline));   // border.hairline token
     g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), 8.0f, 1.0f);
     const Colour bandColour = bandPaletteColour(bandColourT(proc, band));
 
     // title bar (drag zone), tinted with the band colour
     g.setColour(bandColour.withAlpha(0.22f));
     g.fillRoundedRectangle(0, 0, (float)getWidth(), 22.0f, 8.0f);
-    g.setColour(Colour(0xffd0d4dc));
-    g.setFont(13.0f);
+    g.setColour(Colour(eqxui::textPrimary));
+    g.setFont(eqxui::tabularFont(13.0f));   // U6/R9: tabular figures — the Hz/dB digits in the title change value live
     const double f = rawParam(proc, band, "freq");
     const double gain = rawParam(proc, band, "gain");
     g.drawText("Band " + String(band + 1) + "   "
                + String(f, 1) + " Hz   "
                + String(gain, 2) + " dB", 8, 2, getWidth() - 200, 18, Justification::centredLeft);
-    g.setFont(10.0f);
-    g.setColour(Colour(0xff8a93a0));
+    g.setFont(eqxui::kFontFloor);   // U6/R9: 10 px -> 11 px floor (Spatial typography gate)
+    g.setColour(Colour(eqxui::textSecondary));   // U6/R9 token (was 0xff8a93a0)
     // U2b: hint reflects the active mode; the hint rect stops left of the
     // detach glyph (strip right end, kDetachInset + kDetachW from the edge).
     g.drawText(detached ? "move with the window title bar"
@@ -276,7 +276,7 @@ void BandControls::paint(Graphics& g) {
     // row 0 = big frequency dial + small dials, row 1 = small dials)
     // U4/R4: a label whose group is currently inapplicable uses the text.dim
     // token (#6B7480) — dimmed but NEVER hidden (layout memory survives).
-    g.setFont(10.0f);
+    g.setFont(eqxui::kFontFloor);   // U6/R9: 10 px -> 11 px floor
     struct Cell { const char* label; int col, row; unsigned group; };
     const Cell cells[] = {
         { "Frequency (Hz)", 0, 0, kGroupCore }, { "Gain (dB)", 1, 0, kGroupCore }, { "Q", 2, 0, kGroupCore }, { "Slope (dB/oct)", 3, 0, kGroupSlope },
@@ -295,7 +295,7 @@ void BandControls::paint(Graphics& g) {
     if (track > 0) {
         const float pitch = proc.getTrackedPitchUi()[band];
         g.setColour(bandColour);
-        g.setFont(11.0f);
+        g.setFont(eqxui::tabularFont(eqxui::kFontFloor));   // U6/R9: tabular — tracked Hz readout changes value live
         g.drawText(pitch > 20.0f ? "tracking " + String(pitch, 1) + " Hz"
                                  : "tracking...",
                    6, getHeight() - 16, 200, 13, Justification::centredLeft, false);

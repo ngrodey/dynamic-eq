@@ -6,6 +6,7 @@
 // double-click = reset to default. Drawn in the band's palette colour.
 
 #include "JuceHeader.h"
+#include "UiTokens.h"   // U6/R9 (card t_40e9f378): named colour/typography tokens
 #include <functional>
 
 struct Dial : public juce::Component
@@ -44,6 +45,6 @@ struct Dial : public juce::Component
     bool log_ = false;
     int travel_ = 120;
     double dragNorm_ = 0.0; int dragStartY_ = 0;
-    juce::Colour colour_ { 0xff8a93a0 };
+    juce::Colour colour_ { eqxui::textSecondary };   // U6/R9 token (was 0xff8a93a0); live dials get their band hue set explicitly
     juce::String display_;
 };

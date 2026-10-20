@@ -26,6 +26,7 @@
 // deprecated feature sneaking back).
 
 #include "JuceHeader.h"
+#include "UiTokens.h"   // U6/R9 (card t_40e9f378)
 #include "EquinoxProcessor.h"
 #include <functional>
 #include <vector>
@@ -66,11 +67,11 @@ struct BandListPanel : public juce::Component, public juce::Timer
 
     // One UI accent, non-spectral (ui-redesign §5.2): selection chrome must
     // never read as "sound content". Tokens mirror BandControls' panel tokens.
-    static constexpr juce::uint32 kAccent      = 0xff4cc2ffu;  // selection chrome accent
-    static constexpr juce::uint32 kSurface     = 0xff171c23u;  // surface.panel
-    static constexpr juce::uint32 kHairline    = 0xff2a323c;   // border.hairline
-    static constexpr juce::uint32 kInk         = 0xffd0d4dc;   // text.primary-ish
-    static constexpr juce::uint32 kInkDim      = 0xff6b7480;   // text.dim (U4 token)
+    static constexpr juce::uint32 kAccent      = eqxui::accentUi;        // selection chrome accent (U6/R9 token, was 0xff4cc2ffu)
+    static constexpr juce::uint32 kSurface     = eqxui::surfacePanel;    // surface.panel
+    static constexpr juce::uint32 kHairline    = eqxui::borderHairline;  // border.hairline
+    static constexpr juce::uint32 kInk         = eqxui::textPrimary;     // text.primary (was 0xffd0d4dc)
+    static constexpr juce::uint32 kInkDim      = eqxui::textDim;         // text.dim (U4 token)
 
     // Type glyph per BandType index (second identity channel, S6). The table
     // is static + public so the U5 probe can cross-check it against the

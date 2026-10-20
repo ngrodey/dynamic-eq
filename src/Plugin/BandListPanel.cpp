@@ -247,7 +247,7 @@ void BandListPanel::Row::paint(Graphics& g)
     int pipSlot = 0;
     if (dynamic)
     {
-        g.setColour(Colour(0xfff4a83du));                 // amber, matches U4 language
+        g.setColour(Colour(eqxui::stateAmber));  // dynamic pip: state.amber token (== palette orange, matches U4 language)
         g.fillRoundedRectangle(float(kPipX + pipSlot * (kPipSize + 4)), pipY,
                                (float)kPipSize, (float)kPipSize, 1.5f);
     }

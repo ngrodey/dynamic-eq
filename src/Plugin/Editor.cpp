@@ -1,4 +1,5 @@
 #include "Editor.h"
+#include "UiTokens.h"   // U6/R9 (card t_40e9f378): Editor.cpp tokens via its own header too
 
 using namespace juce;
 
@@ -146,10 +147,10 @@ EquinoxEditor::EquinoxEditor(EquinoxProcessor& p)
 EquinoxEditor::~EquinoxEditor() = default;
 
 void EquinoxEditor::paint(Graphics& g) {
-    g.fillAll(Colour(0xff14161a));
+    g.fillAll(Colour(eqxui::surfaceViewport));   // U6/R9 token (was 0xff14161a -> Spatial viewport #12161C)
     // global-bar label for the output gain slider
-    g.setColour(Colour(0xff9aa3b0));
-    g.setFont(10.0f);
+    g.setColour(Colour(eqxui::textSecondary));   // U6/R9 token (was 0xff9aa3b0)
+    g.setFont(eqxui::kFontFloor);                // U6/R9: 10 px -> 11 px floor
     g.drawText("Output Gain (dB)", 8, getHeight() - 26 - 12, 140, 12, Justification::centredLeft, false);
 }
 

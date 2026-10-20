@@ -28,6 +28,7 @@
 // parameters. Rules + machinery: ControlGroup block below.
 
 #include "JuceHeader.h"
+#include "UiTokens.h"   // U6/R9 (card t_40e9f378)
 #include "Dial.h"
 #include "EquinoxProcessor.h"
 #include <functional>
@@ -72,7 +73,7 @@ struct BandControls : public juce::Component, public juce::Timer
     struct FloatWindow : public juce::DocumentWindow
     {
         FloatWindow(const juce::String& title, BandControls& o)
-            : DocumentWindow(title, juce::Colour(0xff171c23), juce::DocumentWindow::closeButton,
+            : DocumentWindow(title, juce::Colour(eqxui::surfacePanel), juce::DocumentWindow::closeButton,
                              /*addToDesktop=*/false),   // no OS window until detach presents it
               owner(o)
         {
@@ -166,14 +167,14 @@ struct BandControls : public juce::Component, public juce::Timer
     {
         void paint(juce::Graphics& g) override
         {
-            g.setColour(juce::Colour(0xff171c23u).withAlpha(0.55f));   // surface.panel veil
+            g.setColour(juce::Colour(eqxui::surfacePanel).withAlpha(0.55f));   // surface.panel veil (U4 dimming rule: dimmed != hidden)
             g.fillRect(getLocalBounds());
         }
     };
 
     // Label ink tokens: normal label colour vs text.dim #6B7480
     // (review/ui-redesign.md §5.1 palette; dimmed labels are NEVER hidden).
-    static constexpr juce::uint32 kLabelInk = 0xff9aa3b0u, kLabelInkDim = 0xff6b7480u;
+    static constexpr juce::uint32 kLabelInk = eqxui::textSecondary, kLabelInkDim = eqxui::textDim;
 
     // Panel layout — single source of truth for paint() + resized(), which
     // previously duplicated magic numbers (colW=108, gridTop=46, rowPitch=62).

@@ -198,27 +198,38 @@ void EQDisplay::paint(Graphics& g) {
     const int w = getWidth(), h = getHeight();
 
     // background
-    g.fillAll(Colour(0xff14161a));
+    g.fillAll(Colour(eqxui::surfaceViewport));   // U6/R9 token (was 0xff14161a -> Spatial viewport #12161C)
 
     // grid: frequency decades + dB lines
-    g.setColour(Colour(0x22ffffff));
-    g.setFont(11.0f);
+    // U6/R9 contrast pass: the grid *lines* stay a 13%-alpha graphic, but their
+    // tick labels are text — they used to share the 0x22ffffff line colour
+    // (~1.5:1) and now ride text.secondary (~7.2:1). review/04-tokens.md.
+    g.setFont(eqxui::kFontFloor);
     for (double f : { 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0 }) {
         const float x = freqToX(f);
+        g.setColour(Colour(eqxui::graphicGridLine));
         g.drawLine(x, 0.0f, x, float(h));
         const juce::String label = f >= 1000.0 ? juce::String(f / 1000.0) + "k" : juce::String(int(f));
+        g.setColour(Colour(eqxui::textSecondary));
         g.drawText(label, int(x) + 2, h - 16, 60, 14, Justification::centredLeft, false);
     }
     const double step = niceGridStep();
     for (double db = -dbRange; db <= dbRange + 0.01; db += step) {
         const float y = dbToY(db);
+        g.setColour(Colour(eqxui::graphicGridLine));
         g.drawLine(0.0f, y, float(w), y);
         if (std::fabs(db) > 0.01)
+        {
+            g.setColour(Colour(eqxui::textSecondary));
             g.drawText(juce::String(int(db)) + " dB", 4, int(y) + 2, 50, 12, Justification::centredLeft, false);
+        }
     }
     // dB scale indicator (scroll wheel zooms this)
-    g.setColour(Colour(0x66ffffff));
-    g.setFont(10.0f);
+    // U6/R9 contrast pass: 40%-alpha white 10 px (~3.8:1) -> opaque
+    // text.secondary at the 11 px floor, tabular figures (dbRange changes
+    // live on scroll zoom). review/04-tokens.md contrast table.
+    g.setColour(Colour(eqxui::textSecondary));
+    g.setFont(eqxui::tabularFont(eqxui::kFontFloor));
     g.drawText("+/-" + juce::String(int(dbRange)) + " dB", w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
 
     // analyzer — filled gray area (Pro-Q style) so the incoming sound is
@@ -246,9 +257,9 @@ void EQDisplay::paint(Graphics& g) {
             p.lineTo(lastX, float(h));
             p.lineTo(firstX, float(h));
             p.closeSubPath();
-            g.setColour(Colour(0x38c8ccd4));
+            g.setColour(Colour(eqxui::dataAnalyzerFill));    // data ink (was 0x38c8ccd4): analyzer wash over *measured* spectrum — not themeable chrome
             g.fillPath(p);
-            g.setColour(Colour(0xb0dce1e8));
+            g.setColour(Colour(eqxui::dataAnalyzerStroke));  // was 0xb0dce1e8
             g.strokePath(p, PathStrokeType(1.2f));
         }
     }
@@ -334,12 +345,12 @@ void EQDisplay::paint(Graphics& g) {
     };
 
     Path boostFill = buildFill(true), cutFill = buildFill(false);
-    g.setColour(Colour(0x4d42a5f7));   // blue  = boosted
+    g.setColour(Colour(eqxui::dataBoostFill));   // data ink (was 0x4d42a5f7): blue wash = boosted
     g.fillPath(boostFill);
-    g.setColour(Colour(0x4def5350));   // red   = cut
+    g.setColour(Colour(eqxui::dataCutFill));     // data ink (was 0x4def5350): red wash = cut
     g.fillPath(cutFill);
 
-    g.setColour(Colour(0xfff2f4f8));
+    g.setColour(Colour(eqxui::dataCurveStroke)); // data ink (was 0xfff2f4f8): composite EQ curve
     Path curve;
     for (int x = 0; x < n; ++x) {
         if (x == 0) curve.startNewSubPath(float(x), ys[x]);
@@ -396,7 +407,7 @@ void EQDisplay::paint(Graphics& g) {
         g.setColour(handleInk);
         g.fillRect(bx - halfW - kHandleSizePx * 0.5f, ty - kHandleSizePx * 0.5f, kHandleSizePx, kHandleSizePx);
         g.fillRect(bx + halfW - kHandleSizePx * 0.5f, ty - kHandleSizePx * 0.5f, kHandleSizePx, kHandleSizePx);
-        g.setColour(Colour(0xff14161a));
+        g.setColour(Colour(eqxui::surfaceViewport));   // U6/R9: knockout ink = viewport token (was 0xff14161a)
         g.drawRect(bx - halfW - kHandleSizePx * 0.5f, ty - kHandleSizePx * 0.5f, kHandleSizePx, kHandleSizePx, 1.0f);
         g.drawRect(bx + halfW - kHandleSizePx * 0.5f, ty - kHandleSizePx * 0.5f, kHandleSizePx, kHandleSizePx, 1.0f);
 
@@ -405,14 +416,14 @@ void EQDisplay::paint(Graphics& g) {
         if (lvl > -90.0) {
             const float ly = dbToY(lvl);
             if (ly >= top - 1.5f && ly <= bot + 1.5f) {
-                g.setColour(Colour(0xffe8f0f8));
+                g.setColour(Colour(eqxui::textRaised));   // U6/R9 token (was 0xffe8f0f8): bright ink drawn ON data
                 g.drawLine(bx - halfW, ly, bx + halfW, ly);
             }
         }
 
         if (sel) {
-            g.setColour(Colour(0xb0c8e8f8));
-            g.setFont(10.0f);
+            g.setColour(Colour(eqxui::dataEditLabel));   // data ink (was 0xb0c8e8f8): live thr/range drag labels
+            g.setFont(eqxui::tabularFont(eqxui::kFontFloor));   // U6/R9: 10->11 px + tabular (values change mid-drag)
             g.drawText("thr " + juce::String(int(bp.thresholdDb)) + " dB",
                        int(bx + halfW) + 4, int(ty) - 6, 90, 12, Justification::centredLeft, false);
             g.drawText("range " + juce::String(int(bp.rangeDb)) + " dB",
@@ -452,11 +463,11 @@ void EQDisplay::paint(Graphics& g) {
         // inside the invisible 24 px pad (hit vs paint separation).
         g.setColour(bc.withAlpha(sel ? 1.0f : 0.55f));
         g.fillEllipse(bx - kNodePaintDiameter * 0.5f, by - kNodePaintDiameter * 0.5f, kNodePaintDiameter, kNodePaintDiameter);
-        g.setColour(Colour(0xff14161a));
+        g.setColour(Colour(eqxui::surfaceViewport));   // U6/R9: knockout ink = viewport token (was 0xff14161a)
         g.drawEllipse(bx - kNodePaintDiameter * 0.5f, by - kNodePaintDiameter * 0.5f, kNodePaintDiameter, kNodePaintDiameter, 1.5f);
 
         if (sel) {
-            g.setColour(Colour(0xffe8f0f8));
+            g.setColour(Colour(eqxui::textRaised));   // U6/R9 token (was 0xffe8f0f8): bright ink drawn ON data
             g.drawEllipse(bx - 9, by - 9, 18, 18, 1.5f);
             // R8 second identity channel (review/ui-redesign.md §4.3): the
             // band numeral right beside the white selection ring, so a
@@ -471,8 +482,18 @@ void EQDisplay::paint(Graphics& g) {
     // out after the first interaction — selectBand() arms the ramp,
     // timerCallback() advances it.
     if (hintAlpha > 0.01f) {
-        g.setColour(Colour(0x55ffffff).withMultipliedAlpha(hintAlpha));
-        g.setFont(10.0f);
+        // U6/R9 contrast fix (the flagged risky case, review/04-tokens.md):
+        // the old 0x55ffffff 10 px hint washed over analyzer fills at
+        // 1.4–2.7:1 — below any legibility floor. The hint now rides an
+        // opaque surface.chrome pill with opaque text.secondary ink, so its
+        // contrast no longer depends on whatever data is underneath; the
+        // whole pill fades out with the R8 hint ramp. Text rect unchanged.
+        g.setFont(eqxui::kFontFloor);
+        const int pillW = jmin(int(std::ceil(GlyphArrangement::getStringWidth(g.getCurrentFont(), hintText()))) + 10,
+                               w - kHintRightInset);
+        g.setColour(Colour(eqxui::surfaceChrome).withAlpha(hintAlpha));
+        g.fillRoundedRectangle(2.0f, 2.0f, float(pillW), 16.0f, 4.0f);
+        g.setColour(Colour(eqxui::textSecondary).withAlpha(hintAlpha));
         g.drawText(hintText(), 4, 4, w - kHintRightInset, 12, Justification::centredLeft, false);
     }
 }

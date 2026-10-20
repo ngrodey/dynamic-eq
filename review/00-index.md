@@ -132,3 +132,30 @@ harness is stale against main-HEAD's code for U2-lane reasons independent of thi
 Verified in the insulated `.worktrees/v1-harness` tree (base 262c465 + f18a585 harness content + this fix),
 i.e. without U2b mid-flight WIP; shared `CMakeLists.txt` deliberately NOT touched/committed (hotspot lane).
 Run log: `review/evidence/gui_harness_run_log.txt`.
+
+## U6 addendum — accessibility token pass landed (R9, t_40e9f378, 2026-10-20, appended by @ux-designer)
+
+**Token table: `review/04-tokens.md` (NEW).** All non-data UI colour literals in `src/Plugin` are now named
+tokens in the new header-only `src/Plugin/UiTokens.h` (namespace `eqxui`): surface.viewport/panel/chrome,
+border.control/hairline, text.primary/secondary/dim/raised, the single non-spectral `accent.ui #4CC2FF`,
+`chrome.ink` (kept at #B0B6C0 — gui-tests T-D classifier anchor), plus named data-channel inks. The spectral
+band palette stays out by the Spatial data-vs-chrome rule. Value deltas are minimal (viewport 14161A→12161C,
+primary D0D4DC→E6EAF0, secondary consolidation 9AA3B0/8A93A0→9AA4B2, border 3D4450→3A4552).
+
+**11 px floor sweep: all six 10 px sites raised to 11 px** (Editor output-gain label; BandControls title hint +
+grid labels; EQDisplay dB-range readout, thr/range drag labels, usage hint) — grep over `src/Plugin` shows zero
+sub-11 px font sites. Tabular (monospaced) figures adopted at every changing-digit readout (panel title Hz/dB,
+tracking Hz, dB-range, thr/range labels); Dial value text + node numerals were already tabular. The hint fix
+replaces the flagged `0x55ffffff` wash (measured 1.4–2.7:1 over analyzer/boost/cut fills) with an opaque
+surface.chrome pill + text.secondary ink at **7.5:1**; text rects unchanged. Incidental win: EQDisplay grid
+*labels* no longer share the 13 %-alpha grid-line ink (was 1.47:1 → 7.20:1).
+
+**WCAG contrast table** (Spatial §07 style, computed with `review/03-dossiers/u6_contrast_calc.py`):
+primary 14.18 on panel ≥14 ✔, secondary 6.79 ✔, dim 3.62 decorative-only ✔, accent 8.5–9.4 ✔, spectral
+palette 4.9–12.2 ≥3 data-graphics ✔. Flagged watch item (not fixed — literals-only scope): unselected band
+nodes at alpha 0.55 composite purple 2.32 / red 2.37 < 3:1 → follow-up card created.
+
+Verification: clean `--clean-first` Debug build, 10/11 suites exit 0 (`review/evidence/u6_suite_log.txt`);
+the 1 red is `eqx-u2b-probe` 5-fail (panel re-seat x 92 vs 96), **pre-existing at f4a184f** — proven by
+stashing all U6 src/Plugin edits and rebuilding: same 5 failures. Follow-up card created. Earlier apparent
+segfaults in processor/u3 were binary corruption from two overlapping cmake builds, cleared by the clean rebuild.

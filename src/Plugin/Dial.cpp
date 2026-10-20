@@ -72,7 +72,7 @@ void Dial::paint(juce::Graphics& g) {
     juce::Path trackArc, valueArc;
     trackArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0 + halfPi, a1 + halfPi, true);
     valueArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0 + halfPi, av + halfPi, true);
-    g.setColour(juce::Colour(0xff3d4450));
+    g.setColour(juce::Colour(eqxui::borderControl));   // U6/R9 token (was 0xff3d4450): neutral chrome track, not band hue
     g.strokePath(trackArc, juce::PathStrokeType(2.5f));
     g.setColour(colour_);
     g.strokePath(valueArc, juce::PathStrokeType(3.0f));
@@ -87,11 +87,11 @@ void Dial::paint(juce::Graphics& g) {
     juce::Path valueTick;
     valueTick.startNewSubPath(cx + (radius + 1.0f) * std::cos(av), cy + (radius + 1.0f) * std::sin(av));
     valueTick.lineTo(cx + (radius + 5.0f) * std::cos(av), cy + (radius + 5.0f) * std::sin(av));
-    g.setColour(juce::Colour(0xffb0b6c0));
+    g.setColour(juce::Colour(eqxui::chromeInk));   // U6/R9 token: value unchanged — T-D classifier anchor (chroma 0.06)
     g.strokePath(valueTick, juce::PathStrokeType(2.0f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
     g.fillEllipse(cx - 1.0f, cy - 1.0f, 2.0f, 2.0f);
     // value text under the dial: 11px monospaced = tabular figures, no readout jitter
-    g.setColour(juce::Colour(0xffd0d4dc));
+    g.setColour(juce::Colour(eqxui::textPrimary));   // U6/R9 token (was 0xffd0d4dc): >=14:1 on panel per review/04-tokens.md
     juce::Font valueFont (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain);
     g.setFont(valueFont);
     g.drawText(display_, int(r.getX()), int(cy + radius + 1.0f), int(r.getWidth()), 13,

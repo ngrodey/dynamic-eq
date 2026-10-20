@@ -4,6 +4,7 @@
 // that frequency (EQ Sketch style start). CPU-cheap: repaints on demand.
 
 #include "JuceHeader.h"
+#include "UiTokens.h"   // U6/R9 (card t_40e9f378)
 #include "EquinoxProcessor.h"
 
 // Band colour palette: purple -> blue -> green -> yellow -> orange -> red.
