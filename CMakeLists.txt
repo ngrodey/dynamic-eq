@@ -1,0 +1,84 @@
+cmake_minimum_required(VERSION 3.16)
+project(equinox-dpeq VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+include(FetchContent)
+FetchContent_Declare(
+    JUCE
+    URL https://github.com/juce-framework/JUCE/archive/refs/tags/9.0.4.zip
+)
+FetchContent_MakeAvailable(JUCE)
+
+# ---------------------------------------------------------------------------
+# eqx_dsp: pure-C++ DSP core (no JUCE dependency) — shared by plugin + tests
+# ---------------------------------------------------------------------------
+add_library(eqx_dsp INTERFACE)
+target_include_directories(eqx_dsp INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(eqx_dsp INTERFACE cxx_std_17)
+
+# ---------------------------------------------------------------------------
+# VST3 plugin target
+# ---------------------------------------------------------------------------
+juce_add_plugin(equinox-dpeq-plugin
+    COMPANY_NAME "Hermes Audio Works"
+    PLUGIN_NAME "Equinox Dynamic EQ"
+    DEFAULT_PROCESSOR_NAME "EquinoxProcessor"
+    DEFAULT_EDITOR_NAME "EquinoxEditor"
+    PLUGIN_MANUFACTURER_CODE Eqxw
+    PLUGIN_CODE EqDq
+    FORMATS VST3
+    VST3_CATEGORY "Fx"
+    PLUGIN_DESCRIPTION "Dynamic / linear-phase parametric EQ with mid-side per band"
+    PLUGIN_VERSION "0.1.0"
+    BUNDLE_ID "com.hermesaudioworks.equinox-dpeq"
+)
+
+target_sources(equinox-dpeq-plugin PRIVATE
+    src/Plugin/EquinoxProcessor.h
+    src/Plugin/EquinoxProcessor.cpp
+    src/Plugin/EQDisplay.h
+    src/Plugin/EQDisplay.cpp
+    src/Plugin/Editor.h
+    src/Plugin/Editor.cpp
+    src/Plugin/JuceHeader.h
+)
+
+target_link_libraries(equinox-dpeq-plugin PRIVATE
+    eqx_dsp
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_lto_flags
+    juce::juce_recommended_warning_flags
+)
+
+# VST3-only release: no VST2 automation compatibility needed
+target_compile_definitions(equinox-dpeq-plugin PRIVATE JUCE_VST3_CAN_REPLACE_VST2=0)
+
+# ---------------------------------------------------------------------------
+# Console DSP tests (no JUCE — fast build)
+# ---------------------------------------------------------------------------
+add_executable(eqx-tests tests/FilterTests.cpp)
+target_link_libraries(eqx-tests PRIVATE eqx_dsp)
+
+add_executable(eqx-analyzer-tests tests/AnalyzerTests.cpp)
+target_link_libraries(eqx-analyzer-tests PRIVATE eqx_dsp)
+
+# ---------------------------------------------------------------------------
+# Processor wrapper tests (links the plugin SharedCode static lib)
+# ---------------------------------------------------------------------------
+add_executable(eqx-processor-tests tests/ProcessorTests.cpp)
+target_include_directories(eqx-processor-tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-processor-tests PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+
+add_executable(eqx-spectral-probe tests/SpectralProbe.cpp)
+target_link_libraries(eqx-spectral-probe PRIVATE eqx_dsp)
+

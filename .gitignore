@@ -1,0 +1,21 @@
+# Build outputs (CMake/JUCE artefacts)
+build/
+out/
+.cache/
+.vs/
+
+# Logs
+*.log
+
+# Scratch artifacts (manual repro/probe .cpp files at repo root)
+scratch_*.cpp
+
+# Windows build strays
+*.obj
+*.ilk
+*.pdb
+*.exp
+*.lib
+
+# Local CMake overrides
+CMakeUserPresets.json

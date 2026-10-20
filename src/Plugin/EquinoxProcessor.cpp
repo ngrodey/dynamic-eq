@@ -1,0 +1,317 @@
+#include "EquinoxProcessor.h"
+#include "Editor.h"
+
+using namespace juce;
+
+// Parameter ids: per-band "freq{i}", "gain{i}", "q{i}", "type{i}", "mode{i}",
+// "slope{i}", "dyn{i}", "thr{i}", "range{i}", "atk{i}", "rel{i}", "pmix{i}",
+// "en{i}", "track{i}", "gate{i}", "asym{i}", "grange{i}", "sc{i}"
+//  + globals "outGain", "autoGain", "phaseInvert".
+
+juce::String EquinoxProcessor::bandParamId(int band, const char* name) {
+    return juce::String(name) + juce::String(band);
+}
+
+const std::vector<juce::String>& EquinoxProcessor::allParamIds() {
+    static const std::vector<juce::String> ids = [] {
+        std::vector<juce::String> v;
+        for (int i = 0; i < eqx::kMaxBands; ++i)
+            for (const char* n : { "freq", "gain", "q", "slope", "thr", "range",
+                                   "atk", "rel", "pmix", "type", "mode", "dyn", "en",
+                                   "track", "gate", "asym", "grange", "sc", "bellshape" })
+                v.push_back(bandParamId(i, n));
+        for (const char* n : { "outGain", "autoGain", "phaseInvert" })
+            v.push_back(juce::String(n));
+        return v;
+    }();
+    return ids;
+}
+
+juce::AudioProcessorValueTreeState::ParameterLayout EquinoxProcessor::createParameterLayout() {
+    std::vector<std::unique_ptr<RangedAudioParameter>> params;
+
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "freq"),  "Frequency",
+            NormalisableRange<float>(20.0f, 24000.0f, 0.0f, 0.3f), 1000.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "gain"),  "Gain",
+            NormalisableRange<float>(-36.0f, 36.0f), 0.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "q"),     "Q",
+            NormalisableRange<float>(0.05f, 36.0f, 0.0f, 0.4f), 1.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "slope"), "Slope",
+            NormalisableRange<float>(6.0f, 96.0f), 12.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "thr"),   "Threshold",
+            NormalisableRange<float>(-80.0f, 0.0f), -30.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "range"), "Range",
+            NormalisableRange<float>(0.0f, 48.0f), 24.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "atk"),   "Attack",
+            NormalisableRange<float>(0.1f, 500.0f, 0.0f, 0.3f), 10.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "rel"),   "Release",
+            NormalisableRange<float>(1.0f, 2000.0f, 0.0f, 0.3f), 100.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "pmix"),  "Peak/RMS",
+            NormalisableRange<float>(0.0f, 1.0f), 0.5f));
+        // Choice params for type/mode; bool params for dynamic/enabled.
+        params.push_back(std::make_unique<AudioParameterChoice>(
+            bandParamId(i, "type"),  "Type",
+            juce::StringArray{ "Bell", "Notch", "LowShelf", "HighShelf", "LowCut",
+                               "HighCut", "BandPass", "TiltShelf", "FlatTilt", "AllPass",
+                               "SpectralBell" }, 0));
+        // Bell shape: Asymmetric selects the spectral morphing bell (SurferEQ-
+        // style) when Type == Bell — kept out of the Type list so existing
+        // preset indices stay valid.
+        params.push_back(std::make_unique<AudioParameterChoice>(
+            bandParamId(i, "bellshape"), "Bell Shape",
+            juce::StringArray{ "Symmetric", "Asymmetric" }, 0));
+        params.push_back(std::make_unique<AudioParameterChoice>(
+            bandParamId(i, "mode"),  "Mode",
+            juce::StringArray{ "Stereo", "Mid", "Side", "Left", "Right" }, 0));
+        params.push_back(std::make_unique<AudioParameterBool>(
+            bandParamId(i, "dyn"),   "Dynamic", false));
+        params.push_back(std::make_unique<AudioParameterBool>(
+            bandParamId(i, "en"),    "Enabled", false));
+        // Pitch tracking (AsymBell): 0 off / 1 auto / 2 MIDI.
+        params.push_back(std::make_unique<AudioParameterChoice>(
+            bandParamId(i, "track"), "Pitch Track",
+            juce::StringArray{ "Off", "Auto", "MIDI" }, 0));
+        // Spectral gate: 0 off / 1 normal (on f0) / 2 reversed (away from f0).
+        params.push_back(std::make_unique<AudioParameterChoice>(
+            bandParamId(i, "gate"),  "Spectral Gate",
+            juce::StringArray{ "Off", "Normal", "Reversed" }, 0));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "asym"),  "Asymmetry",
+            NormalisableRange<float>(0.25f, 4.0f, 0.0f, 0.4f), 1.0f));
+        params.push_back(std::make_unique<AudioParameterFloat>(
+            bandParamId(i, "grange"), "Gate Range",
+            NormalisableRange<float>(0.5f, 48.0f), 12.0f));
+        params.push_back(std::make_unique<AudioParameterChoice>(
+            bandParamId(i, "sc"),    "Track Source",
+            juce::StringArray{ "Main Input", "Side Chain" }, 0));
+    }
+
+    params.push_back(std::make_unique<AudioParameterFloat>(
+        "outGain", "Output Gain", NormalisableRange<float>(-36.0f, 36.0f), 0.0f));
+    params.push_back(std::make_unique<AudioParameterBool>(
+        "autoGain", "Auto Gain", false));
+    params.push_back(std::make_unique<AudioParameterBool>(
+        "phaseInvert", "Phase Invert", false));
+
+    return { params.begin(), params.end() };
+}
+
+EquinoxProcessor::EquinoxProcessor()
+  : AudioProcessor(BusesProperties()
+                       .withInput ("Input",  juce::AudioChannelSet::stereo(), true)
+                       .withInput ("Side Chain", juce::AudioChannelSet::stereo(), false)
+                       .withOutput("Output", juce::AudioChannelSet::stereo(), true)),
+    apvts(*this, nullptr, "Parameters", createParameterLayout())
+{
+    bank_.init(48000.0);
+}
+
+EquinoxProcessor::~EquinoxProcessor() = default;
+
+void EquinoxProcessor::prepareToPlay(double sampleRate, int maxBlockSize) {
+    sampleRateHz = sampleRate;
+    bank_.setSampleRate(sampleRate);
+    analyzer_.setSampleRate(sampleRate);
+    analyzer_.init(sampleRate);
+    bufL_.resize(size_t(maxBlockSize));
+    bufR_.resize(size_t(maxBlockSize));
+    scL_.resize(size_t(maxBlockSize));
+    scR_.resize(size_t(maxBlockSize));
+    bank_.prepareScratch(maxBlockSize);
+    // Report the spectral engine's OLA group delay so hosts (Ableton)
+    // time-compensate it against other devices on the track.
+    setLatencySamples(bank_.getSpectral().latencySamples());
+}
+
+void EquinoxProcessor::releaseResources() {}
+
+bool EquinoxProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const {
+    // mono & stereo in/out; main input must match main output.
+    // Optional side-chain input bus (index 1) may be mono or stereo.
+    const auto mainIn  = layouts.getMainInputChannelSet();
+    const auto mainOut = layouts.getMainOutputChannelSet();
+    if (mainIn != mainOut) return false;
+    if (!(mainOut == AudioChannelSet::mono()
+       || mainOut == AudioChannelSet::stereo())) return false;
+    if (layouts.inputBuses.size() > 1) {
+        const auto sc = layouts.inputBuses[1];
+        if (!sc.isDisabled() && sc != AudioChannelSet::mono()
+                               && sc != AudioChannelSet::stereo())
+            return false;
+    }
+    return true;
+}
+
+void EquinoxProcessor::drainParams() {
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        auto* enP = dynamic_cast<AudioParameterBool*>(apvts.getParameter(bandParamId(i, "en")));
+        if (!enP || !enP->get()) {
+            if (bank_.bands[i].params.enabled) { bank_.bands[i].params.enabled = false; bank_.updateAutoGain(); }
+            continue;
+        }
+        eqx::BandParams bp = bank_.bands[i].params;
+        bp.enabled     = true;
+        int typeIdx    = dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandParamId(i, "type")))->getIndex();
+        const int bellShape = dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandParamId(i, "bellshape")))->getIndex();
+        // Bell + Asymmetric shape -> spectral morphing bell (AsymBell).
+        bp.type        = static_cast<eqx::BandType>(
+            (typeIdx == int(eqx::BandType::Bell) && bellShape == 1)
+                ? int(eqx::BandType::AsymBell) : typeIdx);
+        bp.mode        = static_cast<eqx::BandMode>(
+            dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandParamId(i, "mode")))->getIndex());
+        bp.freq        = apvts.getRawParameterValue(bandParamId(i, "freq"))->load();
+        bp.gainDb      = apvts.getRawParameterValue(bandParamId(i, "gain"))->load();
+        bp.q           = apvts.getRawParameterValue(bandParamId(i, "q"))->load();
+        bp.slopeDbOct  = apvts.getRawParameterValue(bandParamId(i, "slope"))->load();
+        bp.dynamic     = dynamic_cast<AudioParameterBool*>(apvts.getParameter(bandParamId(i, "dyn")))->get();
+        bp.thresholdDb = apvts.getRawParameterValue(bandParamId(i, "thr"))->load();
+        bp.rangeDb     = apvts.getRawParameterValue(bandParamId(i, "range"))->load();
+        bp.attackMs    = apvts.getRawParameterValue(bandParamId(i, "atk"))->load();
+        bp.releaseMs   = apvts.getRawParameterValue(bandParamId(i, "rel"))->load();
+        bp.peakRmsMix  = apvts.getRawParameterValue(bandParamId(i, "pmix"))->load();
+        bp.track       = dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandParamId(i, "track")))->getIndex();
+        bp.gate        = dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandParamId(i, "gate")))->getIndex();
+        bp.asym        = apvts.getRawParameterValue(bandParamId(i, "asym"))->load();
+        bp.gateRangeSemis = apvts.getRawParameterValue(bandParamId(i, "grange"))->load();
+        bp.sc          = dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandParamId(i, "sc")))->getIndex();
+        bank_.setBandParams(i, bp);
+    }
+    bank_.outputGainDb = apvts.getRawParameterValue("outGain")->load();
+    bank_.autoGain     = dynamic_cast<AudioParameterBool*>(apvts.getParameter("autoGain"))->get();
+    bank_.phaseInvert  = dynamic_cast<AudioParameterBool*>(apvts.getParameter("phaseInvert"))->get();
+    bank_.updateAutoGain();
+}
+
+void EquinoxProcessor::processBlock(AudioBuffer<float>& buffer, MidiBuffer& midi) {
+    // 1. Drain host automation / UI changes into the DSP bank at block start.
+    drainParams();
+
+    const int numSamples = buffer.getNumSamples();
+
+    // 2. Main bus channels (JUCE 9 flattens all buses into this one buffer;
+    //    main is always first). Clamp to the buffer's real channel count —
+    //    hosts/tests may hand us fewer channels than the layout declares.
+    AudioBuffer<float> main = getBusBuffer(buffer, true, 0);
+    const int numChans = std::min(main.getNumChannels(), buffer.getNumChannels());
+
+    double* L = bufL_.data();
+    double* R = bufR_.data();
+    if (numChans >= 2) {
+        const float* srcL = main.getReadPointer(0);
+        const float* srcR = main.getReadPointer(1);
+        for (int i = 0; i < numSamples; ++i) { L[i] = srcL[i]; R[i] = srcR[i]; }
+    } else {
+        const float* srcL = main.getReadPointer(0);
+        for (int i = 0; i < numSamples; ++i) { L[i] = srcL[i]; R[i] = srcL[i]; }
+    }
+
+    // 3. Side-chain input bus (index 1, when enabled) feeds pitch tracking
+    //    for bands with sc=1.
+    const double* scLp = nullptr;
+    const double* scRp = nullptr;
+    if (getChannelCountOfBus(true, 1) > 0) {
+        AudioBuffer<float> sc = getBusBuffer(buffer, true, 1);
+        if (sc.getNumSamples() >= numSamples) {
+            const float* s0 = sc.getReadPointer(0);
+            const float* s1 = sc.getNumChannels() >= 2 ? sc.getReadPointer(1) : s0;
+            for (int i = 0; i < numSamples; ++i) { scL_[size_t(i)] = s0[i]; scR_[size_t(i)] = s1[i]; }
+            scLp = scL_.data();
+            scRp = scR_.data();
+        }
+    }
+
+    processMain(L, R, numSamples, numChans, midi, scLp, scRp);
+
+    // 6. Write back to the main bus channels only.
+    if (numChans >= 2) {
+        float* dstL = main.getWritePointer(0);
+        float* dstR = main.getWritePointer(1);
+        for (int i = 0; i < numSamples; ++i) { dstL[i] = float(L[i]); dstR[i] = float(R[i]); }
+    } else {
+        float* dstL = main.getWritePointer(0);
+        for (int i = 0; i < numSamples; ++i) dstL[i] = float(L[i]);
+    }
+}
+
+// Shared processing core: MIDI tracking, analyzer, band bank, UI snapshot.
+void EquinoxProcessor::processMain(double* L, double* R, int numSamples, int numChans,
+                                   MidiBuffer& midi,
+                                   const double* scLp, const double* scRp) {
+    // MIDI note-ons -> bands in MIDI track mode (no pitch detection needed).
+    if (midi.getNumEvents() > 0) {
+        for (const auto md : midi) {
+            const juce::MidiMessage& m = md.getMessage();
+            if (m.isNoteOn()) {
+                const double hz = MidiMessage::getMidiNoteInHertz(m.getNoteNumber());
+                for (int i = 0; i < eqx::kMaxBands; ++i)
+                    if (bank_.bands[i].params.enabled && bank_.bands[i].params.track == 2)
+                        bank_.injectMidiPitch(i, hz);
+            }
+        }
+        midi.clear();
+    }
+
+    // Analyzer sees the INPUT signal (Pro-Q analyzer shows the incoming
+    // spectrum behind the EQ curve). Bands with sc=1 track the side-chain.
+    analyzer_.process(L, R, numSamples);
+    bank_.processStereo(L, R, numSamples, scLp, scRp);
+
+    // UI snapshot (read on the message thread).
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        engagementUi[i] = float(bank_.bandEngagement(i));
+        trackedUi[i]    = float(bank_.trackedPitch(i));
+    }
+}
+
+juce::AudioProcessorEditor* EquinoxProcessor::createEditor() {
+    return new EquinoxEditor(*this);
+}
+
+void EquinoxProcessor::setBandEnabled(int band, bool enabled) {
+    if (band < 0 || band >= eqx::kMaxBands) return;
+    if (auto* p = apvts.getParameter(bandParamId(band, "en")))
+        p->setValueNotifyingHost(enabled ? 1.0f : 0.0f);
+    bank_.bands[band].params.enabled = enabled;
+    bank_.updateAutoGain();
+}
+
+void EquinoxProcessor::getStateInformation(MemoryBlock& destData) {
+    // APVTS does not write host-side setValueNotifyingHost changes back into
+    // the ValueTree, so sync the tree from the live parameter values first.
+    auto& tree = apvts.state;
+    for (const auto& id : allParamIds())
+        if (auto* raw = apvts.getRawParameterValue(id))
+            tree.setProperty(id, juce::var(raw->load()), nullptr);
+    MemoryOutputStream out(destData, false);
+    tree.writeToStream(out);
+}
+
+void EquinoxProcessor::setStateInformation(const void* data, int sizeInBytes) {
+    auto tree = ValueTree::readFromData(data, size_t(sizeInBytes));
+    if (tree.isValid()) {
+        apvts.replaceState(tree);
+        // replaceState does not fire per-property callbacks for pre-existing
+        // properties, so push tree values into the raw atomics explicitly.
+        for (const auto& id : allParamIds()) {
+            const var v = tree.getProperty(id);
+            if (v.isDouble() || v.isInt() || v.isBool())
+                if (auto* param = apvts.getParameter(id))
+                    param->setValueNotifyingHost(param->getNormalisableRange().convertTo0to1(float(double(v))));
+        }
+    }
+}
+
+// VST3 entry point (JUCE wires this via DEFAULT_PROCESSOR_NAME)
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
+    return new EquinoxProcessor();
+}

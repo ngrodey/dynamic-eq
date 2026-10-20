@@ -1,0 +1,96 @@
+#pragma once
+// Interactive EQ display: spectrum analyzer background + composite EQ curve +
+// draggable band nodes (Pro-Q-style). Double-click empty space adds a band at
+// that frequency (EQ Sketch style start). CPU-cheap: repaints on demand.
+
+#include "JuceHeader.h"
+#include "EquinoxProcessor.h"
+
+// Band colour palette: purple -> blue -> green -> yellow -> orange -> red.
+// The colour scales CONTINUOUSLY with the band's frequency: 20 Hz is purple,
+// 24 kHz is red, everything between interpolates along the spectrum — so
+// higher-frequency bands extend the rainbow instead of restarting it.
+inline juce::Colour bandPaletteColour(double t)
+{
+    static const juce::uint32 kPalette[] = {
+        0xffa06ae0u, // purple
+        0xff42a5f7u, // blue
+        0xff59d98au, // green
+        0xfff2d24bu, // yellow
+        0xfff4a83du, // orange
+        0xffef5350u  // red
+    };
+    t = juce::jlimit(0.0, 1.0, t);
+    const double pos = t * 5.0;
+    int i = int(pos);
+    if (i > 4) i = 4;
+    return juce::Colour(kPalette[i]).interpolatedWith(juce::Colour(kPalette[i + 1]), float(pos - i));
+}
+
+// Where a band sits in the frequency range: 0 = 20 Hz (purple) ... 1 = 24 kHz
+// (red), log-scaled. Shared by the graph and the dial panel so a band's
+// colour is identical everywhere.
+inline double bandColourT(EquinoxProcessor& proc, int band)
+{
+    auto& apvts = proc.getAPVTS();
+    auto* p = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(band, "freq"));
+    const double f = p ? double(p->load()) : 1000.0;
+    return std::log(f / 20.0) / std::log(24000.0 / 20.0);
+}
+
+class EQDisplay : public juce::Component, public juce::Timer
+{
+public:
+    explicit EQDisplay(EquinoxProcessor& p);
+
+    void paint(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent&) override;
+    void mouseDrag(const juce::MouseEvent&) override;
+    void mouseUp(const juce::MouseEvent&) override;
+    void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void timerCallback() override;
+
+    void setAnalyzerEnabled(bool on) { analyzerOn = on; repaint(); }
+    void setDbRange(double range) { dbRange = range; repaint(); }
+    void setSelectedBand(int band) { selectedBand = band; repaint(); }
+
+    // Notifies the editor when the user selects a band (click/drag/add).
+    std::function<void(int)> onBandSelected;
+
+private:
+    EquinoxProcessor& processor;
+
+    // geometry helpers: log-frequency <-> x, dB <-> y
+    float freqToX(double f) const;
+    double xToFreq(float x) const;
+    float dbToY(double db) const;
+    double yToDb(float y) const;
+    double niceGridStep() const;
+
+    int hitTestBand(const juce::Point<float>& pos) const;
+    int hitTestThresholdLine(const juce::Point<float>& pos) const;
+    int hitTestQRing(const juce::Point<float>& pos) const;
+    float bandRadiusPx(int band) const;
+    // Frequency range a band is actually editing: Q width for normal bands,
+    // the gate window around the tracked pitch for pitch-tracking bands.
+    void bandEditingRange(int band, const eqx::BandParams& bp, double& lo, double& hi) const;
+    void setRawParam(const juce::String& id, double v);
+    void updateBandFromDrag(int band, const juce::Point<float>& pos);
+    void updateQFromDrag(int band, const juce::Point<float>& pos);
+    void updateThresholdFromDrag(int band, const juce::Point<float>& pos);
+    void selectBand(int band);
+    juce::Colour bandColour(int band) const;
+
+    enum class DragMode { none, node, q, threshold };
+
+    // dragging state
+    int dragBand = -1;
+    DragMode dragMode = DragMode::none;
+    double dragStartGain = 0.0, dragStartFreq = 0.0;
+
+    int selectedBand = 0;
+    bool analyzerOn = true;
+    double dbRange = 30.0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EQDisplay)
+};

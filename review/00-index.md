@@ -1,0 +1,74 @@
+# Equinox Dynamic EQ — Architect Code Review (D1)
+
+Date: 2026-10-19 · Reviewer: @technical-architect · Kanban: t_33177711 (parent umbrella t_7edad392)
+
+## Verdict (read this first)
+
+The DSP core is **functionally sound** — all four headless suites re-verified green in this review's
+own build. But **the product does not currently work end-to-end**: one confirmed HIGH correctness bug
+(P-1: disabling a spectral band leaves it processing audio and forcing 768-sample latency), a stale
+installed VST3 that predates all recent changes (P-7), no git repo (P-8), three open UI issues with
+confirmed root causes (P-3/P-4/P-5/P-6), and zero GUI verification capability (P-10). Nine fix cards
+(B1–V2) decompose the path to a working, verifiable product.
+
+## Findings registry
+
+| ID | Finding | Severity | Status | Card |
+|----|---------|----------|--------|------|
+| P-1 | Spectral band disable never reaches SpectralEngine — bell keeps being applied, engine path + 768-sample delay persists | **HIGH** | **CONFIRMED (live spike)** | B2 |
+| P-2 | Latency statically reported as 768 samples even when spectral path is bypassed | MEDIUM | Confirmed (code) | B3 |
+| P-3 | Floating panel: control row overlays the 22px title-bar drag strip — panel effectively undraggable (open UI issue #2) | MEDIUM | Confirmed (code) | U2 |
+| P-4 | Dial pointer line crosses the value arc — user sees a "slash" through the dial (open UI issue #1) | LOW-MED | Confirmed (code) | U1 |
+| P-5 | Band free-slot detection reads bank state not APVTS — bands overwrite each other when transport stopped | MEDIUM | Confirmed (code) | U3 |
+| P-6 | Q-ring hit-test steals threshold-line drags when band gain ≈ threshold | MEDIUM | Confirmed (code) | U3 |
+| P-7 | Installed VST3 stale (2026-10-15 06:39, predates palette change + all fixes) | **HIGH** | Confirmed (live timestamps) | V2 |
+| P-8 | No git repo — no isolation for the fix chain | **HIGH** | Confirmed | B1 |
+| P-9 | Scratch cruft: scratch_min2.cpp, build/Debug/eqx-min.exe, stray C:\c\... probe dir | LOW | Confirmed | B1 |
+| P-10 | No GUI automation; CMake FORMATS = VST3 only; UI issues unverifiable headlessly (open UI issue #3) | HIGH | Confirmed | V1 |
+| P-11 | Test gaps: no spectral-through-processor test, no spectral state round-trip, no MIDI/side-chain-path/latency assertions | MEDIUM | Confirmed | B4 |
+
+## Fix cards on the board (all linked under umbrella t_7edad392)
+
+| Card | Task ID | Assignee | Gated by |
+|---|---|---|---|
+| B1 baseline | t_3ad6e4a8 | backend-engineer | (dispatched — running) |
+| B2 spectral-disable fix | t_02fa5d52 | backend-engineer | B1 |
+| B3 latency contract | t_32123882 | backend-engineer | B2 |
+| B4 test backfill | t_c8244fb9 | backend-engineer | B3 |
+| U1 dial slash | t_2979b1ce | ux-designer | B1 |
+| U2 panel drag strip | t_4edf8461 | ux-designer | U1 |
+| U3 EQDisplay fixes | t_5af51227 | ux-designer | B1 |
+| V1 GUI harness | t_2783c2af | verifier | U1, U2, U3 |
+| V2 rebuild+reinstall+QA | t_bb5a39a7 | verifier | B4, V1 |
+
+## Reading order
+
+1. `01-summary/verdict.md` — bottom line + implications
+2. `02-analysis/verified-baseline.md` — what was live-verified in this review (build + 4 suites)
+3. `02-analysis/dsp-correctness.md` — P-1/P-2 + probe results
+4. `02-analysis/ui-issues.md` — the three open UI issues, root causes
+5. `02-analysis/test-coverage.md` — coverage gaps (P-11)
+6. `02-analysis/delivery-hygiene.md` — git / stale install / cruft (P-7/P-8/P-9/P-10)
+7. `02-analysis/card-map.md` — the 9 fix cards, ordering, dependency chain
+8. `03-dossiers/evidence.md` — raw run outputs + probe output + code excerpts with line numbers
+
+## SOURCES
+
+- `C:/Users/ngrod/equinox-dpeq/HANDOFF.md` — project record: verified build state, 3 OPEN UI issues
+- `C:/Users/ngrod/equinox-dpeq/README.md` — Implemented/Deprecated, Ableton compat claims (L129-131)
+- `C:/Users/ngrod/equinox-dpeq/src/Plugin/EquinoxProcessor.cpp` — drainParams (L155-193), latency (L133), state (L288-312)
+- `C:/Users/ngrod/equinox-dpeq/src/DSP/BandBank.h` — setBandParams equality early-return (L414-425), processStereo spectral branch (L569-614), disable branch (L497-501)
+- `C:/Users/ngrod/equinox-dpeq/src/DSP/SpectralEngine.h` — setBandConfig (L147-155), anyActive (L191), process (L351-408)
+- `C:/Users/ngrod/equinox-dpeq/src/Plugin/Editor.h` / `Editor.cpp` — Dial::paint (L59-78), BandControls layout/drag (Editor.cpp ~L300-372, L405-412)
+- `C:/Users/ngrod/equinox-dpeq/src/Plugin/EQDisplay.cpp` — band add (L473-487), hit-test order (L492-507)
+- `C:/Users/ngrod/equinox-dpeq/CMakeLists.txt` — plugin TARGETS/FORMATS, test targets
+- `C:/Users/ngrod/equinox-dpeq/tests/ProcessorTests.cpp` — current 9 headless processor tests
+- `C:/Users/ngrod/equinox-dpeq/build/Debug/*` and `build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3` — timestamps (dossiers)
+- `C:/Program Files/Common Files/VST3/equinox-dpeq-plugin.vst3` — installed plugin, timestamp verified stale
+- `C:/Users/ngrod/AppData/Local/hermes/profiles/technical-architect/cache/scratch/p1probe/probe.cpp` — P-1 spike probe source
+
+---
+
+## D2 addendum — UX redesign proposal (t_f16c56e8, 2026-10-19, appended by @ux-designer)
+
+D2's deliverable is at **`review/ui-redesign.md`** (card-mandated path) with its own sub-pyramid index at **`review/d2-index.md`**. D2 files added to this dir (no D1 file was modified): `review/d2-index.md`, `review/02-analysis/spatial-conventions-transfer.md`, `review/02-analysis/gui-verification-strategy.md`, `review/03-dossiers/editor-ui-code-evidence.md`, `review/03-dossiers/spectrum-display-evidence.md`, `review/03-dossiers/spatial-convention-excerpts.md`. Card IDs R1–R10 deliberately avoid D1's U1–U3/V1–V2; the per-finding mapping (P-3/P-4/P-6/P-10 ↔ R2/R3/R8/R10) is in ui-redesign.md §6's reconciliation paragraph — D1 and D2 agree on all four UI findings' root causes, with D2 refining P-4 (pointer also inherits band colour) and P-3 (drag-sentinel variant alongside the layout overlap).

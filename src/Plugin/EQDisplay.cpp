@@ -1,0 +1,505 @@
+#include "EQDisplay.h"
+#include <algorithm>
+#include <cmath>
+
+using namespace juce;
+
+static constexpr double kFreqLo = 20.0, kFreqHi = 24000.0;
+
+// ---- Display reads parameter VALUES directly (APVTS), not the bank's last
+// processed copy: sliders, automation, and graph drags all reflect instantly
+// even when no audio is flowing (bank params only update inside processBlock).
+static eqx::BandParams displayBandParams(EquinoxProcessor& proc, int i) {
+    auto& apvts = proc.getAPVTS();
+    auto raw = [&](const char* id) {
+        auto* p = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(i, id));
+        return p ? double(p->load()) : 0.0;
+    };
+    eqx::BandParams bp;
+    bp.enabled     = raw("en") > 0.5;
+    if (!bp.enabled) return bp;
+    bp.type        = static_cast<eqx::BandType>(int(raw("type")));
+    bp.mode        = static_cast<eqx::BandMode>(int(raw("mode")));
+    bp.freq        = raw("freq");
+    bp.gainDb      = raw("gain");
+    bp.q           = raw("q");
+    bp.slopeDbOct  = raw("slope");
+    bp.dynamic     = raw("dyn") > 0.5;
+    bp.thresholdDb = raw("thr");
+    bp.rangeDb     = raw("range");
+    bp.track           = int(raw("track"));
+    bp.asym            = raw("asym");
+    bp.gate            = int(raw("gate"));
+    bp.gateRangeSemis  = raw("grange");
+    bp.sc              = int(raw("sc"));
+    return bp;
+}
+
+// Static response (dB) of a band computed from its parameter values — now the
+// SHARED engagement-aware design from BandBank.h (eqx::bandResponseDb), so the
+// curve, the fills, and the DSP all compute the exact same response for every
+// filter type and engagement level.
+static double displayBandResponseDb(const eqx::BandParams& bp, double f, double fs, double e = 1.0) {
+    return eqx::bandResponseDb(bp, f, fs, e);
+}
+
+EQDisplay::EQDisplay(EquinoxProcessor& p) : processor(p) {
+    setRepaintsOnMouseActivity(false);
+    startTimerHz(30);   // engagement rings / analyzer refresh
+}
+
+float EQDisplay::freqToX(double f) const {
+    const double t = std::log(f / kFreqLo) / std::log(kFreqHi / kFreqLo);
+    return float(t * double(getWidth()));
+}
+
+double EQDisplay::xToFreq(float x) const {
+    const double t = double(x) / double(std::max(1, getWidth()));
+    return kFreqLo * std::pow(kFreqHi / kFreqLo, t);
+}
+
+float EQDisplay::dbToY(double db) const {
+    const double t = 0.5 - db / (2.0 * dbRange);   // +range at top
+    return float(t * double(getHeight()));
+}
+
+double EQDisplay::yToDb(float y) const {
+    return (0.5 - double(y) / double(std::max(1, getHeight()))) * 2.0 * dbRange;
+}
+
+double EQDisplay::niceGridStep() const {
+    for (double s : { 3.0, 6.0, 10.0, 12.0, 15.0, 20.0, 30.0 })
+        if (dbRange / s <= 3.5) return s;
+    return 30.0;
+}
+
+int EQDisplay::hitTestBand(const Point<float>& pos) const {
+    int best = -1; float bestDist = 14.0f;
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        const auto bp = displayBandParams(processor, i);
+        if (!bp.enabled) continue;
+        const float bx = freqToX(bp.freq);
+        const float by = dbToY(bp.gainDb);
+        const float d = pos.getDistanceFrom({ bx, by });
+        if (d < bestDist) { bestDist = d; best = i; }
+    }
+    return best;
+}
+
+int EQDisplay::hitTestThresholdLine(const Point<float>& pos) const {
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        const auto bp = displayBandParams(processor, i);
+        if (!bp.enabled || !bp.dynamic) continue;
+        const float bx = freqToX(bp.freq);
+        if (std::fabs(pos.x - bx) > 45.0f) continue;
+        const float ty = dbToY(bp.thresholdDb);
+        if (std::fabs(pos.y - ty) < 6.0f) return i;
+    }
+    return -1;
+}
+
+void EQDisplay::setRawParam(const juce::String& id, double v) {
+    auto& apvts = processor.getAPVTS();
+    if (auto* p = apvts.getParameter(id))
+        p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+}
+
+void EQDisplay::updateBandFromDrag(int band, const Point<float>& pos) {
+    const double f = std::clamp(xToFreq(pos.x), 20.0, 24000.0);
+    const double g = std::clamp(yToDb(pos.y), -36.0, 36.0);
+    setRawParam(EquinoxProcessor::bandParamId(band, "freq"), f);
+    setRawParam(EquinoxProcessor::bandParamId(band, "gain"), g);
+}
+
+int EQDisplay::hitTestQRing(const Point<float>& pos) const {
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        const auto bp = displayBandParams(processor, i);
+        if (!bp.enabled) continue;
+        const float bx = freqToX(bp.freq);
+        const float by = dbToY(bp.gainDb);
+        const float r = bandRadiusPx(i);
+        // ring band: between node (10 px) and the Q ring edge
+        const float d = pos.getDistanceFrom({ bx, by });
+        if (d > 10.0f && d <= r + 5.0f) return i;
+    }
+    return -1;
+}
+
+float EQDisplay::bandRadiusPx(int band) const {
+    // visual width of the bell at half-gain, mapped to pixels — like Pro-Q's
+    // node ring: wide ring = wide bell (low Q), tight ring = narrow bell (high Q)
+    const auto bp = displayBandParams(processor, band);
+    const double oct = 1.0 / std::max(0.05, bp.q);          // approx -3 dB width in octaves
+    const double t0 = std::log(bp.freq / kFreqLo) / std::log(kFreqHi / kFreqLo);
+    const double t1 = std::clamp(std::log(bp.freq * std::pow(2.0, oct) / kFreqLo)
+                                 / std::log(kFreqHi / kFreqLo), 0.0, 1.0);
+    const float halfPx = 0.5f * float(t1 - t0) * float(getWidth());
+    return std::clamp(halfPx, 12.0f, 240.0f);
+}
+
+void EQDisplay::updateQFromDrag(int band, const Point<float>& pos) {
+    const auto bp = displayBandParams(processor, band);
+    const float bx = freqToX(bp.freq);
+    const float by = dbToY(bp.gainDb);
+    const float r = std::max(12.0f, pos.getDistanceFrom({ bx, by }));
+    // invert bandRadiusPx: octaves = log2((x+r/width span)...) — solve numerically
+    const double t0 = std::log(bp.freq / kFreqLo) / std::log(kFreqHi / kFreqLo);
+    double t1 = std::clamp(double(t0) + double(2.0 * r) / double(std::max(1, getWidth())), 0.0, 1.0);
+    const double oct = std::log(kFreqHi / kFreqLo) * t1 - std::log(bp.freq / kFreqLo);
+    const double octaves = std::max(0.01, std::log2(bp.freq * std::exp(oct) / bp.freq));
+    const double q = std::clamp(1.0 / octaves, 0.05, 36.0);
+    setRawParam(EquinoxProcessor::bandParamId(band, "q"), q);
+}
+
+void EQDisplay::updateThresholdFromDrag(int band, const Point<float>& pos) {
+    const double thr = std::clamp(yToDb(pos.y), -80.0, 0.0);
+    setRawParam(EquinoxProcessor::bandParamId(band, "thr"), thr);
+}
+
+juce::Colour EQDisplay::bandColour(int band) const {
+    return bandPaletteColour(bandColourT(processor, band));
+}
+
+void EQDisplay::bandEditingRange(int band, const eqx::BandParams& bp, double& lo, double& hi) const {
+    if (bp.type == eqx::BandType::AsymBell && bp.track > 0) {
+        // pitch-tracking band: it sweeps with the tracked fundamental, so the
+        // range it scopes is the gate window around the live tracked pitch
+        const double f0 = double(processor.getTrackedPitchUi()[band]);
+        if (f0 > 20.0) {
+            const double semis = std::max(0.5, bp.gateRangeSemis);
+            lo = f0 * std::pow(2.0, -semis / 12.0);
+            hi = f0 * std::pow(2.0,  semis / 12.0);
+            return;
+        }
+    }
+    const double oct = 1.0 / std::max(0.05, bp.q);
+    lo = bp.freq * std::pow(2.0, -oct);
+    hi = bp.freq * std::pow(2.0,  oct);
+}
+
+void EQDisplay::paint(Graphics& g) {
+    const int w = getWidth(), h = getHeight();
+
+    // background
+    g.fillAll(Colour(0xff14161a));
+
+    // grid: frequency decades + dB lines
+    g.setColour(Colour(0x22ffffff));
+    g.setFont(11.0f);
+    for (double f : { 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0 }) {
+        const float x = freqToX(f);
+        g.drawLine(x, 0.0f, x, float(h));
+        const juce::String label = f >= 1000.0 ? juce::String(f / 1000.0) + "k" : juce::String(int(f));
+        g.drawText(label, int(x) + 2, h - 16, 60, 14, Justification::centredLeft, false);
+    }
+    const double step = niceGridStep();
+    for (double db = -dbRange; db <= dbRange + 0.01; db += step) {
+        const float y = dbToY(db);
+        g.drawLine(0.0f, y, float(w), y);
+        if (std::fabs(db) > 0.01)
+            g.drawText(juce::String(int(db)) + " dB", 4, int(y) + 2, 50, 12, Justification::centredLeft, false);
+    }
+    // dB scale indicator (scroll wheel zooms this)
+    g.setColour(Colour(0x66ffffff));
+    g.setFont(10.0f);
+    g.drawText("+/-" + juce::String(int(dbRange)) + " dB", w - 78, 4, 74, 12, Justification::centredRight, false);
+
+    // analyzer — filled gray area (Pro-Q style) so the incoming sound is
+    // clearly visible behind the EQ
+    if (analyzerOn) {
+        const auto& an = processor.getAnalyzer();
+        const auto& mag = an.magnitudesDb();
+        const double binW = an.binWidthHz();
+        Path p; bool started = false; float firstX = 0, lastX = 0;
+        for (int x = 0; x <= w; x += 2) {
+            const double f = xToFreq(float(x));
+            const int b0 = int(f / binW);
+            if (b0 >= int(mag.size())) continue;
+            // peak over the bins this pixel spans
+            const int b1 = int(xToFreq(float(x + 2)) / binW);
+            float v = mag[b0];
+            for (int bb = b0 + 1; bb <= std::min(b1, int(mag.size()) - 1); ++bb)
+                if (mag[bb] > v) v = mag[bb];
+            const float y = dbToY(double(v));
+            if (!started) { p.startNewSubPath(float(x), y); started = true; firstX = float(x); }
+            else p.lineTo(float(x), y);
+            lastX = float(x);
+        }
+        if (started) {
+            p.lineTo(lastX, float(h));
+            p.lineTo(firstX, float(h));
+            p.closeSubPath();
+            g.setColour(Colour(0x38c8ccd4));
+            g.fillPath(p);
+            g.setColour(Colour(0xb0dce1e8));
+            g.strokePath(p, PathStrokeType(1.2f));
+        }
+    }
+
+    // editing-range highlight: each band brightens the spectrum region it is
+    // actually editing (Q width, or the gate window for pitch-tracking bands).
+    // Non-selected bands show this faintly; the selected band shows it brighter
+    // with dotted vertical lines marking the exact range edges.
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        const auto bp = displayBandParams(processor, i);
+        if (!bp.enabled) continue;
+        const bool sel = (i == selectedBand);
+        double lo, hi;
+        bandEditingRange(i, bp, lo, hi);
+        const float x0 = std::clamp(freqToX(lo), 0.0f, float(w));
+        const float x1 = std::clamp(freqToX(hi), 0.0f, float(w));
+        if (x1 - x0 < 1.0f) continue;
+        const Colour c = bandColour(i);
+        g.setColour(c.withAlpha(sel ? 0.16f : 0.05f));
+        g.fillRect(x0, 0.0f, x1 - x0, float(h));
+        if (sel) {
+            g.setColour(c.withAlpha(0.85f));
+            // dotted vertical lines marking the exact range edges
+            Path dotted;
+            dotted.addLineSegment({ x0, 0.0f, x0, float(h) }, 1.5f);
+            dotted.addLineSegment({ x1, 0.0f, x1, float(h) }, 1.5f);
+            const float dashLengths[] = { 5.0f, 4.0f };
+            Path dashed;
+            PathStrokeType(1.5f).createDashedStroke(dashed, dotted, dashLengths, 2);
+            g.fillPath(dashed);
+        }
+    }
+
+    // composite EQ curve with Pro-Q-style boost/cut fills:
+    // blue fill above 0 dB = what is being boosted, red fill below = what is being cut
+    const double fs = processor.getSampleRateHz();
+    const float y0 = dbToY(0.0);
+    const int n = w + 1;
+    std::vector<float> ys(n);
+    {
+        // gather enabled bands once (params straight from APVTS)
+        struct Row { eqx::BandParams bp; double eng; };
+        std::vector<Row> rows;
+        for (int i = 0; i < eqx::kMaxBands; ++i) {
+            auto bp = displayBandParams(processor, i);
+            if (!bp.enabled) continue;
+            rows.push_back({ bp, bp.dynamic ? double(processor.getEngagementLevels()[i]) : 1.0 });
+        }
+        for (int x = 0; x < n; ++x) {
+            const double f = xToFreq(float(x));
+            double acc = 0.0;
+            // Engagement goes INSIDE the response model: each filter type
+            // fades in its own way (gain scaling, notch depth, cut bypass...)
+            // instead of a generic dry/wet multiply.
+            for (const auto& r : rows) acc += displayBandResponseDb(r.bp, f, fs, r.eng);
+            ys[x] = dbToY(acc);
+        }
+    }
+
+    auto buildFill = [&](bool boost) {
+        Path p; bool open = false; float prevY = y0, prevX = 0.0f;
+        for (int x = 0; x < n; ++x) {
+            const float y = ys[x];
+            const bool above = y < y0;                       // screen y grows downward
+            const bool match = boost ? above : (!above && y > y0);
+            if (match && !open) {
+                const float t = (y0 - prevY) / (y - prevY + 1e-9f);
+                p.startNewSubPath(prevX + t, y0);
+                p.lineTo(float(x), y);
+                open = true;
+            } else if (match && open) {
+                p.lineTo(float(x), y);
+            } else if (!match && open) {
+                const float t = (y0 - prevY) / (y - prevY + 1e-9f);
+                p.lineTo(prevX + t, y0);
+                p.closeSubPath();
+                open = false;
+            }
+            prevX = float(x); prevY = y;
+        }
+        if (open) { p.lineTo(float(w), y0); p.closeSubPath(); }
+        return p;
+    };
+
+    Path boostFill = buildFill(true), cutFill = buildFill(false);
+    g.setColour(Colour(0x4d42a5f7));   // blue  = boosted
+    g.fillPath(boostFill);
+    g.setColour(Colour(0x4def5350));   // red   = cut
+    g.fillPath(cutFill);
+
+    g.setColour(Colour(0xfff2f4f8));
+    Path curve;
+    for (int x = 0; x < n; ++x) {
+        if (x == 0) curve.startNewSubPath(float(x), ys[x]);
+        else curve.lineTo(float(x), ys[x]);
+    }
+    g.strokePath(curve, PathStrokeType(2.0f));
+
+    // dynamic bands: threshold line + range column + live detector level
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        const auto bp = displayBandParams(processor, i);
+        if (!bp.enabled || !bp.dynamic) continue;
+        const float bx = freqToX(bp.freq);
+        const float ty = dbToY(bp.thresholdDb);
+        const float ry = dbToY(bp.thresholdDb + bp.rangeDb);
+        const bool sel = (i == selectedBand);
+
+        // range column: threshold -> threshold+range (engagement 0 -> 100%),
+        // tinted with the band's palette colour (faint unless selected)
+        const float halfW = sel ? 34.0f : 22.0f;
+        const float top = std::min(ty, ry), bot = std::max(ty, ry);
+        const Colour bc = bandColour(i);
+        g.setColour(bc.withAlpha(sel ? 0.14f : 0.07f));
+        g.fillRect(bx - halfW, top, halfW * 2.0f, bot - top);
+
+        // live engagement fill: grows from the threshold line toward the
+        // range end as the detector pushes the band active
+        const float eng = float(processor.getEngagementLevels()[i]);
+        if (eng > 0.001f) {
+            const float ey = ty + (ry - ty) * eng;
+            const float fTop = std::min(ty, ey), fBot = std::max(ty, ey);
+            g.setColour(bc.withAlpha(sel ? 0.45f : 0.22f));
+            g.fillRect(bx - halfW, fTop, halfW * 2.0f, fBot - fTop);
+        }
+
+        g.setColour(bc.withAlpha(sel ? 0.95f : 0.55f));
+        g.drawVerticalLine(int(bx - halfW), top, bot);
+        g.drawVerticalLine(int(bx + halfW), top, bot);
+
+        // threshold line (drag it vertically to move the threshold)
+        g.setColour(bc.withAlpha(sel ? 1.0f : 0.6f));
+        Path thr;
+        thr.startNewSubPath(bx - halfW, ty);
+        thr.lineTo(bx + halfW, ty);
+        g.strokePath(thr, PathStrokeType(sel ? 2.0f : 1.5f));
+
+        // live detector level tick inside the column
+        const double lvl = processor.getBank().bands[i].detectorLevelDb();
+        if (lvl > -90.0) {
+            const float ly = dbToY(lvl);
+            if (ly >= top - 1.5f && ly <= bot + 1.5f) {
+                g.setColour(Colour(0xffe8f0f8));
+                g.drawLine(bx - halfW, ly, bx + halfW, ly);
+            }
+        }
+
+        if (sel) {
+            g.setColour(Colour(0xb0c8e8f8));
+            g.setFont(10.0f);
+            g.drawText("thr " + juce::String(int(bp.thresholdDb)) + " dB",
+                       int(bx + halfW) + 4, int(ty) - 6, 90, 12, Justification::centredLeft, false);
+            g.drawText("range " + juce::String(int(bp.rangeDb)) + " dB",
+                       int(bx + halfW) + 4, int(ty) + 7, 100, 12, Justification::centredLeft, false);
+        }
+    }
+
+    // band nodes + Q rings
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        const auto bp = displayBandParams(processor, i);
+        if (!bp.enabled) continue;
+        const float bx = freqToX(bp.freq);
+        const float by = dbToY(bp.gainDb);
+        const bool sel = (i == selectedBand);
+
+        // Q ring: visual bell width — drag it to change Q (Pro-Q style)
+        const float r = bandRadiusPx(i);
+        const Colour bc = bandColour(i);
+        g.setColour(bc.withAlpha(sel ? 0.95f : 0.45f));
+        g.drawEllipse(bx - r, by - r * 0.45f, r * 2.0f, r * 0.9f, sel ? 1.8f : 1.2f);
+
+        // dynamic engagement ring
+        if (bp.dynamic) {
+            const float eng = float(processor.getEngagementLevels()[i]);
+            g.setColour(bc.withAlpha(0.25f + 0.75f * eng));
+            if (eng > 0.001f) {
+                Path ring;
+                ring.addCentredArc(bx, by, 11.0f, 11.0f, 0.0f,
+                                   0.0f, juce::MathConstants<float>::twoPi * eng, true);
+                g.strokePath(ring, PathStrokeType(2.5f));
+            }
+        }
+
+        // node: band palette colour — fully opaque when selected, more
+        // transparent for the other bands
+        g.setColour(bc.withAlpha(sel ? 1.0f : 0.55f));
+        g.fillEllipse(bx - 6, by - 6, 12, 12);
+        g.setColour(Colour(0xff14161a));
+        g.drawEllipse(bx - 6, by - 6, 12, 12, 1.5f);
+
+        if (sel) {
+            g.setColour(Colour(0xffe8f0f8));
+            g.drawEllipse(bx - 9, by - 9, 18, 18, 1.5f);
+        }
+    }
+
+    // usage hints
+    g.setColour(Colour(0x55ffffff));
+    g.setFont(10.0f);
+    g.drawText("double-click: add band   drag node: freq/gain   drag ring: Q   drag green line: threshold   scroll: dB scale",
+               4, 4, w - 90, 12, Justification::centredLeft, false);
+}
+
+void EQDisplay::selectBand(int band) {
+    dragBand = band;
+    selectedBand = band;
+    if (onBandSelected) onBandSelected(band);
+}
+
+void EQDisplay::mouseDown(const MouseEvent& e) {
+    const Point<float> pos = e.position;
+
+    int band = hitTestBand(pos);
+    if (band >= 0) {
+        selectBand(band);
+        dragMode = DragMode::node;
+        const auto bp = displayBandParams(processor, band);
+        dragStartFreq = bp.freq;
+        dragStartGain = bp.gainDb;
+        return;
+    }
+
+    // Q ring of a band? (drag to widen/narrow the bell)
+    band = hitTestQRing(pos);
+    if (band >= 0) {
+        selectBand(band);
+        dragMode = DragMode::q;
+        return;
+    }
+
+    // threshold line of a dynamic band? (drag vertically to retune threshold)
+    band = hitTestThresholdLine(pos);
+    if (band >= 0) {
+        selectBand(band);
+        dragMode = DragMode::threshold;
+        return;
+    }
+
+    // empty space: add a new band at this point (double-click in Pro-Q)
+    if (e.getNumberOfClicks() == 2) {
+        for (int i = 0; i < eqx::kMaxBands; ++i) {
+            if (!processor.getBank().bands[i].params.enabled) {
+                setRawParam(EquinoxProcessor::bandParamId(i, "en"), 1.0);
+                setRawParam(EquinoxProcessor::bandParamId(i, "freq"), xToFreq(pos.x));
+                setRawParam(EquinoxProcessor::bandParamId(i, "gain"),
+                            std::clamp(yToDb(pos.y), -36.0, 36.0));
+                selectBand(i);
+                break;
+            }
+        }
+    }
+}
+
+void EQDisplay::mouseDrag(const MouseEvent& e) {
+    if (dragBand < 0) return;
+    switch (dragMode) {
+        case DragMode::node:      updateBandFromDrag(dragBand, e.position); break;
+        case DragMode::q:         updateQFromDrag(dragBand, e.position);    break;
+        case DragMode::threshold: updateThresholdFromDrag(dragBand, e.position); break;
+        default: break;
+    }
+    repaint();
+}
+
+void EQDisplay::mouseUp(const MouseEvent&) { dragBand = -1; dragMode = DragMode::none; }
+
+void EQDisplay::mouseWheelMove(const MouseEvent&, const MouseWheelDetails& wheel) {
+    dbRange = std::clamp(dbRange * (wheel.deltaY > 0 ? 1.15 : 1.0 / 1.15), 12.0, 60.0);
+    repaint();
+}
+
+void EQDisplay::timerCallback() { repaint(); }

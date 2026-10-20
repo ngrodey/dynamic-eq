@@ -1,0 +1,34 @@
+# L2 — Delivery & Repo Hygiene (P-7, P-8, P-9, P-10)
+
+## P-8 — No git repo  [HIGH — do first]
+`C:/Users/ngrod/equinox-dpeq` has no `.git` (live check; corroborated by HANDOFF L39 and the umbrella
+gate). Every fix on this board touches shared files in a shared-dir workspace with no worktree
+isolation; without VCS there is no diff review, no rollback, and the Editor.h/.cpp serialization rule
+is enforced only by card-chaining discipline. **B1 is the hard prerequisite for every other card.**
+
+## P-7 — Installed VST3 is stale  [HIGH — final gate]
+- Installed: `C:\Program Files\Common Files\VST3\equinox-dpeq-plugin.vst3` → 2026-10-15 06:39.
+- Newest Release artefact on disk: `build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3`
+  → 2026-10-13 12:30 (older still; post-10-15 work was Debug-only).
+- Consequence: **any fix that lands (palette, spectral fixes, UI fixes) is invisible to the user's
+  Ableton until a Release rebuild + reinstall.** The install step itself is documented (README L131);
+  note the installed copy is a *directory* under Common Files\VST3.
+- V2 owns rebuild + reinstall + timestamp verification. Until V2 completes, "the product works" is
+  unverifiable in-host regardless of what the repo contains.
+
+## P-9 — Scratch cruft  [LOW]
+- `scratch_min2.cpp` at repo root (10-18 mono-segfault repro — historically valuable, not build-integrated).
+- `build/Debug/eqx-min.exe` (leftover from that session).
+- Stray probe output dir created by this review: `C:\c\Users\ngrod\AppData\Local\hermes\profiles\technical-architect\cache\scratch\p1probe\build\Debug\`
+  (MSYS path quirk during the P-1 spike; contains ONLY probe build artifacts; safe to delete).
+- B1 deletes all three and adds `.gitignore` (build/, .cache/, *.log, scratch artifacts).
+
+## P-10 — No GUI verification capability  [HIGH for UI lane]
+No Standalone target, no GUI tests — see `ui-issues.md` and `test-coverage.md`. V1 builds the harness
+before V2's final QA so UI fixes have machine-checkable evidence rather than manual Ableton poking.
+Standing policy: **no Reaper**; Ableton in-host verification is a user action (documented in V2 handoff).
+
+## SOURCES
+- Live timestamps: `review/03-dossiers/evidence.md` §2-§3
+- `README.md` L131 (install flow), `HANDOFF.md` L39 (no git)
+- Umbrella t_7edad392 comment 96 + metadata (stale VST3, cruft, hotspot list)

@@ -1,0 +1,484 @@
+// Equinox Dynamic EQ — DSP unit tests (no JUCE, no framework: assert + exit code).
+// Reference values computed analytically from the RBJ cookbook definitions.
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+#include "DSP/Biquad.h"
+#include "DSP/BandBank.h"
+#include "DSP/Dynamics.h"
+
+using namespace eqx;
+
+static int failures = 0;
+
+static void check(bool cond, const char* name, double got = 0.0, double want = 0.0) {
+    if (!cond) {
+        std::printf("FAIL  %-48s got=%.6f want=%.6f\n", name, got, want);
+        ++failures;
+    } else {
+        std::printf("ok    %-48s (%.4f dB)\n", name, got);
+    }
+}
+
+static bool near(double a, double b, double tol) { return std::fabs(a - b) <= tol; }
+
+int main() {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    std::printf("T0: main entered\n");
+    const double fs = 48000.0;
+
+    // ---- 1. Bell: peak gain at f0, unity at DC and Nyquist ----
+    {
+        auto c = design::bell(+6.0, 1000.0, fs, 1.4);
+        double atPeak = chainMagDb({c}, 1000.0, fs);
+        double atDc   = chainMagDb({c}, 20.0, fs);
+        double atNyq  = chainMagDb({c}, fs * 0.5 - 1.0, fs);
+        check(near(atPeak, 6.0, 0.01), "bell +6 dB at f0", atPeak, 6.0);
+        check(near(atDc, 0.0, 0.05),   "bell 0 dB at DC", atDc, 0.0);
+        check(near(atNyq, 0.0, 0.05),  "bell 0 dB at Nyquist", atNyq, 0.0);
+    }
+
+    // ---- 2. Notch: deep null at f0 ----
+    {
+        auto c = design::notch(1000.0, fs, 8.0);
+        double atNull = chainMagDb({c}, 1000.0, fs);
+        double atDc   = chainMagDb({c}, 20.0, fs);
+        check(atNull < -40.0, "notch null > 40 dB deep", atNull, -40.0);
+        check(near(atDc, 0.0, 0.05), "notch 0 dB at DC", atDc, 0.0);
+    }
+
+    // ---- 3. Shelves: gain plateaus (first-order cascade) ----
+    {
+        auto c = design::lowShelf1(-4.0, 200.0, fs);
+        double lo = chainMagDb({c}, 20.0, fs);
+        double hi = chainMagDb({c}, 10000.0, fs);
+        check(near(lo, -4.0, 0.2),  "low shelf -4 dB below fc", lo, -4.0);
+        check(near(hi, 0.0, 0.1),   "low shelf 0 dB above fc", hi, 0.0);
+
+        c = design::highShelf1(+3.0, 5000.0, fs);
+        lo = chainMagDb({c}, 1000.0, fs);
+        hi = chainMagDb({c}, 20000.0, fs);
+        check(near(hi, 3.0, 0.1),  "high shelf +3 dB above fc", hi, 3.0);
+        check(near(lo, 0.0, 0.1),  "high shelf 0 dB below fc", lo, 0.0);
+
+        // 24 dB/oct shelf = 4 cascaded 6 dB/oct sections at fc
+        std::vector<BiquadCoeffs> chain;
+        BiquadCoeffs s = design::lowShelf(-6.0, 200.0, fs, 24.0);
+        for (int i = 0; i < 4; ++i) chain.push_back(s);
+        lo = chainMagDb(chain, 20.0, fs);
+        check(near(lo, -6.0, 0.2), "low shelf 24 dB/oct plateau -6 dB", lo, -6.0);
+    }
+
+    // ---- 4. Cuts: -3 dB at fc; steep on the STOPPED side ----
+    {
+        for (double slope : {12.0, 24.0, 48.0, 96.0}) {
+            std::vector<BiquadCoeffs> chain;
+            design::addCutSections(chain, 1000.0, fs, slope, true);
+            double atFc  = chainMagDb(chain, 1000.0, fs);
+            double at10k = chainMagDb(chain, 10000.0, fs);   // low cut stops HF
+            char name[96];
+            std::snprintf(name, sizeof name, "low cut %g dB/oct: -3 dB at fc", slope);
+            check(near(atFc, -3.0, 0.3), name, atFc, -3.0);
+            std::snprintf(name, sizeof name, "low cut %g dB/oct: steep above fc", slope);
+            check(at10k < -(slope * 0.8), name, at10k, -slope * 0.8);
+        }
+        // 6 dB/oct low cut: true first-order, passes LF untouched
+        std::vector<BiquadCoeffs> chain;
+        design::addCutSections(chain, 1000.0, fs, 6.0, true);
+        double atFc  = chainMagDb(chain, 1000.0, fs);
+        double at100 = chainMagDb(chain, 100.0, fs);
+        check(near(atFc, -3.0, 0.3), "low cut 6 dB/oct: -3 dB at fc", atFc, -3.0);
+        check(at100 > -0.5, "low cut 6 dB/oct passes LF", at100, 0.0);
+        // 6 dB/oct high cut: stops LF (1 decade below -> ~-20 dB), passes HF
+        chain.clear();
+        design::addCutSections(chain, 1000.0, fs, 6.0, false);
+        atFc  = chainMagDb(chain, 1000.0, fs);
+        at100 = chainMagDb(chain, 100.0, fs);
+        check(near(atFc, -3.0, 0.3), "high cut 6 dB/oct: -3 dB at fc", atFc, -3.0);
+        check(at100 < -15.0, "high cut 6 dB/oct stops LF", at100, -20.0);
+        double atNyq = chainMagDb(chain, fs * 0.5 - 1.0, fs);
+        check(atNyq > -0.1, "high cut 6 dB/oct passes HF", atNyq, 0.0);
+    }
+
+    // ---- 5. Band pass: 0 dB peak, notch behaviour at extremes ----
+    {
+        auto c = design::bandPass(1000.0, fs, 4.0);
+        double atPeak = chainMagDb({c}, 1000.0, fs);
+        double atDc   = chainMagDb({c}, 20.0, fs);
+        check(near(atPeak, 0.0, 0.01), "bandpass 0 dB at f0", atPeak, 0.0);
+        check(atDc < -20.0, "bandpass rejects DC", atDc, -20.0);
+    }
+
+    // ---- 6. All pass: flat magnitude ----
+    {
+        auto c = design::allPass(1000.0, fs, 2.0);
+        double m1 = chainMagDb({c}, 500.0, fs);
+        double m2 = chainMagDb({c}, 1000.0, fs);
+        double m3 = chainMagDb({c}, 5000.0, fs);
+        check(near(m1, 0.0, 0.01) && near(m2, 0.0, 0.01) && near(m3, 0.0, 0.01),
+              "allpass flat magnitude", m2, 0.0);
+    }
+
+    // ---- 7. Tilt shelf: monotonic slope across spectrum ----
+    {
+        std::vector<BiquadCoeffs> chain;
+        design::addTiltSections(chain, 1000.0, fs, 3.0);
+        double lo = chainMagDb(chain, 100.0, fs);
+        double mid = chainMagDb(chain, 1000.0, fs);
+        double hi = chainMagDb(chain, 10000.0, fs);
+        check(mid > lo && hi > mid, "tilt shelf monotonic rising", hi - lo, 0.0);
+        // approx slope: 3 dB/oct between 1k and 10k (log span ~3.32 oct)
+        double slope = (hi - mid) / std::log2(10000.0 / 1000.0);
+        check(near(slope, 3.0, 0.6), "tilt shelf slope ~3 dB/oct", slope, 3.0);
+    }
+
+    // ---- 8. Flat tilt: total dB across band ----
+    {
+        std::vector<BiquadCoeffs> chain;
+        design::addFlatTiltSections(chain, 6.0, fs);
+        double lo = chainMagDb(chain, 25.0, fs);
+        double hi = chainMagDb(chain, fs * 0.5 * 0.9, fs);
+        double total = hi - lo;
+        check(near(total, 6.0, 1.0), "flat tilt ~6 dB total span", total, 6.0);
+    }
+
+    // ---- 9. Envelope + gain computer: dynamic engagement timing ----
+    {
+        Envelope env;
+        env.setTimeConstants(10.0, 100.0, fs);
+        GainComputer gc;
+        gc.set(-30.0, 24.0);
+
+        // silence -> engagement 0
+        for (int i = 0; i < 4800; ++i) { env.process(0.0); }
+        double engSilent = gc.engagement(env.levelDb(0.5));
+        check(engSilent < 0.01, "dynamic: silent -> engagement 0", engSilent, 0.0);
+
+        // loud sine (0 dBFS) -> engagement 1 within ~2 attack constants
+        double ph = 0.0;
+        double engAfter = 0.0;
+        for (int i = 0; i < 480; ++i) {           // 10 ms = 1 attack constant
+            ph += 2.0 * kPi * 1000.0 / fs;
+            env.process(0.9 * std::sin(ph));
+        }
+        engAfter = gc.engagement(env.levelDb(0.5));
+        check(engAfter > 0.5, "dynamic: loud -> engagement ramps fast", engAfter, 1.0);
+
+        for (int i = 0; i < 48000; ++i) {         // 1 s at full level
+            ph += 2.0 * kPi * 1000.0 / fs;
+            env.process(0.9 * std::sin(ph));
+        }
+        double engFull = gc.engagement(env.levelDb(0.5));
+        check(engFull > 0.95, "dynamic: sustained loud -> engagement 1", engFull, 1.0);
+    }
+
+    // ---- 10. BandBank: static bell actually boosts audio by ~6 dB ----
+    {
+        static BandBank bank;
+        bank.init(fs);
+        BandParams p; p.type = BandType::Bell; p.freq = 1000.0; p.gainDb = 6.0; p.q = 1.4;
+        bank.setBandParams(0, p);
+
+        // steady-state sine at 1 kHz, measure output peak after settling
+        std::vector<double> L(4800, 0.0), R(4800, 0.0);
+        double ph = 0.0;
+        for (int i = 0; i < 4800; ++i) {
+            ph += 2.0 * kPi * 1000.0 / fs;
+            L[i] = R[i] = 0.5 * std::sin(ph);
+        }
+        bank.processStereo(L.data(), R.data(), 4800, nullptr, nullptr);
+        double peak = 0.0;
+        for (int i = 4000; i < 4800; ++i) peak = std::max(peak, std::fabs(L[i]));
+        double gainDb = 20.0 * std::log10(peak / 0.5);
+        check(near(gainDb, 6.0, 0.2), "bank: bell boosts 1 kHz sine +6 dB", gainDb, 6.0);
+
+        // out-of-band sine unaffected
+        ph = 0.0;
+        for (int i = 0; i < 4800; ++i) {
+            ph += 2.0 * kPi * 10000.0 / fs;
+            L[i] = R[i] = 0.5 * std::sin(ph);
+        }
+        bank.processStereo(L.data(), R.data(), 4800, nullptr, nullptr);
+        peak = 0.0;
+        for (int i = 4000; i < 4800; ++i) peak = std::max(peak, std::fabs(L[i]));
+        gainDb = 20.0 * std::log10(peak / 0.5);
+        check(std::fabs(gainDb) < 0.3, "bank: bell leaves 10 kHz sine alone", gainDb, 0.0);
+    }
+
+    // ---- 11. BandBank: dynamic bell engages on loud band content only ----
+    {
+        static BandBank bank;
+        bank.init(fs);
+        BandParams p; p.type = BandType::Bell; p.freq = 1000.0; p.gainDb = 12.0; p.q = 4.0;
+        p.dynamic = true; p.thresholdDb = -26.0; p.rangeDb = 12.0;
+        p.attackMs = 5.0; p.releaseMs = 50.0; p.peakRmsMix = 1.0;
+        bank.setBandParams(0, p);
+
+        // quiet 1 kHz sine (-40 dBFS): should stay ~unity
+        std::vector<double> L(9600, 0.0), R(9600, 0.0);
+        double ph = 0.0;
+        for (int i = 0; i < 9600; ++i) { ph += 2.0 * kPi * 1000.0 / fs; L[i] = R[i] = 0.01 * std::sin(ph); }
+        bank.processStereo(L.data(), R.data(), 9600, nullptr, nullptr);
+        double peakQuiet = 0.0;
+        for (int i = 8000; i < 9600; ++i) peakQuiet = std::max(peakQuiet, std::fabs(L[i]));
+        double boostQuiet = 20.0 * std::log10(peakQuiet / 0.01);
+        check(boostQuiet < 1.0, "dyn bell: quiet signal NOT boosted", boostQuiet, 0.0);
+
+        // loud 1 kHz sine (0 dBFS): should boost strongly
+        ph = 0.0;
+        for (int i = 0; i < 9600; ++i) { ph += 2.0 * kPi * 1000.0 / fs; L[i] = R[i] = 0.9 * std::sin(ph); }
+        bank.processStereo(L.data(), R.data(), 9600, nullptr, nullptr);
+        double peakLoud = 0.0;
+        for (int i = 8000; i < 9600; ++i) peakLoud = std::max(peakLoud, std::fabs(L[i]));
+        double boostLoud = 20.0 * std::log10(peakLoud / 0.9);
+        check(boostLoud > 8.0, "dyn bell: loud signal boosted", boostLoud, 12.0);
+    }
+
+    // ---- 12. Mid/Side routing: side band leaves mid alone ----
+    {
+        static BandBank bank;
+        bank.init(fs);
+        BandParams p; p.type = BandType::Bell; p.freq = 1000.0; p.gainDb = 12.0; p.q = 1.4;
+        p.mode = BandMode::Side;
+        bank.setBandParams(0, p);
+
+        // pure mid signal (L==R): untouched
+        std::vector<double> L(4800), R(4800);
+        double ph = 0.0;
+        for (int i = 0; i < 4800; ++i) { ph += 2.0 * kPi * 1000.0 / fs; L[i] = R[i] = 0.5 * std::sin(ph); }
+        bank.processStereo(L.data(), R.data(), 4800, nullptr, nullptr);
+        double peak = 0.0;
+        for (int i = 4000; i < 4800; ++i) peak = std::max(peak, std::fabs(L[i]));
+        double gainDb = 20.0 * std::log10(peak / 0.5);
+        check(std::fabs(gainDb) < 0.3, "side band: mid-only signal untouched", gainDb, 0.0);
+
+        // side signal (L=-R): boosted
+        ph = 0.0;
+        for (int i = 0; i < 4800; ++i) { ph += 2.0 * kPi * 1000.0 / fs; L[i] = 0.5 * std::sin(ph); R[i] = -L[i]; }
+        bank.processStereo(L.data(), R.data(), 4800, nullptr, nullptr);
+        peak = 0.0;
+        for (int i = 4000; i < 4800; ++i) peak = std::max(peak, std::fabs(L[i]));
+        gainDb = 20.0 * std::log10(peak / 0.5);
+        check(gainDb > 10.0, "side band: side-only signal boosted", gainDb, 12.0);
+    }
+
+    // ---- 13. Phase invert + output gain ----
+    {
+        static BandBank bank;
+        bank.init(fs);
+        bank.outputGainDb = -6.0;
+        bank.phaseInvert = true;
+        std::vector<double> L(2048, 0.5), R(2048, 0.5);
+        bank.processStereo(L.data(), R.data(), 2048, nullptr, nullptr);
+        check(near(L[2000], -0.5 * std::pow(10.0, -6.0 / 20.0), 1e-6),
+              "output gain + phase invert", 20.0 * std::log10(std::fabs(L[2000]) / 0.5), -6.0);
+    }
+
+    // ---- 14. Auto gain: +6 dB wide bell pulls output back toward unity ----
+    {
+        static BandBank bank;
+        bank.init(fs);
+        BandParams p; p.type = BandType::Bell; p.freq = 1000.0; p.gainDb = 6.0; p.q = 0.4; // wide
+        bank.setBandParams(0, p);
+        bank.autoGain = true;
+        bank.updateAutoGain();        double trim = bank.autoGainTrimDb();
+        check(trim < -1.0 && trim > -6.5, "auto gain applies negative trim for boost", trim, -3.0);
+    }
+
+    // ---- 15. Coefficient slew: no discontinuity on abrupt param change ----
+    {
+        static BandBank bank;
+        bank.init(fs);
+        BandParams p; p.type = BandType::Bell; p.freq = 1000.0; p.gainDb = 0.0;
+        bank.setBandParams(0, p);
+        // one continuous sine across the whole buffer (no phase restart)
+        std::vector<double> L(2048), R(2048);
+        double ph = 0.0;
+        for (int i = 0; i < 2048; ++i) { ph += 2.0 * kPi * 1000.0 / fs; L[i] = R[i] = 0.5 * std::sin(ph); }
+        std::vector<double> ref = L;
+        bank.processStereo(L.data(), R.data(), 1024, nullptr, nullptr);
+        p.gainDb = 12.0;                       // abrupt jump mid-stream
+        bank.setBandParams(0, p);
+        bank.processStereo(L.data() + 1024, R.data() + 1024, 1024, nullptr, nullptr);
+        double maxStep = 0.0;
+        for (int i = 1; i < 2048; ++i) maxStep = std::max(maxStep, std::fabs(L[i] - L[i - 1]));
+        // During the 5 ms crossfade the sine's amplitude legitimately grows
+        // 0.5 -> 3.98, so its own sample-to-sample step peaks near 0.26. An
+        // abrupt filter switch would instead produce a step of ~3.5 at the
+        // switch point; the crossfade must stay far below that.
+        check(maxStep < 0.35, "crossfade prevents zipper discontinuity", maxStep, 0.26);
+        // and the signal is not destroyed: output still tracks the sine
+        double err = 0.0;
+        for (int i = 1500; i < 2048; ++i) err = std::max(err, std::fabs(L[i] - ref[i] * std::pow(10.0, 12.0/20.0)));
+        check(err < 0.15, "slewed band settles to +12 dB", err, 0.0);
+    }
+
+    // ---- 16. Engagement model: EVERY filter type responds to dynamics ----
+    // Disengaged (e=0) must be flat for all types; engaged (e=1) must match
+    // the static design. This is the shared model used by DSP and GUI.
+    {
+        auto flatCheck = [&](BandType t, const char* name) {
+            BandParams p; p.type = t; p.freq = 1000.0; p.gainDb = -12.0;
+            p.q = 4.0; p.slopeDbOct = 24.0;
+            double worst = 0.0;
+            for (double f : { 50.0, 500.0, 1000.0, 4000.0, 15000.0 })
+                worst = std::max(worst, std::fabs(bandResponseDb(p, f, fs, 0.0)));
+            check(worst < 0.5, name, worst, 0.0);
+        };
+        flatCheck(BandType::Bell,      "dyn model: bell disengaged = flat");
+        flatCheck(BandType::Notch,     "dyn model: notch disengaged = flat");
+        flatCheck(BandType::BandPass,  "dyn model: bandpass disengaged = flat");
+        flatCheck(BandType::LowCut,    "dyn model: low cut disengaged = flat");
+        flatCheck(BandType::HighCut,   "dyn model: high cut disengaged = flat");
+        flatCheck(BandType::LowShelf,  "dyn model: low shelf disengaged = flat");
+        flatCheck(BandType::HighShelf, "dyn model: high shelf disengaged = flat");
+        flatCheck(BandType::TiltShelf, "dyn model: tilt shelf disengaged = flat");
+        flatCheck(BandType::FlatTilt,  "dyn model: flat tilt disengaged = flat");
+
+        BandParams p;
+        p.type = BandType::Notch; p.freq = 1000.0; p.q = 8.0;
+        check(bandResponseDb(p, 1000.0, fs, 1.0) < -40.0,
+              "dyn model: notch engaged = deep null", bandResponseDb(p, 1000.0, fs, 1.0), -40.0);
+        p.type = BandType::BandPass; p.q = 4.0;
+        check(bandResponseDb(p, 20.0, fs, 1.0) < -20.0,
+              "dyn model: bandpass engaged rejects LF", bandResponseDb(p, 20.0, fs, 1.0), -20.0);
+        p.type = BandType::LowCut; p.slopeDbOct = 24.0;
+        // Pro-Q semantics: Low Cut = high-pass -> engaged it removes content
+        // BELOW fc (1 kHz); probe the LF side.
+        check(bandResponseDb(p, 100.0, fs, 1.0) < -20.0,
+              "dyn model: low cut engaged stops LF", bandResponseDb(p, 100.0, fs, 1.0), -40.0);
+        check(bandResponseDb(p, 10000.0, fs, 1.0) > -1.0,
+              "dyn model: low cut engaged leaves HF alone", bandResponseDb(p, 10000.0, fs, 1.0), 0.0);
+        p.type = BandType::HighCut;
+        // High Cut = low-pass -> engaged it removes content ABOVE fc; probe HF.
+        check(bandResponseDb(p, 10000.0, fs, 1.0) < -20.0,
+              "dyn model: high cut engaged stops HF", bandResponseDb(p, 10000.0, fs, 1.0), -40.0);
+        check(bandResponseDb(p, 100.0, fs, 1.0) > -1.0,
+              "dyn model: high cut engaged leaves LF alone", bandResponseDb(p, 100.0, fs, 1.0), 0.0);
+        p.type = BandType::LowShelf; p.gainDb = -6.0; p.slopeDbOct = 12.0;
+        check(bandResponseDb(p, 100.0, fs, 1.0) < -5.0,
+              "dyn model: low shelf engaged cuts LF", bandResponseDb(p, 100.0, fs, 1.0), -6.0);
+        p.type = BandType::HighShelf; p.gainDb = 6.0;
+        check(bandResponseDb(p, 10000.0, fs, 1.0) > 5.0,
+              "dyn model: high shelf engaged boosts HF", bandResponseDb(p, 10000.0, fs, 1.0), 6.0);
+        p.type = BandType::TiltShelf; p.gainDb = 0.0; p.slopeDbOct = 3.0;
+        double tiltSpan = bandResponseDb(p, 10000.0, fs, 1.0) - bandResponseDb(p, 100.0, fs, 1.0);
+        check(tiltSpan > 8.0, "dyn model: tilt shelf engaged tilts", tiltSpan, 10.0);
+        p.type = BandType::FlatTilt; p.gainDb = 6.0;
+        double flatSpan = bandResponseDb(p, fs * 0.45, fs, 1.0) - bandResponseDb(p, 25.0, fs, 1.0);
+        check(flatSpan > 4.0, "dyn model: flat tilt engaged spans", flatSpan, 6.0);
+        // AllPass: magnitude flat at every engagement level (by design)
+        p.type = BandType::AllPass;
+        check(std::fabs(bandResponseDb(p, 1000.0, fs, 0.5)) < 0.01 &&
+              std::fabs(bandResponseDb(p, 5000.0, fs, 0.0)) < 0.01,
+              "dyn model: allpass magnitude stays flat", 0.0, 0.0);
+        // mid engagement interpolates monotonically for a dynamic cut
+        // (probe BELOW fc of the LowCut high-pass: 0 dB -> partial -> deep cut)
+        p.type = BandType::LowCut; p.slopeDbOct = 24.0; p.gainDb = 0.0;
+        double m0 = bandResponseDb(p, 100.0, fs, 0.0);
+        double m1 = bandResponseDb(p, 100.0, fs, 0.5);
+        double m2 = bandResponseDb(p, 100.0, fs, 1.0);
+        check(m0 > 0.0 - 0.5 && m0 > m1 + 1.0 && m1 > m2 + 1.0 && m2 < -20.0,
+              "dyn model: cut sweeps smoothly with engagement", m1, -20.0);
+    }
+
+    // ---- 17. End-to-end: dynamic Notch / cuts / shelves engage on band content ----
+    {
+        auto makeDynBank = [&](BandType type, double slope, double gainDb, double q) {
+            static BandBank bank; bank.init(fs);
+            BandParams p; p.type = type; p.freq = 1000.0; p.gainDb = gainDb;
+            p.q = q; p.slopeDbOct = slope; p.dynamic = true;
+            p.thresholdDb = -26.0; p.rangeDb = 12.0;
+            p.attackMs = 5.0; p.releaseMs = 50.0; p.peakRmsMix = 1.0;
+            bank.setBandParams(0, p);
+            return bank;
+        };
+        auto measure = [&](BandBank& bank, double freq, double amp) {
+            std::vector<double> L(9600), R(9600);
+            double ph = 0.0;
+            for (int i = 0; i < 9600; ++i) { ph += 2.0 * kPi * freq / fs; L[i] = R[i] = amp * std::sin(ph); }
+            bank.processStereo(L.data(), R.data(), 9600, nullptr, nullptr);
+            double peak = 0.0;
+            for (int i = 8000; i < 9600; ++i) peak = std::max(peak, std::fabs(L[i]));
+            return 20.0 * std::log10(peak / amp + 1e-12);
+        };
+
+        // Dynamic Notch: quiet -> untouched; loud -> deep null at f0
+        {
+            auto bank = makeDynBank(BandType::Notch, 12.0, 0.0, 8.0);
+            double q = measure(bank, 1000.0, 0.01);
+            double l = measure(bank, 1000.0, 0.9);
+            check(std::fabs(q) < 1.5, "dyn notch: quiet signal untouched", q, 0.0);
+            check(l < -30.0, "dyn notch: loud signal nulls at f0", l, -40.0);
+        }
+        // Dynamic LowCut (high-pass): quiet LF passes; loud LF gets cut
+        {
+            auto bank = makeDynBank(BandType::LowCut, 24.0, 0.0, 1.0);
+            double q = measure(bank, 100.0, 0.01);
+            double l = measure(bank, 100.0, 0.9);
+            check(std::fabs(q) < 1.5, "dyn low cut: quiet LF passes", q, 0.0);
+            check(l < -25.0, "dyn low cut: loud LF cut", l, -40.0);
+        }
+        // Dynamic HighCut (low-pass): quiet HF passes; loud HF gets cut
+        {
+            auto bank = makeDynBank(BandType::HighCut, 24.0, 0.0, 1.0);
+            double q = measure(bank, 10000.0, 0.01);
+            double l = measure(bank, 10000.0, 0.9);
+            check(std::fabs(q) < 1.5, "dyn high cut: quiet HF passes", q, 0.0);
+            check(l < -25.0, "dyn high cut: loud HF cut", l, -40.0);
+        }
+        // Dynamic LowShelf: quiet flat; loud -> ~-6 dB on LF
+        {
+            auto bank = makeDynBank(BandType::LowShelf, 12.0, -6.0, 1.0);
+            double q = measure(bank, 100.0, 0.01);
+            double l = measure(bank, 100.0, 0.9);
+            check(std::fabs(q) < 1.5, "dyn low shelf: quiet flat", q, 0.0);
+            check(l < -3.0 && l > -9.5, "dyn low shelf: loud LF cut ~6 dB", l, -6.0);
+        }
+        // Dynamic HighShelf: quiet flat; loud -> ~+6 dB on HF
+        {
+            auto bank = makeDynBank(BandType::HighShelf, 12.0, 6.0, 1.0);
+            double q = measure(bank, 10000.0, 0.01);
+            double l = measure(bank, 10000.0, 0.9);
+            check(std::fabs(q) < 1.5, "dyn high shelf: quiet flat", q, 0.0);
+            check(l > 3.0 && l < 9.5, "dyn high shelf: loud HF boost ~6 dB", l, 6.0);
+        }
+        // Dynamic FlatTilt: quiet flat; loud -> tilt applied (~3 dB at 1 kHz midpoint)
+        {
+            auto bank = makeDynBank(BandType::FlatTilt, 12.0, 6.0, 1.0);
+            double q = measure(bank, 1000.0, 0.01);
+            double l = measure(bank, 1000.0, 0.9);
+            check(std::fabs(q) < 1.5, "dyn flat tilt: quiet flat", q, 0.0);
+            check(l > 0.5 && l < 6.0, "dyn flat tilt: loud engages tilt", l, 3.3);
+        }
+        // Dynamic BandPass: in-band content engages the band and removes
+        // out-of-band content; quiet in-band content leaves everything alone.
+        {
+            BandBank bank = makeDynBank(BandType::BandPass, 12.0, 0.0, 4.0);
+            auto mixedRms = [&](double amp) {
+                std::vector<double> L(9600), R(9600);
+                double ph1 = 0.0, ph2 = 0.0;
+                for (int i = 0; i < 9600; ++i) {
+                    ph1 += 2.0 * kPi * 100.0 / fs;    // out-of-band LF
+                    ph2 += 2.0 * kPi * 1000.0 / fs;   // in-band pilot
+                    L[i] = R[i] = amp * (std::sin(ph1) + std::sin(ph2));
+                }
+                bank.processStereo(L.data(), R.data(), 9600, nullptr, nullptr);
+                double acc = 0.0;
+                for (int i = 8000; i < 9600; ++i) acc += L[i] * L[i];
+                // two uncorrelated sines of amp: mean square = amp^2
+                return 10.0 * std::log10(acc / 1600.0 / (amp * amp) + 1e-12);
+            };
+            double q = mixedRms(0.01);   // engagement 0 -> both sines pass
+            double l = mixedRms(0.4);    // engagement 1 -> 100 Hz removed
+            check(std::fabs(q) < 1.5, "dyn bandpass: quiet leaves LF alone", q, 0.0);
+            check(l < -2.0, "dyn bandpass: loud engages, LF removed", l, -3.0);
+        }
+    }
+
+    std::printf("\n%s\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED");
+    return failures == 0 ? 0 : 1;
+}
