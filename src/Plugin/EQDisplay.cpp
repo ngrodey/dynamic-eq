@@ -453,6 +453,22 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
         return;
     }
 
+    // threshold line of a dynamic band? (drag vertically to retune threshold).
+    // MUST be tested BEFORE the Q ring: the ring hit disc (10 < d <= r+5)
+    // swallows the threshold line's ±22..34 px x-offsets whenever band gain ~=
+    // threshold — the common dynamic-cut case — making the line undraggable.
+    // Reordering wins deterministically for every ring radius; merely tightening
+    // the annulus to |d-r| <= 5 still overlaps the strip for radii ~17..45 px,
+    // and shrinking the generous ring grab would hurt the Q-drag affordance.
+    // The threshold hit-test is already a tight 6 px strip, so the precise
+    // affordance gets priority over the loose one. (P-6)
+    band = hitTestThresholdLine(pos);
+    if (band >= 0) {
+        selectBand(band);
+        dragMode = DragMode::threshold;
+        return;
+    }
+
     // Q ring of a band? (drag to widen/narrow the bell)
     band = hitTestQRing(pos);
     if (band >= 0) {
@@ -461,18 +477,14 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
         return;
     }
 
-    // threshold line of a dynamic band? (drag vertically to retune threshold)
-    band = hitTestThresholdLine(pos);
-    if (band >= 0) {
-        selectBand(band);
-        dragMode = DragMode::threshold;
-        return;
-    }
-
-    // empty space: add a new band at this point (double-click in Pro-Q)
+    // empty space: add a new band at this point (double-click in Pro-Q).
+    // Free-slot test MUST read the APVTS en{i} value, not the bank's processed
+    // copy: the bank only syncs in drainParams() inside processBlock, so with
+    // the transport stopped the band enabled by the previous double-click would
+    // still read "free" and this click would overwrite it. (P-5)
     if (e.getNumberOfClicks() == 2) {
         for (int i = 0; i < eqx::kMaxBands; ++i) {
-            if (!processor.getBank().bands[i].params.enabled) {
+            if (!displayBandParams(processor, i).enabled) {
                 setRawParam(EquinoxProcessor::bandParamId(i, "en"), 1.0);
                 setRawParam(EquinoxProcessor::bandParamId(i, "freq"), xToFreq(pos.x));
                 setRawParam(EquinoxProcessor::bandParamId(i, "gain"),

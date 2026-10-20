@@ -72,3 +72,17 @@ confirmed root causes (P-3/P-4/P-5/P-6), and zero GUI verification capability (P
 ## D2 addendum — UX redesign proposal (t_f16c56e8, 2026-10-19, appended by @ux-designer)
 
 D2's deliverable is at **`review/ui-redesign.md`** (card-mandated path) with its own sub-pyramid index at **`review/d2-index.md`**. D2 files added to this dir (no D1 file was modified): `review/d2-index.md`, `review/02-analysis/spatial-conventions-transfer.md`, `review/02-analysis/gui-verification-strategy.md`, `review/03-dossiers/editor-ui-code-evidence.md`, `review/03-dossiers/spectrum-display-evidence.md`, `review/03-dossiers/spatial-convention-excerpts.md`. Card IDs R1–R10 deliberately avoid D1's U1–U3/V1–V2; the per-finding mapping (P-3/P-4/P-6/P-10 ↔ R2/R3/R8/R10) is in ui-redesign.md §6's reconciliation paragraph — D1 and D2 agree on all four UI findings' root causes, with D2 refining P-4 (pointer also inherits band colour) and P-3 (drag-sentinel variant alongside the layout overlap).
+
+---
+
+## U3 addendum — P-5/P-6 fixes landed + machine-verified (t_5af51227, 2026-10-20, appended by @ux-designer)
+
+**P-5 and P-6 (registry rows 22–23): FIXED and machine-verified off-screen.** `src/Plugin/EQDisplay.cpp` only.
+P-5: double-click free-slot test now reads the APVTS `en{i}` value (`displayBandParams`), not the stale
+processed bank. P-6 variant chosen: **threshold line tested BEFORE the Q ring** (order: node → threshold →
+ring → double-click); annulus-tightening rejected — rationale documented in-file for card **U3b**
+(t_2a68e451, threshold grab handles + 24 px pads) which extends this exact block; this reorder is the core
+of redesign card **R8**. Evidence dossier (probe design, fixed-tree 14/14 vs pre-fix counterfactual 10/14
+fail, V1 verification recipe): **`review/03-dossiers/u3-evidence.md`**. Reusable check for V1: CMake target
+**`eqx-u3-probe`** (`tests/u3_synthetic_probe.cpp`) — synthetic mouse events through the real JUCE-9
+dispatch chain, no window, no audio processed; exit code == failure count.

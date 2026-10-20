@@ -79,6 +79,17 @@ target_link_libraries(eqx-processor-tests PRIVATE
     juce::juce_gui_extra
 )
 
+# U3 evidence probe (card t_5af51227 -> V1 card t_2783c2af): off-screen
+# synthetic-mouse machine-check of the P-5/P-6 EQDisplay fixes. Exit code == failure count.
+add_executable(eqx-u3-probe tests/u3_synthetic_probe.cpp)
+target_include_directories(eqx-u3-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-u3-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+
 add_executable(eqx-spectral-probe tests/SpectralProbe.cpp)
 target_link_libraries(eqx-spectral-probe PRIVATE eqx_dsp)
 
