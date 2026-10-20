@@ -159,3 +159,28 @@ Verification: clean `--clean-first` Debug build, 10/11 suites exit 0 (`review/ev
 the 1 red is `eqx-u2b-probe` 5-fail (panel re-seat x 92 vs 96), **pre-existing at f4a184f** — proven by
 stashing all U6 src/Plugin edits and rebuilding: same 5 failures. Follow-up card created. Earlier apparent
 segfaults in processor/u3 were binary corruption from two overlapping cmake builds, cleared by the clean rebuild.
+
+---
+
+## Addendum — U2B-RAIL (t_4206a99a): band panel clamps unified into one rail-aware rect
+
+**Layout fix at commit 5073fbd** (closes the red carried out of the U6 lane: `eqx-u2b-probe` red at
+f4a184f, green at 365da5b). After U5's right-rail carve the two panel clamps disagreed:
+`BandControls::mouseDrag` clamped against the FULL editor width while `EquinoxEditor::resized` seated
+against the rail-carved canvas — a drag could land 4 px onto the rail (x = 96, persisted) and the next
+seat/re-dock snapped it back to 92 (the U2b-6/8/9 re-seat reds; re-dock persists *after* the seat clamp,
+so the tree flipped 96 → 92). On a narrow canvas (840-wide editor: rail 210 → canvas 630 < panel 660)
+the seat bound `canvasW - kPanelW` went negative and clipped the panel at x = −30. Fix: the editor now
+publishes its canvas rect (`canvasArea`) through a new `BandControls::dockAreaProvider` seam and BOTH
+clamps share it (drag can never overlap the rail; live == persisted, no snap-back); the seat clamp floors
+the max bound at 0 and shrinks the panel to canvas width instead of negative-x seating (rail fixed,
+canvas shrinks — ui-redesign §3.1). Fake-parent/pre-U5 hosts keep the parent-bounds fallback.
+
+Verification: full 11-suite battery on a **commit-pinned build of 5073fbd**
+(`review/evidence/u2b_rail_suite_log.txt`): 10/11 exit 0 including **eqx-u2b-probe 0 failure(s)**
+(docked expectations now derive from `BandListPanel::kListW`/canvas constants; new checks pin
+canvas-left seating + panel-shrink on resize). The 1 red is `eqx-gui-tests` exit 2 (U1 counterfactual
+≥4 px, U2-1 strip-child) — **proven pre-existing at parent 3af27eb** by rebuilding the same pinned
+worktree there: the committed V1 harness (f18a585) is stale vs the U2b strip glyph / dial changes, and
+the U6 baseline's gui-tests green rode on an uncommitted harness revision in-flight in t_9ad1b78d.
+Harness-refresh follow-up card created (t_e410e782).

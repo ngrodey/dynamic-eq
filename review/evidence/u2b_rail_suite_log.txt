@@ -1,0 +1,23 @@
+# U2B-RAIL battery (card t_4206a99a) — full 11-suite battery on a commit-pinned build of 5073fbd
+# worktree .worktrees/u2b-rail (detached at 5073fbd), Debug, run 2026-10-21
+# target list mirrors review/evidence/u6_suite_log.txt (11 suites, u2b last)
+eqx-tests exit=0
+eqx-analyzer-tests exit=0
+eqx-processor-tests exit=0
+eqx-spectral-probe exit=0
+eqx-u2-probe exit=0
+eqx-u3-probe exit=0
+eqx-u3b-probe exit=0
+eqx-u4-probe exit=0
+eqx-u5-probe exit=0
+eqx-gui-tests exit=2
+eqx-u2b-probe exit=0
+# eqx-u2b-probe: "U2b probe: 0 failure(s)" — the 5 re-seat/clamp checks of this card are green.
+# eqx-gui-tests exit=2: 'U1 counterfactual: legacy slash dial band px inside face (>=4 px)' +
+# 'U2-1 no child enters 0..22 title strip'. PROVEN PRE-EXISTING: the same pinned worktree rebuilt
+# at parent 3af27eb (clean committed tree) shows the identical 2 failures. The u6_suite_log.txt
+# baseline's gui-tests exit=0 was achieved with an UNCOMMITTED foreign harness revision in the main
+# tree (t_9ad1b78d's in-progress WIP rewrites exactly these two checks). Committed
+# tests/gui_evidence_harness.cpp (last touched f18a585) is stale vs committed UI evolution (U2b
+# strip glyph, U1/U6 dial changes). Follow-up card: t_e410e782 (harness refresh, coordinate with
+# t_9ad1b78d — hotspot: tests/gui_evidence_harness.cpp).
