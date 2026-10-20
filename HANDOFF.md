@@ -37,10 +37,11 @@ session handoff is preserved as history at the bottom.
 - **P-2** reported latency tracks spectral-path activity (dynamic 0/768) instead
   of a static 768 — fixed `2a5b9a5`
 - **UI issue #1 (dial slash)** — pointer is now a chrome tick outside the value
-  ring + hub dot (`614896f`), harness-proven (U1 core 9/9). Residual named
-  defect **EQX-ARC-1** (band-coloured slash drawn across the dial face by
-  Dial.cpp's misused `Path::addArc` args) has fix card `t_937adece` and will
-  land with the polish chain.
+  ring +  hub dot (`614896f`), harness-proven (U1 core 9/9). Residual named
+  defect **EQX-ARC-1** (band-coloured slash across the dial face from misused
+  `Path::addArc` args) — fix committed `fa26e15` (green exit 0 in the insulated
+  worktree; main-tree harness calibration fold-in still mid-flight), arrives in
+  the DAW via the V3 reinstall, not this one.
 - **UI issue #2 (panel drag dead zone)** — 0..22 title strip reserved, drag
   restored (`262c465`), harness-proven (U2 9/9). True top-level detach is a
   polish-chain item (U2b).
@@ -57,9 +58,10 @@ session handoff is preserved as history at the bottom.
 
 U2b panel detach (committed `8709099`, awaiting install), U4 context groups,
 U3b gesture/bracket pass, U5 band list, U6 token pass, plus the EQX-ARC-1 dial
-fix (in flight). A **second Release reinstall** follows after that chain via
-card **V3 (t_cc341dae)** — until then the DAW carries the verified CORE fixes
-only (pinned `f18a585`).
+fix (committed `fa26e15`, awaiting install + harness calibration fold-in). A
+**second Release reinstall** follows after that chain via card **V3
+(t_cc341dae)** — until then the DAW carries the verified CORE fixes only
+(pinned `f18a585`).
 
 ## Remaining USER-side checklist (Ableton — needs your ears/eyes)
 
