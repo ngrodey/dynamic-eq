@@ -25,8 +25,12 @@ private:
     int selectedBand = 0;
 
     BandControls controls;
-    // floating panel geometry (persisted across resizes)
-    static constexpr int kPanelW = 660, kPanelH = 176;
+    // Floating panel geometry (persisted across resizes). Height is taken from
+    // BandControls so the two cannot drift: U2 (t_4edf8461) reserved a 22 px
+    // title strip and shifted the grid, growing the panel 176 -> 198
+    // (dial-grid bottom 182 + 16 px pitch-readout footer).
+    static constexpr int kPanelW = 660;
+    static constexpr int kPanelH = BandControls::kPanelH;   // 198 (was 176)
     int panelX = 16, panelY = 16;
     bool panelPosInit = false;
 

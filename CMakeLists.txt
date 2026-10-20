@@ -95,6 +95,19 @@ target_link_libraries(eqx-u3-probe PRIVATE
     juce::juce_gui_extra
 )
 
+# U2 evidence probe (card t_4edf8461 -> V1 card t_2783c2af): off-screen
+# synthetic-mouse machine-check of the P-3 panel layout/drag fixes
+# (child-free title strip, shifted grid 176x660 -> 198x660, dragArmed flag).
+# Exit code == failure count.
+add_executable(eqx-u2-probe tests/u2_panel_drag_probe.cpp)
+target_include_directories(eqx-u2-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-u2-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+
 add_executable(eqx-spectral-probe tests/SpectralProbe.cpp)
 target_link_libraries(eqx-spectral-probe PRIVATE eqx_dsp)
 

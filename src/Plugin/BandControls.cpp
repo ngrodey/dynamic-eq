@@ -143,12 +143,17 @@ void BandControls::timerCallback() {
 }
 
 void BandControls::paint(Graphics& g) {
-    // floating panel: rounded, semi-opaque so the spectrum shows through the edges
-    g.setColour(Colour(0xf41b1e24));
+    // U2/t_4edf8461 (ui-redesign §5 item 4): opaque fill-step surface.
+    // Was 0xf41b1e24 — a ~4.7% translucent "ghost" that reads as a compositing
+    // glitch in dark hosts — plus a 1.5 px band-hued border (hue leaking into
+    // structural chrome, §5 item 1). Now: surface.panel #171C23 + 1 px
+    // border.hairline #2A323C. Band hue stays on data: dials, title tint,
+    // pitch readout.
+    g.setColour(Colour(0xff171c23));   // surface.panel
     g.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
+    g.setColour(Colour(0xff2a323c));   // border.hairline
+    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), 8.0f, 1.0f);
     const Colour bandColour = bandPaletteColour(bandColourT(proc, band));
-    g.setColour(bandColour.withAlpha(0.9f));
-    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), 8.0f, 1.5f);
 
     // title bar (drag zone), tinted with the band colour
     g.setColour(bandColour.withAlpha(0.22f));
@@ -175,9 +180,8 @@ void BandControls::paint(Graphics& g) {
         { "Attack (ms)", 1, 1 }, { "Release (ms)", 2, 1 }, { "Peak/RMS", 3, 1 },
         { "Asymmetry", 4, 1 }, { "Gate Range (st)", 5, 1 },
     };
-    const int colW = 108, gridTop = 46, x0 = 6, rowPitch = 62;
     for (const auto& c : cells)
-        g.drawText(c.label, x0 + c.col * colW, gridTop + c.row * rowPitch, colW - 4, 12,
+        g.drawText(c.label, kX0 + c.col * kColW, kGridTop + c.row * kRowPitch, kColW - 4, kLabelH,
                    Justification::centredLeft, false);
 
     // live pitch readout when the band is pitch-tracking (SurferEQ-style)
@@ -194,8 +198,13 @@ void BandControls::paint(Graphics& g) {
 
 void BandControls::resized() {
     auto r = getLocalBounds();
-    const int rowH = 26;
-    auto top = r.removeFromTop(rowH);
+    // U2/P-3 core fix: reserve 0..kTitleH for the title strip that paint()
+    // draws and mouseDown arms dragging in. The ComboBox/TextButton row used
+    // to start at y=0 (height 26) and its ~612 px of child widgets consumed
+    // every click in the 0..22 drag strip — only a ~48 px sliver stayed
+    // draggable. Now the row starts at y=22, below the reserved strip.
+    r.removeFromTop(kTitleH);
+    auto top = r.removeFromTop(kRowH);
     typeBox.setBounds(top.removeFromLeft(118));
     modeBox.setBounds(top.removeFromLeft(78));
     shapeBox.setBounds(top.removeFromLeft(92));
@@ -207,9 +216,10 @@ void BandControls::resized() {
 
     // Dial grid: frequency is the LARGEST dial (headline of the selected
     // node), everything else is small. Labels drawn in paint() above each cell.
-    const int colW = 108, gridTop = 46, x0 = 6;
+    // Shifted with the reserved strip: gridTop 46 -> 68, row dials end at 182
+    // (was 160); panel height 176 -> 198 keeps the 16 px pitch-readout footer.
     auto cell = [&](int col, int row, int h) {
-        return Rectangle<int>(x0 + col * colW, gridTop + row * 62 + 12, colW - 6, h);
+        return Rectangle<int>(kX0 + col * kColW, kGridTop + row * kRowPitch + kLabelH, kColW - 6, h);
     };
     freqDial.setBounds(cell(0, 0, 50));   // biggest dial
     gainDial.setBounds(cell(1, 0, 42));
@@ -225,11 +235,20 @@ void BandControls::resized() {
 }
 
 void BandControls::mouseDown(const MouseEvent& e) {
-    if (e.y < 22) dragOffset = e.getPosition() - getPosition();   // title bar drag zone
+    // JUCE dispatches here only when no child component consumed the click,
+    // and resized() keeps 0..kTitleH child-free, so a press in the strip now
+    // reliably reaches this handler. Explicit bool replaces the old
+    // dragOffset=={0,0} sentinel that conflated "not armed" with "armed at
+    // exactly offset 0" (ui-issues.md P-3 secondary defect).
+    dragArmed = (e.y < kTitleH);
+}
+
+void BandControls::mouseUp(const MouseEvent&) {
+    dragArmed = false;
 }
 
 void BandControls::mouseDrag(const MouseEvent& e) {
-    if (dragOffset == Point<int>{ 0, 0 } && e.y >= 22) return;
+    if (!dragArmed) return;   // only drags that began on the title strip move the panel
     auto* parent = getParentComponent();
     auto np = getPosition() + e.getOffsetFromDragStart();
     np.x = jlimit(0, parent->getWidth()  - getWidth(),  np.x);
