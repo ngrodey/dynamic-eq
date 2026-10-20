@@ -129,16 +129,23 @@ int main() {
     int movedCount = 0; Point<int> lastMoved { -1, -1 };
     controls.onMoved = [&] (int x, int y) { ++movedCount; lastMoved = { x, y }; };
 
-    // ---------- U2-1: strip child-free, row + grid shifted, hit-testable ----------
-    int minChildTop = 1 << 30;
+    // ---------- U2-1: strip hit-testable, row + grid shifted ----------
+    // U2b (t_d2176f61) amends "child-free": the strip's ONLY child may now be
+    // the 18x18 detach glyph (kDetachW at kDetachInset from the right edge);
+    // everything else must stay below 0..22 exactly as before.
+    int minNonGlyphTop = 1 << 30;
+    int glyphStripChildren = 0;
     bool anyInStrip = false;
     for (auto* child : controls.getChildren()) {
         auto b = child->getBounds();
-        minChildTop = std::min (minChildTop, b.getY());
+        if (child == &controls.detachButton) { if (b.getY() < BandControls::kTitleH) ++glyphStripChildren; continue; }
         if (b.getY() < BandControls::kTitleH) anyInStrip = true;
+        minNonGlyphTop = std::min (minNonGlyphTop, b.getY());
     }
-    checkBool ("U2-1 no child enters 0..22 strip", ! anyInStrip);
-    checkInt  ("U2-1 control row starts at y=22",  minChildTop, 22);
+    checkInt  ("U2-1 detach glyph occupies 0..22 strip", glyphStripChildren, 1);
+    checkBool ("U2-1 no other child enters 0..22 strip", ! anyInStrip);
+    checkInt  ("U2-1 detach glyph x (660-6-18)",         controls.detachButton.getX(), 636);
+    checkInt  ("U2-1 control row starts at y=22",        minNonGlyphTop, 22);
     checkInt  ("U2-1 freqDial top (68+12)",        controls.freqDial.getY(),  80);
     checkInt  ("U2-1 freqDial bottom",             controls.freqDial.getBottom(), 130);
     checkInt  ("U2-1 grangeDial bottom (grid end)", controls.grangeDial.getBottom(), 182);
@@ -154,6 +161,8 @@ int main() {
         if (parent.getComponentAt (Point<int> (16 + x, 16 + 10)) != &controls)
             stripReachable = false;
     checkBool ("U2-1 strip hit-tests to panel at x=4/120/300/480/656", stripReachable);
+    checkBool ("U2-1 glyph point x=645 hit-tests to detachButton",
+               parent.getComponentAt (Point<int> (16 + 645, 16 + 10)) == &controls.detachButton);
 
     // ---------- U2-2: title-strip drag moves the panel ----------
     detail::MouseInputSourceImpl impl (0, MouseInputSource::mouse);

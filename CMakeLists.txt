@@ -110,6 +110,20 @@ target_link_libraries(eqx-u2-probe PRIVATE
     juce::juce_gui_extra
 )
 
+# U2b evidence probe (card t_d2176f61 -> V1 card t_2783c2af): off-screen
+# machine-check of the R3b true-float detach — DocumentWindow reparenting,
+# native title-strip inertness in detached mode, display clamping, and
+# dock/float + rect persistence through the value-tree save/load path.
+# Exit code == failure count.
+add_executable(eqx-u2b-probe tests/u2b_detach_probe.cpp)
+target_include_directories(eqx-u2b-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-u2b-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+
 add_executable(eqx-spectral-probe tests/SpectralProbe.cpp)
 target_link_libraries(eqx-spectral-probe PRIVATE eqx_dsp)
 

@@ -2,15 +2,35 @@
 // R1 extraction (kanban card t_0d628bf2): moved verbatim out of Editor.h —
 // was the nested struct EquinoxEditor::BandControls (declaration here,
 // method bodies in BandControls.cpp as before in Editor.cpp).
+//
+// U2b (kanban card t_d2176f61, true-float half of R3 per
+// review/ui-redesign.md §4.2): the panel can DETACH into a real top-level
+// juce::DocumentWindow ("floating panel, done properly"):
+//   * detach button at the right end of the title strip toggles the mode;
+//   * detached mode reparents *this into a FloatWindow via
+//     setContentNonOwned (the window NEVER owns the panel — re-docking is a
+//     reparent, never a delete; the panel is an editor member and must
+//     outlive any teardown ordering);
+//   * the FloatWindow is owned by BandControls (an editor member), so the
+//     editor owns its lifetime transitively and the window closes with the
+//     editor; closing the window via its native close button re-docks;
+//   * docked-mode title-strip drag (U2 dragArmed) is inert in detached mode
+//     — the OS title bar moves the window (spec §4.2: the bug class is
+//     deleted, not patched);
+//   * the detached screen rect is clamped on-screen (Desktop::Displays) and
+//     persisted by the editor (docked pref + float rect + docked panel pos)
+//     so both survive editor resize and close/reopen.
 
 #include "JuceHeader.h"
 #include "Dial.h"
 #include "EquinoxProcessor.h"
 #include <functional>
+#include <memory>
 
 struct BandControls : public juce::Component, public juce::Timer
 {
     explicit BandControls(EquinoxProcessor&);
+    ~BandControls() override;   // silent re-dock guard: never die inside the window
     void showBand(int band);
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -19,10 +39,53 @@ struct BandControls : public juce::Component, public juce::Timer
     // U2/t_4edf8461 (open UI issue #2 / P-3): 0..kTitleH is RESERVED for the
     // title strip — resized() places no child widget inside it, so the strip
     // stays hit-testable by mouseDown and the panel is draggable again.
+    // U2b: strip-drag arming also requires DOCKED mode — a detached panel is
+    // moved by the OS title bar of its DocumentWindow (spec §4.2: the bug
+    // class is deleted, not patched), so the component drag path is inert.
     void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;   // clears dragArmed
-    std::function<void(int, int)> onMoved;   // -> EquinoxEditor persists panelX/panelY
+    std::function<void(int, int)> onMoved;     // -> EquinoxEditor persists panelX/panelY
+    std::function<void()>         onUiChanged; // U2b: dock/toggle or float-window move -> editor persists dock pref + rects
+
+    // ---- U2b / R3b docked ⇄ detached (true float) ----
+    // The panel layout is tuned for the fixed kPanelW x kPanelH size, so the
+    // float window is intentionally NOT resizable: panel content == window
+    // content, the native title bar is chrome outside the content bounds.
+    bool isDetached() const noexcept { return detached; }
+    void setDockHost(juce::Component* host) noexcept { dockHost = host; }  // EquinoxEditor itself
+    void setDetached(bool want, bool silent = false);  // silent: skip onUiChanged (destructor path)
+    void restoreDetachedRect(juce::Rectangle<int> rect) { pendingRect = rect; }  // persisted screen rect for next detach; {} -> float in place
+    juce::DocumentWindow* detachedWindow() const noexcept { return floatWindow.get(); }  // null until first detach
+
+    // Test seam (tests/u2b_detach_probe.cpp): when set, this factory is
+    // called instead of the internal FloatWindow construction so a headless
+    // probe can inject a synthetic-peer window subclass (u2/u3 probe
+    // doctrine: NO real OS windows in the suite). Null in production.
+    struct FloatWindow : public juce::DocumentWindow
+    {
+        FloatWindow(const juce::String& title, BandControls& o)
+            : DocumentWindow(title, juce::Colour(0xff171c23), juce::DocumentWindow::closeButton,
+                             /*addToDesktop=*/false),   // no OS window until detach presents it
+              owner(o)
+        {
+            setUsingNativeTitleBar(true);   // OS title bar == the detached drag path (§4.2)
+            setResizable(false, false);       // fixed 660x198 panel layout
+        }
+        void closeButtonPressed() override { owner.setDetached(false); }   // close -> re-dock, persisted
+        void moved() override
+        {
+            if (owner.detached && owner.onUiChanged) owner.onUiChanged();  // persist on-screen rect
+        }
+        // clearContentComponent()'s non-owning branch (juce_ResizableWindow.cpp:89)
+        // is exactly removeChildComponent + contentComponent = nullptr — safe for
+        // setContentNonOwned content and keeps the window's internal contentComponent
+        // bookkeeping consistent. It does NOT run the close-button flow.
+        void clearFloatContent() { clearContentComponent(); }
+        int desktopStyleFlags() const { return getDesktopWindowStyleFlags(); }  // protected base API, exposed for the detach-time addToDesktop
+        BandControls& owner;
+    };
+    static std::function<std::unique_ptr<FloatWindow>(BandControls&)> floatWindowFactory;
 
     // Panel layout — single source of truth for paint() + resized(), which
     // previously duplicated magic numbers (colW=108, gridTop=46, rowPitch=62).
@@ -34,6 +97,7 @@ struct BandControls : public juce::Component, public juce::Timer
     static constexpr int kGridTop    = kTitleH + kRowH + 20;               // 68 (was 46)
     static constexpr int kGridBottom = kGridTop + kRowPitch + kLabelH + 40; // 182 (was 160)
     static constexpr int kPanelH     = kGridBottom + 16;                    // 198 (was 176)
+    static constexpr int kDetachW = 18, kDetachInset = 6;   // U2b: detach-glyph size / inset at strip's right end
 
     EquinoxProcessor& proc;
     juce::ComboBox typeBox, modeBox, shapeBox, trackBox, gateBox, srcBox;
@@ -41,10 +105,19 @@ struct BandControls : public juce::Component, public juce::Timer
          thrDial, rangeDial, atkDial, relDial, mixDial,
          asymDial, grangeDial;
     juce::TextButton dynButton, deleteButton;
+    juce::TextButton detachButton;   // U2b: glyph-only dock/float toggle in the title strip
     int band = 0;
     // Explicit drag state; replaces the old dragOffset=={0,0} sentinel, which
     // conflated "not armed" with "armed at exactly offset 0" (P-3 secondary).
     bool dragArmed = false;
 
     void syncFromParams();
+
+private:
+    juce::String titleText() const { return "Band " + juce::String(band + 1); }
+
+    std::unique_ptr<FloatWindow> floatWindow;  // BandControls member -> editor-lifetime window
+    juce::Component* dockHost = nullptr;       // EquinoxEditor: re-dock target
+    bool detached = false;
+    juce::Rectangle<int> pendingRect;          // persisted rect restored before detach; {} -> float in place
 };

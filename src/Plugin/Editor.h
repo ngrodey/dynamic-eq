@@ -17,6 +17,11 @@ public:
     void paint(juce::Graphics&) override;
     void resized() override;
 
+    // U2b harness accessor (tests/u2b_detach_probe.cpp, later V1 GUI harness):
+    // exposes the editor-owned panel so a probe can drive dock/float without
+    // reaching into private layout state.
+    BandControls& getBandControls() noexcept { return controls; }
+
 private:
     EquinoxProcessor& processor;
     EQDisplay display;

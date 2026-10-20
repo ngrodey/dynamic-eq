@@ -2,11 +2,42 @@
 // verbatim from Editor.cpp (qualification EquinoxEditor::BandControls:: ->
 // BandControls:: only). The file-static param helpers bandId/rawParam/setParam
 // moved with them — they were used exclusively by BandControls.
+//
+// U2b (card t_d2176f61, review/ui-redesign.md §4.2): docked ⇄ detached via a
+// real top-level juce::DocumentWindow — see BandControls.h header comment for
+// the ownership rules (setContentNonOwned: the window never owns the panel).
 
 #include "BandControls.h"
 #include "EQDisplay.h"   // bandPaletteColour / bandColourT (inline in EQDisplay.h)
 
 using namespace juce;
+
+// Test seam: null in production -> FloatWindow built internally (BandControls.h).
+std::function<std::unique_ptr<BandControls::FloatWindow>(BandControls&)> BandControls::floatWindowFactory;
+
+// U2b §4.2: "its on-screen rect clamped to the current display so a panel
+// can never be stranded off-screen" — survive monitor changes and reopen on
+// a smaller desktop. Top-left inside any connected display wins (full window
+// follows); otherwise clamp the top-left into the main display keeping the
+// title bar grabbable (40 px of width / the strip height of height visible).
+static Rectangle<int> clampRectToDisplays(Rectangle<int> r)
+{
+    const auto& displays = Desktop::getInstance().getDisplays();
+    if (displays.displays.isEmpty()) return r;   // headless: nothing to clamp against
+
+    for (const auto& d : displays.displays)
+        if (d.userBounds.toNearestInt().contains(r.getTopLeft())) return r;
+
+    Rectangle<int> mainArea = displays.displays[0].userBounds.toNearestInt();
+    for (const auto& d : displays.displays)
+        if (d.isMain) { mainArea = d.userBounds.toNearestInt(); break; }
+
+    const int hiX = jmax(mainArea.getX(), mainArea.getRight() - 40);
+    const int hiY = jmax(mainArea.getY(), mainArea.getBottom() - BandControls::kTitleH);
+    r.setPosition(jlimit(mainArea.getX(), hiX, r.getX()),
+                  jlimit(mainArea.getY(), hiY, r.getY()));
+    return r;
+}
 
 static juce::String bandId(int b, const char* n) { return EquinoxProcessor::bandParamId(b, n); }
 
@@ -57,6 +88,14 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     dynButton.setToggleState(false, dontSendNotification);
     deleteButton.setButtonText("Delete band");
 
+    // U2b/R3b: small dock/float toggle at the right end of the title strip.
+    // Glyph-only keeps the strip child-free except this one affordance.
+    // UTF-8 U+29C9 "⧉" (two joined squares = float window metaphor).
+    detachButton.setButtonText(String::fromUTF8("\xe2\xa7\x89"));
+    detachButton.setTooltip("Float this panel in its own window / dock it back");
+    detachButton.onClick = [this] { setDetached(!detached); };
+    addAndMakeVisible(detachButton);
+
     addAndMakeVisible(typeBox);  addAndMakeVisible(modeBox);
     addAndMakeVisible(shapeBox); addAndMakeVisible(trackBox);
     addAndMakeVisible(gateBox);  addAndMakeVisible(srcBox);
@@ -89,6 +128,7 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
 
 void BandControls::showBand(int b) {
     band = b;
+    if (floatWindow) floatWindow->setTitle(titleText());   // U2b: window title follows the shown band
     syncFromParams();
     repaint();
 }
@@ -167,7 +207,11 @@ void BandControls::paint(Graphics& g) {
                + String(gain, 2) + " dB", 8, 2, getWidth() - 200, 18, Justification::centredLeft);
     g.setFont(10.0f);
     g.setColour(Colour(0xff8a93a0));
-    g.drawText("drag title bar to move", getWidth() - 190, 4, 182, 14, Justification::centredRight);
+    // U2b: hint reflects the active mode; the hint rect stops left of the
+    // detach glyph (strip right end, kDetachInset + kDetachW from the edge).
+    g.drawText(detached ? "move with the window title bar"
+                        : "drag title bar to move",
+               getWidth() - 240, 4, 210, 14, Justification::centredRight);   // ends at W-30, clear of the glyph at W-24..W-6
 
     // dial labels — drawn above each dial slot (grid matches resized():
     // row 0 = big frequency dial + small dials, row 1 = small dials)
@@ -203,7 +247,11 @@ void BandControls::resized() {
     // to start at y=0 (height 26) and its ~612 px of child widgets consumed
     // every click in the 0..22 drag strip — only a ~48 px sliver stayed
     // draggable. Now the row starts at y=22, below the reserved strip.
-    r.removeFromTop(kTitleH);
+    // U2b/R3b: the strip's ONLY child is the 18 px detach glyph at its right
+    // end; the rest of 0..kTitleH stays hit-testable for the docked drag.
+    auto strip = r.removeFromTop(kTitleH);
+    detachButton.setBounds(strip.getWidth() - kDetachInset - kDetachW,
+                           (kTitleH - kDetachW) / 2, kDetachW, kDetachW);   // x = W-24..W-6, y 2..20
     auto top = r.removeFromTop(kRowH);
     typeBox.setBounds(top.removeFromLeft(118));
     modeBox.setBounds(top.removeFromLeft(78));
@@ -240,7 +288,10 @@ void BandControls::mouseDown(const MouseEvent& e) {
     // reliably reaches this handler. Explicit bool replaces the old
     // dragOffset=={0,0} sentinel that conflated "not armed" with "armed at
     // exactly offset 0" (ui-issues.md P-3 secondary defect).
-    dragArmed = (e.y < kTitleH);
+    // U2b: DOCKED mode only — a detached panel is moved by its DocumentWindow's
+    // OS title bar; the component drag path would drag the panel INSIDE the
+    // window and must stay inert (§4.2 "the bug class is deleted").
+    dragArmed = (!detached) && e.y < kTitleH;
 }
 
 void BandControls::mouseUp(const MouseEvent&) {
@@ -255,4 +306,71 @@ void BandControls::mouseDrag(const MouseEvent& e) {
     np.y = jlimit(0, parent->getHeight() - getHeight(), np.y);
     setBounds(Rectangle<int>(np.x, np.y, getWidth(), getHeight()));
     if (onMoved) onMoved(np.x, np.y);   // persist across resizes
+}
+
+// ---- U2b / R3b true-float detach (review/ui-redesign.md §4.2) -------------
+
+BandControls::~BandControls() {
+    // Teardown guard: the panel is an editor MEMBER and can be destroyed
+    // while it still sits inside the FloatWindow. Silent re-dock first so the
+    // Component destructor never runs with a window holding non-owned content
+    // (setContentNonOwned means the window would otherwise hold a dangling
+    // child at window teardown).
+    setDetached(false, /*silent=*/true);
+}
+
+void BandControls::setDetached(bool want, bool silent) {
+    if (want == detached) return;
+
+    if (want)
+    {
+        // Detach: promote *this into a PARENTLESS top-level DocumentWindow.
+        // (A TopLevelWindow that has a component parent AND is added to the
+        // desktop enters JUCE 9's TopLevelWindow parent-non-owned re-init
+        // path, which recurses parentHierarchyChanged<->resized until the
+        // stack overflows — observed as 0xc00000fd in u2b-probe. Parentless
+        // is JUCE's canonical detached-panel pattern.) Editor ownership comes
+        // from the unique_ptr chain (floatWindow is a BandControls member,
+        // BandControls is an editor member): the window closes with the
+        // editor without any component parenting.
+        floatWindow = floatWindowFactory ? floatWindowFactory(*this)
+                                         : std::make_unique<FloatWindow>(titleText(), *this);
+        floatWindow->setTitle(titleText());
+
+        // Capture the rect BEFORE reparenting: while still docked,
+        // getScreenBounds() is the true on-screen position through the editor's
+        // peer; after setContentNonOwned it would measure against the fresh,
+        // unpositioned window instead.
+        Rectangle<int> wantRect = (pendingRect.getWidth() > 0 && pendingRect.getHeight() > 0)
+                                      ? pendingRect : getScreenBounds();
+        pendingRect = {};
+
+        // Non-owned content: the window borrows the panel; re-docking later
+        // clears the content and reparents — the window never deletes it.
+        floatWindow->setContentNonOwned(this, /*resizeWindowToFitContent=*/false);
+
+        detached = true;   // set BEFORE setBounds so FloatWindow::moved() persists the clamped rect
+
+        floatWindow->setBounds(wantRect);                             // parentless: local == screen coords
+        floatWindow->addToDesktop(floatWindow->desktopStyleFlags());  // real OS window, native title bar
+        floatWindow->setBounds(clampRectToDisplays(wantRect));        // keep it on-screen across monitor changes
+        floatWindow->setVisible(true);
+        floatWindow->toFront(false);
+
+        if (!silent && onUiChanged) onUiChanged();   // editor persists dock pref + rect
+        return;
+    }
+
+    // Re-dock (also the destructor path): strip the window of the panel FIRST.
+    if (floatWindow)
+    {
+        floatWindow->clearFloatContent();      // non-owned content: unparent panel, clear contentComponent
+        floatWindow->removeFromDesktop();      // destroy native peer (no-op if never attached)
+        floatWindow.reset();                   // window dies with the panel still safely unparented
+    }
+    detached = false;
+    dragArmed = false;
+    if (dockHost != nullptr) dockHost->addAndMakeVisible(*this);   // back under the editor
+
+    if (!silent && onUiChanged) onUiChanged();   // editor persists docked=1
 }
