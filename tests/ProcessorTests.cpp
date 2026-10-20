@@ -3,6 +3,8 @@
 #include "Plugin/EquinoxProcessor.h"
 #include <cstdio>
 #include <cmath>
+#include <cstring>
+#include <string>
 #include <memory>
 
 static int failures = 0;
@@ -395,6 +397,323 @@ int main() {
         proc10.processBlock(b, midi);
         check("P-2 latency 0 again after disabling last spectral band",
               proc10.getLatencySamples(), 0.0, 0.0);
+    }
+
+    // ---- Test 11 (P-11 gap 4): state round-trip of a SPECTRAL band. ----
+    // All nine spectral-relevant params (freq/gain/q/bellshape=Asymmetric/asym/
+    // track/gate/grange/sc) are set on a source instance via APVTS, saved with
+    // getStateInformation, and restored into a FRESH instance. Both value-level
+    // (every param present in the restored tree) and behavioural assertions run:
+    // the restored instance must auto-track a 200 Hz sine through gate=Normal
+    // (gate reversed/lost -> engagement 0 -> unity, caught below) and boost it
+    // +6 dB, and must report the 768-sample spectral latency (proof the restored
+    // bellshape=Asymmetric reached the engine as an AsymBell band).
+    {
+        static EquinoxProcessor srcProc, restored;
+        srcProc.setRateAndBufferSizeDetails(sr, block);
+        srcProc.prepareToPlay(sr, block);
+        auto& aS = srcProc.getAPVTS();
+        auto setS = [&](const juce::String& id, double v) {
+            auto* p = aS.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        setS("en0", 1.0);  setS("freq0", 200.0);  setS("gain0", 6.0);
+        setS("q0", 4.0);   setS("bellshape0", 1.0);            // Bell + Asymmetric -> AsymBell
+        setS("asym0", 1.5); setS("track0", 1.0);              // auto pitch tracking
+        setS("gate0", 1.0);                                    // gate Normal (on f0)
+        setS("grange0", 24.0); setS("sc0", 1.0);              // gate range + side-chain select
+
+        auto sineContAt = [&](double freq, int startSample, int n, double amp, int chanBase) {
+            AudioBuffer<float> b(2, n);
+            for (int i = 0; i < n; ++i) {
+                const double t = double(startSample + i) / sr;
+                const float s = float(amp * std::sin(2.0 * juce::MathConstants<double>::pi * freq * t));
+                b.setSample(chanBase, i, s); b.setSample(chanBase + 1, i, s);
+            }
+            return b;
+        };
+
+        MidiBuffer midi;
+        for (int k = 0; k < 10; ++k) {
+            AudioBuffer<float> b = sineContAt(200.0, k * block, block, 1.0, 0);
+            srcProc.processBlock(b, midi);
+        }
+        MemoryBlock state;
+        srcProc.getStateInformation(state);
+
+        restored.setRateAndBufferSizeDetails(sr, block);
+        restored.setStateInformation(state.getData(), int(state.getSize()));
+        restored.prepareToPlay(sr, block);   // hosts restore state before preparing
+        auto& aR = restored.getAPVTS();
+
+        // Value level: every spectral param must be present in the restored tree.
+        const char* specIds[]   = { "freq0", "gain0", "q0", "bellshape0", "asym0",
+                                    "track0", "gate0", "grange0", "sc0", "en0" };
+        const double specWant[] = { 200.0, 6.0, 4.0, 1.0, 1.5,
+                                    1.0,   1.0, 24.0, 1.0,          1.0 };
+        for (int i = 0; i < 10; ++i) {
+            const auto& treeVal = aR.state.getProperty(specIds[i]);
+            check((std::string("state tree: ") + specIds[i]).c_str(),
+                  double(treeVal), specWant[i], std::strcmp(specIds[i], "freq0") == 0 ? 0.5 : 0.01);
+        }
+
+        // Behaviour: restored instance auto-tracks the 200 Hz sine, gate=Normal
+        // engages it (deviation ~0), bell gain re-applied.
+        const int settle11 = 60;   // pitch tracker frame 90 ms + 60 ms smoothing
+        for (int k = 0; k < settle11; ++k) {
+            AudioBuffer<float> b = sineContAt(200.0, k * block, block, 1.0, 0);
+            restored.processBlock(b, midi);
+        }
+        {
+            AudioBuffer<float> in = sineContAt(200.0, settle11 * block, block, 1.0, 0);
+            AudioBuffer<float> inCopy(in);
+            AudioBuffer<float> b(in);
+            restored.processBlock(b, midi);
+            check("round-trip bell re-applied +6 dB @200", measureGainDb(inCopy, b), 6.0, 1.0);
+        }
+        double tp200 = restored.getBank().trackedPitch(0);
+        printf("%-6s %-45s (%.1f Hz, want ~200)\n",
+               std::fabs(tp200 - 200.0) <= 6.0 ? "ok" : "FAIL", "round-trip auto-track pitch ~200", tp200);
+        if (std::fabs(tp200 - 200.0) > 6.0) ++failures;
+        check("round-trip spectral path active (latency 768)",
+              restored.getLatencySamples(), 768.0, 0.0);
+    }
+
+    // ---- Test 12 (P-11 gap 1): spectral bell gain THROUGH the processor. ----
+    // Until now only SpectralProbe exercised SpectralEngine directly; the
+    // shipped path processBlock -> drainParams -> AsymBell mapping was never
+    // covered headlessly. A param-mapping or bus-routing regression that only
+    // breaks in the wrapper is caught here.
+    {
+        static EquinoxProcessor proc12;
+        proc12.setRateAndBufferSizeDetails(sr, block);
+        proc12.prepareToPlay(sr, block);
+        auto& a12 = proc12.getAPVTS();
+        auto set12 = [&](const juce::String& id, double v) {
+            auto* p = a12.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        // Static AsymBell: Type Bell + Bell Shape Asymmetric, +6 dB @ 200 Hz.
+        set12("en0", 1.0); set12("freq0", 200.0); set12("gain0", 6.0);
+        set12("q0", 4.0);  set12("bellshape0", 1.0); set12("asym0", 1.0);
+
+        auto sine12 = [&](int startSample, int n) {
+            AudioBuffer<float> b(2, n);
+            for (int i = 0; i < n; ++i) {
+                const double t = double(startSample + i) / sr;
+                const float s = float(std::sin(2.0 * juce::MathConstants<double>::pi * 200.0 * t));
+                b.setSample(0, i, s); b.setSample(1, i, s);
+            }
+            return b;
+        };
+        MidiBuffer midi;
+        for (int k = 0; k < 40; ++k) { AudioBuffer<float> b = sine12(k * block, block); proc12.processBlock(b, midi); }
+        {
+            AudioBuffer<float> in = sine12(40 * block, block);
+            AudioBuffer<float> inCopy(in);
+            AudioBuffer<float> b(in);
+            proc12.processBlock(b, midi);
+            check("through-processor AsymBell +6 dB @200", measureGainDb(inCopy, b), 6.0, 1.0);
+        }
+        // Out-of-band must stay untouched (wrapper mapped the band, not a wide
+        // lowpass). Feed 10 kHz CONTINUOUSLY for 20 blocks first: the OLA ring
+        // still emits boosted 200 Hz tails for one hop after the signal changes,
+        // so measuring the very first switched block would measure the tail.
+        {
+            const int tailBlocks = 20;
+            for (int k = 0; k < tailBlocks; ++k) {
+                AudioBuffer<float> b(2, block);   // continuous 10 kHz segment
+                for (int i = 0; i < block; ++i) {
+                    const double t = double((42 + k) * block + i) / sr;
+                    const float s = float(std::sin(2.0 * juce::MathConstants<double>::pi * 10000.0 * t));
+                    b.setSample(0, i, s); b.setSample(1, i, s);
+                }
+                if (k == tailBlocks - 1) {
+                    AudioBuffer<float> inCopy(b);
+                    proc12.processBlock(b, midi);
+                    check("through-processor AsymBell leaves 10k alone", measureGainDb(inCopy, b), 0.0, 1.0);
+                } else {
+                    proc12.processBlock(b, midi);
+                }
+            }
+        }
+        check("through-processor spectral latency reported",
+              proc12.getLatencySamples(), 768.0, 0.0);
+    }
+
+    // ---- Test 13 (P-11 gap 5): MIDI tracking path (track=2 -> injectMidiPitch). ----
+    // Band 1: base f0 = 100 Hz (kernel starts there), track = MIDI. Pre-MIDI the
+    // bell must leave a 440 Hz sine alone; after a note-on 69 (440 Hz) is fed
+    // through processBlock's MidiBuffer, injectMidiPitch must move the kernel to
+    // 440 Hz and boost the same sine +6 dB, and trackedPitch must read 440.
+    {
+        static EquinoxProcessor proc13;
+        proc13.setRateAndBufferSizeDetails(sr, block);
+        proc13.prepareToPlay(sr, block);
+        auto& a13 = proc13.getAPVTS();
+        auto set13 = [&](const juce::String& id, double v) {
+            auto* p = a13.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        set13("en1", 1.0); set13("freq1", 100.0); set13("gain1", 6.0);
+        set13("q1", 4.0);  set13("bellshape1", 1.0);
+        set13("track1", 2.0);          // MIDI
+        set13("gate1", 0.0);           // gate off: engagement purely from MIDI tracking
+
+        const double noteHz = juce::MidiMessage::getMidiNoteInHertz(69);   // 440.0 exactly
+        auto sine440 = [&](int startSample, int n) {
+            AudioBuffer<float> b(2, n);
+            for (int i = 0; i < n; ++i) {
+                const double t = double(startSample + i) / sr;
+                const float s = float(std::sin(2.0 * juce::MathConstants<double>::pi * noteHz * t));
+                b.setSample(0, i, s); b.setSample(1, i, s);
+            }
+            return b;
+        };
+
+        // Pre-phase: no MIDI events -> kernel parked at base 100 Hz -> 440 alone.
+        MidiBuffer emptyMidi;
+        for (int k = 0; k < 40; ++k) { AudioBuffer<float> b = sine440(k * block, block); proc13.processBlock(b, emptyMidi); }
+        {
+            AudioBuffer<float> in = sine440(40 * block, block);
+            AudioBuffer<float> inCopy(in);
+            AudioBuffer<float> b(in);
+            proc13.processBlock(b, emptyMidi);
+            check("MIDI band pre-note: 440 Hz alone", measureGainDb(inCopy, b), 0.0, 1.0);
+        }
+
+        // Feed note-on 69 (once is enough: the engine holds the pitch until the
+        // next note) then settle through the hop rebuild.
+        {
+            const juce::MidiMessage note = juce::MidiMessage::noteOn(1, 69, juce::uint8(100));
+            for (int k = 41; k < 41 + 60; ++k) {
+                AudioBuffer<float> b = sine440(k * block, block);
+                MidiBuffer m2;
+                if (k == 41) m2.addEvent(note, 0);
+                proc13.processBlock(b, m2);
+            }
+        }
+        {
+            AudioBuffer<float> in = sine440(101 * block, block);
+            AudioBuffer<float> inCopy(in);
+            AudioBuffer<float> b(in);
+            MidiBuffer empty;
+            proc13.processBlock(b, empty);
+            check("MIDI note-on moves kernel: +6 dB @440", measureGainDb(inCopy, b), 6.0, 1.0);
+        }
+        double tpMidi = proc13.getBank().trackedPitch(1);
+        printf("%-6s %-45s (%.1f Hz, want 440)\n",
+               std::fabs(tpMidi - 440.0) <= 2.0 ? "ok" : "FAIL", "MIDI tracked pitch 440", tpMidi);
+        if (std::fabs(tpMidi - 440.0) > 2.0) ++failures;
+    }
+
+    // ---- Test 14 (P-11 gap 6): side-chain routing (sc=1, bus 1 feed). ----
+    // What this proves (documented per card): (1) the optional side-chain input
+    // bus is accepted and consumed across many blocks without crashing;
+    // (2) with sc=1 the band's AUTO pitch tracker feeds from BUS 1 (440 Hz), not
+    // the main input (1000 Hz): the kernel rides 440 Hz, and gate=Normal against
+    // f0=1000 collapses engagement from 1 to the exact gateEngagement value
+    // 1 - smoothstep(devOct/range) with devOct = |log2(440/1000)| = 1.184 oct,
+    // range 12 semis -> t = 1.421 clamped 1 -> s = 1 -> e = 0.215. The kernel
+    // kernel sits at 440 with zero-mean tails (buildBandSpectrum: flat far away)
+    // -> |1-e+e*1| = 1: the main 1000 Hz sine leaves the processor at 0 dB
+    // instead of the +6 dB its enabled AsymBell would apply if it were tracked
+    // from the main input; (3) the sc=0 control — IDENTICAL buses, identical
+    // band params — tracks the main 1000 Hz, engagement 1, +6 dB on the same
+    // sine. An >4 dB gain delta on identical audio between sc=1 and sc=0 is a
+    // routing-only difference: the side-chain input provably changes the tracked
+    // behaviour. Also asserts the tracker view itself: trackedPitch(0) ~ 440 for
+    // the sc band (fed from bus 1) vs ~1000 for the control (fed from main).
+    {
+        auto configureScBuses = [&](EquinoxProcessor& proc, int scIdx) {
+            // JUCE 9.0.4 has no setBusEnabled(); enable the default-disabled
+            // "Side Chain" input bus (stereo) via enableAllBuses().
+            if (! proc.enableAllBuses()) { printf("FAIL enableAllBuses (side-chain layout)\n"); ++failures; }
+            proc.setRateAndBufferSizeDetails(sr, block);
+            proc.prepareToPlay(sr, block);
+            auto& a = proc.getAPVTS();
+            auto set = [&](const juce::String& id, double v) {
+                auto* p = a.getParameter(id);
+                p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+            };
+            set("en0", 1.0);  set("freq0", 1000.0); set("gain0", 6.0);
+            set("q0", 4.0);   set("bellshape0", 1.0);          // Bell + Asymmetric -> AsymBell
+            set("track0", 1.0);                                // auto pitch tracking
+            set("gate0", 1.0); set("grange0", 12.0);           // gate Normal on f0, 12-semitone falloff
+            set("sc0", double(scIdx));
+        };
+        static EquinoxProcessor procSC, procCtl;
+        configureScBuses(procSC, 1);   // band tracks the side-chain bus
+        configureScBuses(procCtl, 0);  // control: same buses fed, band tracks the main input
+
+        // Main (ch0/1): 1000 Hz sine @0.25. Side-chain (ch2/3): 440 Hz @0.5.
+        auto makeFrame = [&](int startSample) {
+            AudioBuffer<float> b(4, block);
+            for (int i = 0; i < block; ++i) {
+                const double t = double(startSample + i) / sr;
+                const double main = 0.25 * std::sin(2.0 * juce::MathConstants<double>::pi * 1000.0 * t);
+                const double sc   = 0.50 * std::sin(2.0 * juce::MathConstants<double>::pi * 440.0  * t);
+                b.setSample(0, i, float(main)); b.setSample(1, i, float(main));
+                b.setSample(2, i, float(sc));   b.setSample(3, i, float(sc));
+            }
+            return b;
+        };
+
+        // Goertzel-style tone extraction (amplitude of `freq` in one channel).
+        auto toneAmp = [&](const AudioBuffer<float>& b, int chan, double freq, int startSample) {
+            const int n = b.getNumSamples();
+            double c = 0.0, s = 0.0;
+            for (int i = 0; i < n; ++i) {
+                const double t = double(startSample + i) / sr;
+                const double ph = 2.0 * juce::MathConstants<double>::pi * freq * t;
+                c += b.getSample(chan, i) * std::cos(ph);
+                s += b.getSample(chan, i) * std::sin(ph);
+            }
+            return 2.0 * std::sqrt(c * c + s * s) / double(n);
+        };
+
+        MidiBuffer midi;
+        const int settle14 = 80;   // tracker frames (90 ms) + engagement slew + OLA fill
+        for (int k = 0; k < settle14; ++k) {
+            AudioBuffer<float> b1 = makeFrame(k * block), b2 = makeFrame(k * block);
+            procSC.processBlock(b1, midi);
+            procCtl.processBlock(b2, midi);   // no crash across 80 blocks on the SC layout
+        }
+        {
+            AudioBuffer<float> in  = makeFrame(settle14 * block);
+            AudioBuffer<float> outSC(in), outCtl(in);
+            procSC.processBlock(outSC, midi);
+            procCtl.processBlock(outCtl, midi);
+
+            const int st = settle14 * block;
+            const double inAmp  = toneAmp(in, 0, 1000.0, st);
+            auto toDb = [](double ratio) { return 20.0 * std::log10(ratio); };
+
+            const double g1000sc  = toDb(toneAmp(outSC,  0, 1000.0, st) / inAmp);
+            const double g1000ctl = toDb(toneAmp(outCtl, 0, 1000.0, st) / inAmp);
+
+            // sc=1: engagement 0.215, kernel at 440 (flat tail @1000) -> 0 dB main.
+            check("sc=1: SC pitch (440) de-gates band @1000", g1000sc, 0.0, 1.0);
+            // sc=0 control: tracks main 1000 -> engagement 1 -> +6 dB.
+            check("sc=0 control: main tracked -> +6 dB @1000", g1000ctl, 6.0, 1.0);
+
+            const double trackedSc  = procSC.getBank().trackedPitch(0);
+            const double trackedCtl = procCtl.getBank().trackedPitch(0);
+            printf("%-6s %-45s (%.1f Hz, want ~440)\n",
+                   std::fabs(trackedSc - 440.0) <= 10.0 ? "ok" : "FAIL",
+                   "sc=1 tracked pitch follows bus 1 (440)", trackedSc);
+            if (std::fabs(trackedSc - 440.0) > 10.0) ++failures;
+            printf("%-6s %-45s (%.1f Hz, want ~1000)\n",
+                   std::fabs(trackedCtl - 1000.0) <= 10.0 ? "ok" : "FAIL",
+                   "sc=0 control tracked pitch follows main", trackedCtl);
+            if (std::fabs(trackedCtl - 1000.0) > 10.0) ++failures;
+
+            // The routing difference itself (identical buses both sides).
+            printf("%-6s %-45s (%+.2f dB, want > +4)\n",
+                   g1000ctl - g1000sc > 4.0 ? "ok" : "FAIL",
+                   "sc=0 - sc=1 gain delta on identical audio", g1000ctl - g1000sc);
+            if (g1000ctl - g1000sc <= 4.0) ++failures;
+        }
     }
 
     proc->releaseResources();
