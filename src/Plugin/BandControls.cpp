@@ -107,16 +107,37 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     addAndMakeVisible(grangeDial);
     addAndMakeVisible(dynButton); addAndMakeVisible(deleteButton);
 
+    // U4/R4: ghost-veil overlay for every dial whose group applicability can
+    // dim (core freq/gain/q are always applicable and carry none). Added
+    // AFTER all dials -> veils are z-ordered on top, so a visible veil
+    // swallows mouse events over its dial cell.
+    veiledDials.reserve(8);
+    auto addVeil = [this](Dial& d, unsigned group) {
+        veiledDials.push_back({ &d, group, std::make_unique<DimVeil>() });
+        addAndMakeVisible(veiledDials.back().veil.get());
+        veiledDials.back().veil->setVisible(false);   // inactive until updateGroupStates()
+    };
+    addVeil(slopeDial,  kGroupSlope);
+    addVeil(thrDial,    kGroupDynamics);
+    addVeil(rangeDial,  kGroupDynamics);
+    addVeil(atkDial,    kGroupDynamics);
+    addVeil(relDial,    kGroupDynamics);
+    addVeil(mixDial,    kGroupDynamics);
+    addVeil(asymDial,   kGroupAsymGate);
+    addVeil(grangeDial, kGroupAsymGate);
+
     dynButton.onClick = [this] {
         auto* p = proc.getAPVTS().getParameter(bandId(band, "dyn"));
         p->setValueNotifyingHost(p->getValue() > 0.5f ? 0.0f : 1.0f);
         dynButton.setToggleState(p->getValue() > 0.5f, dontSendNotification);
+        updateGroupStates();   // U4/R4: dynamics group dims/undims immediately
     };
     deleteButton.onClick = [this] {
         proc.getAPVTS().getParameter(bandId(band, "en"))->setValueNotifyingHost(0.0f);
     };
 
-    typeBox.onChange = [this] { setParam(proc, band, "type", double(typeBox.getSelectedId() - 1)); };
+    typeBox.onChange = [this] { setParam(proc, band, "type", double(typeBox.getSelectedId() - 1));
+                               updateGroupStates(); };   // U4/R4: slope/asym-gate groups follow the type
     modeBox.onChange = [this] { setParam(proc, band, "mode", double(modeBox.getSelectedId() - 1)); };
     shapeBox.onChange = [this] { setParam(proc, band, "bellshape", double(shapeBox.getSelectedId() - 1)); };
     trackBox.onChange = [this] { setParam(proc, band, "track", double(trackBox.getSelectedId() - 1)); };
@@ -174,12 +195,42 @@ void BandControls::syncFromParams() {
     mixDial.setDisplayText(String(rawParam(proc, band, "pmix") * 100.0, 0) + "%");
     asymDial.setDisplayText(String(rawParam(proc, band, "asym"), 2));
     grangeDial.setDisplayText(String(rawParam(proc, band, "grange"), 1));
+
+    updateGroupStates();   // U4/R4: every band-state change reflects in group dim/disable
 }
 
 void BandControls::timerCallback() {
     // Refresh dial positions/readouts from the parameters (graph drags,
     // automation, pitch-tracked band motion all reflect here).
     syncFromParams();
+}
+
+// ---- U4 / R4 context-sensitive control groups (review/ui-redesign.md §3 item 4)
+// Reflects band-state applicability (shown band's type + Dynamic flag) in UI
+// state ONLY: inapplicable groups get setEnabled(false) + ghost veil +
+// text.dim label. Dial bounds and panel layout are never touched — groups
+// keep their fixed positions and stay visible (dimmed ≠ hidden), and no
+// parameter is ever read-modified or written here.
+void BandControls::updateGroupStates() {
+    const int  type = int(rawParam(proc, band, "type"));
+    const bool dyn  = rawParam(proc, band, "dyn") > 0.5;
+
+    unsigned active = kGroupCore;
+    if (typeUsesSlope(type))      active |= kGroupSlope;
+    if (isSpectralBellType(type)) active |= kGroupAsymGate;
+    if (dyn)                      active |= kGroupDynamics;
+
+    const bool maskChanged = active != activeGroups;
+    activeGroups = active;
+
+    for (auto& v : veiledDials) {
+        const bool on = (active & v.group) != 0u;
+        if (v.dial->isEnabled() != on) v.dial->setEnabled(on);   // Dial::mouseDown is gated on isEnabled
+        v.veil->setVisible(!on);                                  // ghost veil above the cell (dim, not hide)
+        v.veil->setBounds(v.dial->getBounds());                   // veil rides exactly on its dial cell
+    }
+
+    if (maskChanged) repaint();   // labels switch ink tokens only on an actual state change
 }
 
 void BandControls::paint(Graphics& g) {
@@ -215,18 +266,21 @@ void BandControls::paint(Graphics& g) {
 
     // dial labels — drawn above each dial slot (grid matches resized():
     // row 0 = big frequency dial + small dials, row 1 = small dials)
+    // U4/R4: a label whose group is currently inapplicable uses the text.dim
+    // token (#6B7480) — dimmed but NEVER hidden (layout memory survives).
     g.setFont(10.0f);
-    g.setColour(Colour(0xff9aa3b0));
-    struct Cell { const char* label; int col, row; };
+    struct Cell { const char* label; int col, row; unsigned group; };
     const Cell cells[] = {
-        { "Frequency (Hz)", 0, 0 }, { "Gain (dB)", 1, 0 }, { "Q", 2, 0 }, { "Slope (dB/oct)", 3, 0 },
-        { "Threshold (dB)", 4, 0 }, { "Range (dB)", 5, 0 },
-        { "Attack (ms)", 1, 1 }, { "Release (ms)", 2, 1 }, { "Peak/RMS", 3, 1 },
-        { "Asymmetry", 4, 1 }, { "Gate Range (st)", 5, 1 },
+        { "Frequency (Hz)", 0, 0, kGroupCore }, { "Gain (dB)", 1, 0, kGroupCore }, { "Q", 2, 0, kGroupCore }, { "Slope (dB/oct)", 3, 0, kGroupSlope },
+        { "Threshold (dB)", 4, 0, kGroupDynamics }, { "Range (dB)", 5, 0, kGroupDynamics },
+        { "Attack (ms)", 1, 1, kGroupDynamics }, { "Release (ms)", 2, 1, kGroupDynamics }, { "Peak/RMS", 3, 1, kGroupDynamics },
+        { "Asymmetry", 4, 1, kGroupAsymGate }, { "Gate Range (st)", 5, 1, kGroupAsymGate },
     };
-    for (const auto& c : cells)
+    for (const auto& c : cells) {
+        g.setColour((activeGroups & c.group) ? Colour(kLabelInk) : Colour(kLabelInkDim));
         g.drawText(c.label, kX0 + c.col * kColW, kGridTop + c.row * kRowPitch, kColW - 4, kLabelH,
                    Justification::centredLeft, false);
+    }
 
     // live pitch readout when the band is pitch-tracking (SurferEQ-style)
     const int track = int(rawParam(proc, band, "track"));
@@ -280,6 +334,11 @@ void BandControls::resized() {
     mixDial.setBounds(cell(3, 1, 40));
     asymDial.setBounds(cell(4, 1, 40));
     grangeDial.setBounds(cell(5, 1, 40));
+
+    // U4/R4: ghost veils ride exactly on their dial cells. NOTE: dial bounds
+    // are NOT altered by group state — positions are fixed by design (spec
+    // §3.4 "groups never move"); only veil visibility changes.
+    for (auto& v : veiledDials) v.veil->setBounds(v.dial->getBounds());
 }
 
 void BandControls::mouseDown(const MouseEvent& e) {

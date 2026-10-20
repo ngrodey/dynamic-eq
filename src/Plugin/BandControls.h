@@ -20,12 +20,19 @@
 //   * the detached screen rect is clamped on-screen (Desktop::Displays) and
 //     persisted by the editor (docked pref + float rect + docked panel pos)
 //     so both survive editor resize and close/reopen.
+//
+// U4 (kanban card t_31b249e7, R4 / review/ui-redesign.md §3 item 4): dial
+// groups inapplicable to the shown band's state are dimmed AND disabled —
+// but they keep their exact positions and stay visible (groups never move;
+// dimmed ≠ hidden, layout memory survives), and the pass never touches
+// parameters. Rules + machinery: ControlGroup block below.
 
 #include "JuceHeader.h"
 #include "Dial.h"
 #include "EquinoxProcessor.h"
 #include <functional>
 #include <memory>
+#include <vector>
 
 struct BandControls : public juce::Component, public juce::Timer
 {
@@ -87,6 +94,72 @@ struct BandControls : public juce::Component, public juce::Timer
     };
     static std::function<std::unique_ptr<FloatWindow>(BandControls&)> floatWindowFactory;
 
+    // ---- U4 / R4 context-sensitive control groups --------------------------
+    // review/ui-redesign.md §3 item 4: dial groups that are inapplicable to
+    // the band being shown are dimmed AND disabled, but never moved and never
+    // hidden — they stay in place and readable, so panel geometry and layout
+    // memory survive. UI state only: applicability READS band state and never
+    // writes parameters.
+    // Applicability rules grounded in the DSP (src/DSP/BandBank.h
+    // designFullChain + the SpectralEngine gate path; forensics captured in
+    // review/03-dossiers/u4-evidence.md):
+    //   slope                             — chain-shape types that consume
+    //                                       slopeDbOct: LowShelf, HighShelf,
+    //                                       LowCut, HighCut, TiltShelf.
+    //   asym + gate range                 — Spectral Bell only (asymmetric
+    //                                       bell path + gate window).
+    //   thr / range / attack / release /
+    //   mix ("Peak/RMS" cell)             — only when Dynamic is on (these
+    //                                       are consumed only through the
+    //                                       detector engagement blend).
+    enum ControlGroup : unsigned
+    {
+        kGroupCore     = 1u << 0,   // freq, gain, q — always applicable
+        kGroupSlope    = 1u << 1,   // slope — chain-shape types only
+        kGroupAsymGate = 1u << 2,   // asym, gate range — Spectral Bell only
+        kGroupDynamics = 1u << 3,   // thr, range, atk, rel, mix — Dynamic on only
+    };
+
+    // Single source of truth for the rules — public so U3b/U5/U6 lanes gate
+    // graph affordances on the same applicability instead of re-deriving it:
+    static bool typeUsesSlope(int typeValue) noexcept
+        { return (typeValue >= 2 && typeValue <= 5)   // LowShelf..HighCut
+                || typeValue == 7; }                 // + TiltShelf (BandType idx)
+    static bool isSpectralBellType(int typeValue) noexcept
+        { return typeValue == 10; }                  // BandType::AsymBell
+
+    unsigned activeGroupMask() const noexcept { return activeGroups; }
+    bool groupActive(ControlGroup g) const noexcept
+        { return (activeGroups & static_cast<unsigned>(g)) != 0u; }
+    void updateGroupStates();   // applies band state to dim/disable/veil state
+
+    // Public traversal of the dial->veil mapping (machine verification only —
+    // see tests/u4_context_groups_probe.cpp):
+    int veiledDialCount() const noexcept { return (int) veiledDials.size(); }
+    Dial* veiledDialAt(int i) const noexcept { return veiledDials[i].dial; }
+    unsigned veiledGroupAt(int i) const noexcept { return veiledDials[i].group; }
+    Component* veilAt(int i) const noexcept { return veiledDials[i].veil.get(); }   // DimVeil* upcast
+
+    // Ghost-veil overlay painted OVER a dial cell of an inapplicable group.
+    // The veil is z-ordered above its dial (added after it in the ctor): a
+    // translucent fill of the panel's own surface colour dims everything
+    // beneath — band-coloured value arc, chrome pointer, hub dot, track,
+    // value text — and swallows mouse events for the cell. Because the veil
+    // colour equals the panel fill, the veil introduces no new visual edge
+    // over blank background: dimmed content reads as inactive, never gone.
+    struct DimVeil : public juce::Component
+    {
+        void paint(juce::Graphics& g) override
+        {
+            g.setColour(juce::Colour(0xff171c23u).withAlpha(0.55f));   // surface.panel veil
+            g.fillRect(getLocalBounds());
+        }
+    };
+
+    // Label ink tokens: normal label colour vs text.dim #6B7480
+    // (review/ui-redesign.md §5.1 palette; dimmed labels are NEVER hidden).
+    static constexpr juce::uint32 kLabelInk = 0xff9aa3b0u, kLabelInkDim = 0xff6b7480u;
+
     // Panel layout — single source of truth for paint() + resized(), which
     // previously duplicated magic numbers (colW=108, gridTop=46, rowPitch=62).
     // U2 numbers: control row y=0 -> y=22; grid top 46 -> 68; dial-grid
@@ -110,6 +183,13 @@ struct BandControls : public juce::Component, public juce::Timer
     // Explicit drag state; replaces the old dragOffset=={0,0} sentinel, which
     // conflated "not armed" with "armed at exactly offset 0" (P-3 secondary).
     bool dragArmed = false;
+
+    // U4 / R4: dial -> group mapping + ghost veil, created in the ctor AFTER
+    // the dials so each veil sits above its dial. Always-applicable core
+    // dials (freq, gain, q) carry no veil.
+    struct VeiledDial { Dial* dial; unsigned group; std::unique_ptr<DimVeil> veil; };
+    std::vector<VeiledDial> veiledDials;
+    unsigned activeGroups = kGroupCore | kGroupSlope | kGroupAsymGate | kGroupDynamics;
 
     void syncFromParams();
 

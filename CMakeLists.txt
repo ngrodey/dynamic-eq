@@ -143,3 +143,18 @@ target_link_libraries(eqx-gui-tests PRIVATE
 # contexts (U1 dialprobe precedent: 3d4450 -> 3d424b). The T-D pixel contract
 # needs JUCE's classic software renderer.
 target_compile_definitions(eqx-gui-tests PRIVATE JUCE_USE_DIRECT2D=0)
+
+# U4 context-sensitive control-group probe (card t_31b249e7, R4 /
+# review/ui-redesign.md §3 item 4): rule matrix + geometry lock + input
+# gating + UI-state-only param invariance + off-screen paint-evidence PNGs
+# under review/evidence/. Exit code == number of failed checks.
+# Same software-renderer requirement as eqx-gui-tests (pixel contracts).
+add_executable(eqx-u4-probe tests/u4_context_groups_probe.cpp)
+target_include_directories(eqx-u4-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-u4-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-u4-probe PRIVATE JUCE_USE_DIRECT2D=0)
