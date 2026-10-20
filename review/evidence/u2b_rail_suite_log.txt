@@ -25,3 +25,6 @@ eqx-u2b-probe exit=0
 # rebuilt incrementally -> identical 10/11 exit 0 incl. eqx-u2b-probe 0 failure(s); gui-tests still
 # exit 2 on the same two checks (U1 counterfactual >=4px, U2-1 strip child). 0876a2a does NOT include
 # tests/gui_evidence_harness.cpp (still dirty in the main tree) — t_e410e782 remains open.
+# FINAL: harness refresh bca4d6c landed via t_e410e782 (assertions-only, from the abandoned
+# t_9ad1b78d-era WIP). Same pinned worktree rebuilt at HEAD d9050aa: 11/11 exit 0,
+# eqx-u2b-probe "0 failure(s)" — full-battery-green requirement met.
