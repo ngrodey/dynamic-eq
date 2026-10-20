@@ -97,6 +97,20 @@ target_link_libraries(eqx-u3-probe PRIVATE
     juce::juce_gui_extra
 )
 
+# U3b evidence probe (card t_2a68e451, merged R8 + R6): off-screen synthetic-mouse
+# machine-check of the R8 affordance geometry (24 px node hit pad, ±12 px threshold
+# strip, node->threshold->ring priority) and the R6 automation brackets (exactly one
+# beginChangeGesture/endChangeGesture pair per canvas drag / dial drag / wheel tick,
+# zero pairs for a stray mouseUp). Exit code == failure count.
+add_executable(eqx-u3b-probe tests/u3b_gesture_probe.cpp)
+target_include_directories(eqx-u3b-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-u3b-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+
 # U2 evidence probe (card t_4edf8461 -> V1 card t_2783c2af): off-screen
 # synthetic-mouse machine-check of the P-3 panel layout/drag fixes
 # (child-free title strip, shifted grid 176x660 -> 198x660, dragArmed flag).

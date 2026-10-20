@@ -78,6 +78,14 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
 
     auto wire = [this](Dial& d, const char* id) {
         d.onValue = [this, id](double v) { setParam(proc, band, id, v); };
+        // R6 dial drag/wheel wiring (card t_2a68e451): bind the dial's bracket
+        // hooks to its APVTS parameter. All gesture logic (exactly one pair
+        // per drag, one complete pair per wheel tick) lives in Dial.{h,cpp};
+        // this is the unavoidable parameter-lookup seam (Dial has no processor
+        // reference by design). Looked up per gesture, so it always follows
+        // the currently shown band.
+        d.onGestureBegin = [this, id] { if (auto* p = proc.getAPVTS().getParameter(bandId(band, id))) p->beginChangeGesture(); };
+        d.onGestureEnd   = [this, id] { if (auto* p = proc.getAPVTS().getParameter(bandId(band, id))) p->endChangeGesture(); };
     };
     wire(freqDial, "freq"); wire(gainDial, "gain"); wire(qDial, "q");
     wire(slopeDial, "slope"); wire(thrDial, "thr"); wire(rangeDial, "range");

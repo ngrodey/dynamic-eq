@@ -38,6 +38,26 @@ inline double bandColourT(EquinoxProcessor& proc, int band)
     return std::log(f / 20.0) / std::log(24000.0 / 20.0);
 }
 
+// U3b (kanban card t_2a68e451, R8 + R6 / review/ui-redesign.md §4.3):
+//   * hit vs paint separation — nodes are painted 12 px but carry a 24 px
+//     invisible hit pad (grabbable zone ≥ visual target);
+//   * threshold line: ±12 px vertical drag slop (was ±6) + 12 px grab
+//     handles at both ends, so the visible affordance matches the hit zone;
+//     handles are painted only for dynamic bands (U4 rule: the threshold
+//     group is active only when Dynamic is on), so disabled U4 groups never
+//     show handles while dimmed-but-enabled groups keep theirs
+//     (dimmed ≠ hidden);
+//   * hint line corrected ("drag threshold line", not "green line"), placed
+//     clear of the +/- dB readout and faded out after the first interaction;
+//   * the selected band gets a numeral beside its white ring as a second
+//     identity channel (hue + number);
+//   * every canvas gesture brackets its parameters with exactly ONE
+//     beginChangeGesture()/endChangeGesture() pair (R6). NOTE: the card's
+//     literal "beginParameterChange/endParameterChange" names do not exist
+//     in JUCE 9.0.4's APVTS; the canonical JUCE 9 bracket is the per-
+//     parameter gesture pair on AudioProcessorParameter (verified in
+//     build/_deps/juce-src .../juce_AudioProcessorParameter.h:149/156). The
+//     parameters are still APVTS-managed, looked up through the APVTS.
 class EQDisplay : public juce::Component, public juce::Timer
 {
 public:
@@ -56,6 +76,29 @@ public:
 
     // Notifies the editor when the user selects a band (click/drag/add).
     std::function<void(int)> onBandSelected;
+
+    // ---- R8 hint line (card t_2a68e451) ----
+    // Geometry shared between paint() and the eqx-u3b-probe checks: the hint
+    // text is drawn in x=4..(w-kHintRightInset) and must end clear of the
+    // dB-range readout right-anchored at x=w-kReadoutRightInset. Inline so
+    // every build (including the probe's counterfactual run) sees identical
+    // geometry and identical text.
+    static constexpr int kHintRightInset = 150;
+    static constexpr int kReadoutRightInset = 78;
+
+    // Corrected wording per review/ui-redesign.md §4.3: the threshold line is
+    // the band's palette colour, never "green" — the old text ("drag green
+    // line: threshold") described a line that does not exist. Fades out after
+    // the user's first interaction (selectBand() arms the ramp).
+    static const juce::String& hintText()
+    {
+        static const juce::String hint =
+            "double-click: add band   drag node: freq/gain   drag ring: Q   drag threshold line   scroll: dB scale";
+        return hint;
+    }
+
+    // eqx-u3b-probe seam: 1.0 = hint fully shown, 0.0 = faded out.
+    float probeHintAlpha() const noexcept { return hintAlpha; }
 
 private:
     EquinoxProcessor& processor;
@@ -87,6 +130,20 @@ private:
     int dragBand = -1;
     DragMode dragMode = DragMode::none;
     double dragStartGain = 0.0, dragStartFreq = 0.0;
+
+    // R8 hint fade: selectBand() arms it, timerCallback() ramps it out.
+    float hintAlpha = 1.0f;
+    bool hintFading = false;
+
+    // R6 automation bracket: the parameters touched by the active canvas
+    // gesture. Exactly one beginChangeGesture()/endChangeGesture() pair per
+    // gesture — armed by mouseDown (beginGestureBracket), closed by mouseUp
+    // (endGestureBracket). A stray mouseUp with no armed gesture closes
+    // nothing (empty vector), so JUCE 9's debug begin/end pairing check
+    // (juce_AudioProcessorParameter.cpp:70/93) can never be tripped.
+    std::vector<juce::AudioProcessorParameter*> gestureParams;
+    void beginGestureBracket(int band, DragMode mode);
+    void endGestureBracket();
 
     int selectedBand = 0;
     bool analyzerOn = true;

@@ -18,9 +18,26 @@ struct Dial : public juce::Component
 
     std::function<void(double)> onValue;
 
+    // R6 automation bracket (card t_2a68e451): the owning panel (BandControls
+    // ctor wiring) binds these to the dial's AudioProcessorParameter
+    // beginChangeGesture()/endChangeGesture() pair — JUCE 9's canonical
+    // gesture bracket; APVTS has no begin/endParameterChange. Dial guarantees
+    // exactly one begin/end pair per drag gesture (armed on the FIRST drag
+    // event, closed in mouseUp) and one complete pair per wheel tick.
+    // Inline + gestureOpen_-guarded so a stray mouseUp can never emit an
+    // unpaired endChangeGesture (JUCE 9 debug pairing jassert), and so mouseUp
+    // still links when this header is built against an older Dial.cpp.
+    std::function<void()> onGestureBegin;
+    std::function<void()> onGestureEnd;
+    bool gestureOpen_ = false;
+
+    void armGestureBracket() { if (!gestureOpen_) { if (onGestureBegin) onGestureBegin(); gestureOpen_ = true; } }
+    void closeGestureBracket() { if (gestureOpen_) { if (onGestureEnd) onGestureEnd(); gestureOpen_ = false; } }
+
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wh) override;
+    void mouseUp(const juce::MouseEvent&) override { closeGestureBracket(); }
     void paint(juce::Graphics& g) override;
 
     double lo_ = 0.0, hi_ = 1.0, def_ = 0.0, norm_ = 0.0;

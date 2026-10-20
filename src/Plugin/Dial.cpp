@@ -22,19 +22,27 @@ double Dial::value() const {
 }
 
 void Dial::mouseDown(const juce::MouseEvent& e) {
+    // Double-click reset stays a discrete edit: no bracket (a one-shot value
+    // change is already a single automation event; same policy as the panel's
+    // combo/checkbox edits). Gesture bracketing covers continuous drags/wheel.
     if (e.getNumberOfClicks() >= 2) { setValue(def_); if (onValue) onValue(value()); return; }
     dragNorm_ = norm_; dragStartY_ = e.y;
 }
 
 void Dial::mouseDrag(const juce::MouseEvent& e) {
+    armGestureBracket();   // R6: armed ONCE per gesture on the first drag sample; closed by mouseUp
     norm_ = juce::jlimit(0.0, 1.0, dragNorm_ + double(dragStartY_ - e.y) / double(travel_));
     if (onValue) onValue(value());
     repaint();
 }
 
 void Dial::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails& wh) {
+    // R6: a wheel tick is a complete gesture — open the bracket, write, close
+    // it again immediately, so each tick maps to one begin/end automation pair.
+    armGestureBracket();
     norm_ = juce::jlimit(0.0, 1.0, norm_ + wh.deltaY * 0.03);
     if (onValue) onValue(value());
+    closeGestureBracket();
     repaint();
 }
 

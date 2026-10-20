@@ -6,6 +6,21 @@ using namespace juce;
 
 static constexpr double kFreqLo = 20.0, kFreqHi = 24000.0;
 
+// R8 hit-vs-paint separation (card t_2a68e451 / review/ui-redesign.md §4.3):
+// nodes are PAINTED at kNodePaintDiameter but grab inside an invisible pad of
+// kNodeHitPadDiameter — grabbable zone 2x the visual target, so a 12 px dot
+// is actually a 24 px grab. For the threshold line one constant
+// (kThresholdSlopPx, was 6.0f) sizes BOTH the hit slop and the painted grab
+// handles (kHandleSizePx), so the visible affordance always matches the hit
+// zone. U4 gating: handles are painted only for dynamic bands, i.e. only
+// when BandControls' kGroupDynamics applies — a disabled threshold group
+// shows no graph affordance; a dimmed-but-enabled band keeps line + handles
+// (dimmed != hidden).
+static constexpr float kNodePaintDiameter = 12.0f;
+static constexpr float kNodeHitPadDiameter = 24.0f;
+static constexpr float kThresholdSlopPx = 12.0f;   // R8: was 6.0f (hit slop = half the painted handle)
+static constexpr float kHandleSizePx = 12.0f;
+
 // ---- Display reads parameter VALUES directly (APVTS), not the bank's last
 // processed copy: sliders, automation, and graph drags all reflect instantly
 // even when no audio is flowing (bank params only update inside processBlock).
@@ -74,7 +89,9 @@ double EQDisplay::niceGridStep() const {
 }
 
 int EQDisplay::hitTestBand(const Point<float>& pos) const {
-    int best = -1; float bestDist = 14.0f;
+    // R8 hit-vs-paint separation: grab radius is the 24 px PAD radius
+    // (kNodeHitPadDiameter/2), not the 12 px painted dot — was 14.0f.
+    int best = -1; float bestDist = kNodeHitPadDiameter * 0.5f;
     for (int i = 0; i < eqx::kMaxBands; ++i) {
         const auto bp = displayBandParams(processor, i);
         if (!bp.enabled) continue;
@@ -93,7 +110,7 @@ int EQDisplay::hitTestThresholdLine(const Point<float>& pos) const {
         const float bx = freqToX(bp.freq);
         if (std::fabs(pos.x - bx) > 45.0f) continue;
         const float ty = dbToY(bp.thresholdDb);
-        if (std::fabs(pos.y - ty) < 6.0f) return i;
+        if (std::abs(pos.y - ty) < kThresholdSlopPx) return i;  // R8: ±12 px (was ±6); matches the painted handle half-size
     }
     return -1;
 }
@@ -120,7 +137,7 @@ int EQDisplay::hitTestQRing(const Point<float>& pos) const {
         const float r = bandRadiusPx(i);
         // ring band: between node (10 px) and the Q ring edge
         const float d = pos.getDistanceFrom({ bx, by });
-        if (d > 10.0f && d <= r + 5.0f) return i;
+        if (d > kNodeHitPadDiameter * 0.5f && d <= r + 5.0f) return i;  // R8: ring cut == node pad edge, consistent with mouseDown's grab priority
     }
     return -1;
 }
@@ -202,7 +219,7 @@ void EQDisplay::paint(Graphics& g) {
     // dB scale indicator (scroll wheel zooms this)
     g.setColour(Colour(0x66ffffff));
     g.setFont(10.0f);
-    g.drawText("+/-" + juce::String(int(dbRange)) + " dB", w - 78, 4, 74, 12, Justification::centredRight, false);
+    g.drawText("+/-" + juce::String(int(dbRange)) + " dB", w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
 
     // analyzer — filled gray area (Pro-Q style) so the incoming sound is
     // clearly visible behind the EQ
@@ -368,6 +385,21 @@ void EQDisplay::paint(Graphics& g) {
         thr.lineTo(bx + halfW, ty);
         g.strokePath(thr, PathStrokeType(sel ? 2.0f : 1.5f));
 
+        // R8 grab handles (card t_2a68e451): 12 px squares at BOTH line ends,
+        // half-size == kThresholdSlopPx, so the painted affordance is exactly
+        // as grabbable as it looks (the 2 px stroke alone hid a ±12 px hit
+        // strip). Painted only for dynamic bands here, mirroring BandControls'
+        // U4 gate (threshold group disabled => no affordance anywhere; the
+        // graph never draws line/handles for a static band; dimmed-but-
+        // enabled keeps everything — dimmed != hidden).
+        const Colour handleInk = bc.withAlpha(sel ? 1.0f : 0.6f);
+        g.setColour(handleInk);
+        g.fillRect(bx - halfW - kHandleSizePx * 0.5f, ty - kHandleSizePx * 0.5f, kHandleSizePx, kHandleSizePx);
+        g.fillRect(bx + halfW - kHandleSizePx * 0.5f, ty - kHandleSizePx * 0.5f, kHandleSizePx, kHandleSizePx);
+        g.setColour(Colour(0xff14161a));
+        g.drawRect(bx - halfW - kHandleSizePx * 0.5f, ty - kHandleSizePx * 0.5f, kHandleSizePx, kHandleSizePx, 1.0f);
+        g.drawRect(bx + halfW - kHandleSizePx * 0.5f, ty - kHandleSizePx * 0.5f, kHandleSizePx, kHandleSizePx, 1.0f);
+
         // live detector level tick inside the column
         const double lvl = processor.getBank().bands[i].detectorLevelDb();
         if (lvl > -90.0) {
@@ -415,28 +447,40 @@ void EQDisplay::paint(Graphics& g) {
         }
 
         // node: band palette colour — fully opaque when selected, more
-        // transparent for the other bands
+        // transparent for the other bands. R8: 12 px painted diameter via
+        // kNodePaintDiameter (unchanged visual size) while hitTestBand grabs
+        // inside the invisible 24 px pad (hit vs paint separation).
         g.setColour(bc.withAlpha(sel ? 1.0f : 0.55f));
-        g.fillEllipse(bx - 6, by - 6, 12, 12);
+        g.fillEllipse(bx - kNodePaintDiameter * 0.5f, by - kNodePaintDiameter * 0.5f, kNodePaintDiameter, kNodePaintDiameter);
         g.setColour(Colour(0xff14161a));
-        g.drawEllipse(bx - 6, by - 6, 12, 12, 1.5f);
+        g.drawEllipse(bx - kNodePaintDiameter * 0.5f, by - kNodePaintDiameter * 0.5f, kNodePaintDiameter, kNodePaintDiameter, 1.5f);
 
         if (sel) {
             g.setColour(Colour(0xffe8f0f8));
             g.drawEllipse(bx - 9, by - 9, 18, 18, 1.5f);
+            // R8 second identity channel (review/ui-redesign.md §4.3): the
+            // band numeral right beside the white selection ring, so a
+            // selected band reads as hue + ring + number, not hue alone.
+            g.setFont(juce::Font(juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
+            g.drawText(juce::String(i + 1), int(bx) + 12, int(by) - 9, 14, 18, Justification::centred, false);
         }
     }
 
-    // usage hints
-    g.setColour(Colour(0x55ffffff));
-    g.setFont(10.0f);
-    g.drawText("double-click: add band   drag node: freq/gain   drag ring: Q   drag green line: threshold   scroll: dB scale",
-               4, 4, w - 90, 12, Justification::centredLeft, false);
+    // usage hints (R8): corrected text (threshold line is the band palette
+    // colour, never "green"), drawn clear of the dB-range readout, and faded
+    // out after the first interaction — selectBand() arms the ramp,
+    // timerCallback() advances it.
+    if (hintAlpha > 0.01f) {
+        g.setColour(Colour(0x55ffffff).withMultipliedAlpha(hintAlpha));
+        g.setFont(10.0f);
+        g.drawText(hintText(), 4, 4, w - kHintRightInset, 12, Justification::centredLeft, false);
+    }
 }
 
 void EQDisplay::selectBand(int band) {
     dragBand = band;
     selectedBand = band;
+    if (hintAlpha > 0.0f && !hintFading) hintFading = true;  // R8: first interaction arms the hint fade
     if (onBandSelected) onBandSelected(band);
 }
 
@@ -447,6 +491,7 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
     if (band >= 0) {
         selectBand(band);
         dragMode = DragMode::node;
+        beginGestureBracket(band, DragMode::node);   // R6: one begin/end pair per gesture, opened at grab
         const auto bp = displayBandParams(processor, band);
         dragStartFreq = bp.freq;
         dragStartGain = bp.gainDb;
@@ -454,18 +499,19 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
     }
 
     // threshold line of a dynamic band? (drag vertically to retune threshold).
-    // MUST be tested BEFORE the Q ring: the ring hit disc (10 < d <= r+5)
+    // MUST be tested BEFORE the Q ring: the ring hit disc (pad-edge < d <= r+5)
     // swallows the threshold line's ±22..34 px x-offsets whenever band gain ~=
     // threshold — the common dynamic-cut case — making the line undraggable.
     // Reordering wins deterministically for every ring radius; merely tightening
     // the annulus to |d-r| <= 5 still overlaps the strip for radii ~17..45 px,
     // and shrinking the generous ring grab would hurt the Q-drag affordance.
-    // The threshold hit-test is already a tight 6 px strip, so the precise
-    // affordance gets priority over the loose one. (P-6)
+    // The threshold hit-test is a tight strip (R8: ±12 px, was ±6), so the
+    // precise affordance gets priority over the loose one. (P-6)
     band = hitTestThresholdLine(pos);
     if (band >= 0) {
         selectBand(band);
         dragMode = DragMode::threshold;
+        beginGestureBracket(band, DragMode::threshold);   // R6
         return;
     }
 
@@ -474,6 +520,7 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
     if (band >= 0) {
         selectBand(band);
         dragMode = DragMode::q;
+        beginGestureBracket(band, DragMode::q);   // R6
         return;
     }
 
@@ -507,11 +554,54 @@ void EQDisplay::mouseDrag(const MouseEvent& e) {
     repaint();
 }
 
-void EQDisplay::mouseUp(const MouseEvent&) { dragBand = -1; dragMode = DragMode::none; }
+void EQDisplay::mouseUp(const MouseEvent&) {
+    endGestureBracket();              // R6: closes exactly the bracket mouseDown armed (no-op if none was armed)
+    dragBand = -1;
+    dragMode = DragMode::none;
+}
 
 void EQDisplay::mouseWheelMove(const MouseEvent&, const MouseWheelDetails& wheel) {
     dbRange = std::clamp(dbRange * (wheel.deltaY > 0 ? 1.15 : 1.0 / 1.15), 12.0, 60.0);
     repaint();
 }
 
-void EQDisplay::timerCallback() { repaint(); }
+void EQDisplay::timerCallback() {
+    if (hintFading && hintAlpha > 0.0f) {   // R8: 30 Hz ramp-out of the usage hints after first interaction (~0.7 s)
+        hintAlpha = std::max(0.0f, hintAlpha - 0.05f);
+        if (hintAlpha <= 0.0f) { hintAlpha = 0.0f; hintFading = false; }
+    }
+    repaint();
+}
+
+// ---- R6 automation gesture bracketing (merged card R6, t_2a68e451) ----
+// JUCE 9's APVTS has no begin/endParameterChange pair; the canonical gesture
+// bracket is AudioProcessorParameter::beginChangeGesture()/endChangeGesture()
+// on the APVTS-held parameter (juce_AudioProcessorParameter.h:149/156), which
+// host wrappers (VST3/AU) map to begin/endAutomation so a whole drag lands as
+// ONE automation pass / undo item instead of one event per mouse sample.
+// EQDisplay arms exactly one pair per canvas gesture: armed in mouseDown for
+// the parameters that gesture will move, closed in mouseUp (or defensively at
+// the next arm). Discrete edits (double-click add-band) stay unbracketed — a
+// click is already a single automation event. No DSP touched.
+void EQDisplay::beginGestureBracket(int band, DragMode mode) {
+    endGestureBracket();   // belt-and-braces: an open bracket can never leak into the next gesture
+    auto& apvts = processor.getAPVTS();
+    gestureParams.clear();
+    const auto grab = [this, &apvts, band](const char* id) {
+        if (auto* p = apvts.getParameter(EquinoxProcessor::bandParamId(band, id))) {
+            p->beginChangeGesture();
+            gestureParams.push_back(p);
+        }
+    };
+    switch (mode) {
+        case DragMode::node:      grab("freq"); grab("gain"); break;
+        case DragMode::q:         grab("q"); break;
+        case DragMode::threshold: grab("thr"); break;
+        default: break;
+    }
+}
+
+void EQDisplay::endGestureBracket() {
+    for (auto* p : gestureParams) p->endChangeGesture();
+    gestureParams.clear();
+}
