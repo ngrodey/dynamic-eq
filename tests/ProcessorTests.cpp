@@ -266,6 +266,87 @@ int main() {
         if (worstDelta > bound) ++failures;
     }
 
+    // ---- Test 9 (P-1): disabling a Spectral Bell must stop the SpectralEngine.
+    // Regression: EquinoxProcessor::drainParams() cleared bank_.bands[i].params.enabled
+    // directly, so BandBank::setBandParams -> SpectralEngine::setBandConfig was never
+    // called. cfg_[i].enabled stayed true: the bell kept being applied and the whole bus
+    // stayed on the 768-sample spectral OLA path.
+    {
+        EquinoxProcessor proc9;
+        proc9.setRateAndBufferSizeDetails(sr, block);
+        proc9.prepareToPlay(sr, block);
+        auto& a9 = proc9.getAPVTS();
+        auto set9 = [&](const juce::String& id, double v) {
+            auto* p = a9.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        // Band0 = static AsymBell: Type Bell + Bell Shape Asymmetric, +6 dB @ 200 Hz.
+        set9("en0", 1.0); set9("freq0", 200.0); set9("gain0", 6.0);
+        set9("q0", 4.0); set9("bellshape0", 1.0);
+
+        auto sineCont = [&](double freq, int startSample, int n) {
+            AudioBuffer<float> b(2, n);
+            for (int i = 0; i < n; ++i) {
+                const double t = double(startSample + i) / sr;
+                const float s = float(std::sin(2.0 * juce::MathConstants<double>::pi * freq * t));
+                b.setSample(0, i, s); b.setSample(1, i, s);
+            }
+            return b;
+        };
+
+        // Enabled phase: the spectral bell must boost its own frequency (+6 dB)
+        // and the spectral engine must be active.
+        MidiBuffer midi;
+        const int settle = 40;               // cover the 768-sample OLA group delay
+        for (int k = 0; k < settle; ++k) {
+            AudioBuffer<float> b = sineCont(200.0, k * block, block);
+            proc9.processBlock(b, midi);
+        }
+        {
+            AudioBuffer<float> in = sineCont(200.0, settle * block, block);
+            AudioBuffer<float> inCopy(in);
+            AudioBuffer<float> b(in);
+            proc9.processBlock(b, midi);
+            check("spectral bell +6 dB @200 boosts 200 Hz sine",
+                  measureGainDb(inCopy, b), 6.0, 0.8);
+        }
+        check("spectral path active while band enabled",
+              proc9.getBank().getSpectral().anyActive() ? 1.0 : 0.0, 1.0, 0.0);
+
+        // Disable through the drain path (host automation clears "en0"): the bell
+        // must stop applying AND cfg_.enabled must go false so anyActive() is false
+        // and the bus leaves the spectral path.
+        set9("en0", 0.0);
+        const int off = settle + 1;
+        for (int k = 0; k < off; ++k) {
+            AudioBuffer<float> b = sineCont(200.0, (settle + 1 + k) * block, block);
+            proc9.processBlock(b, midi);
+        }
+        {
+            AudioBuffer<float> in = sineCont(200.0, (settle + 1 + off) * block, block);
+            AudioBuffer<float> inCopy(in);
+            AudioBuffer<float> b(in);
+            proc9.processBlock(b, midi);
+            check("P-1 spectral bell off -> unity @200", measureGainDb(inCopy, b), 0.0, 0.5);
+        }
+        check("P-1 spectral path inactive after disable",
+              proc9.getBank().getSpectral().anyActive() ? 1.0 : 0.0, 0.0, 0.0);
+        // Re-enable must work too (mirror of the same trap on the enable side).
+        set9("en0", 1.0);
+        const int re = settle + 1 + off + 1;
+        for (int k = 0; k < off; ++k) {
+            AudioBuffer<float> b = sineCont(200.0, (re + k) * block, block);
+            proc9.processBlock(b, midi);
+        }
+        {
+            AudioBuffer<float> in = sineCont(200.0, (re + off) * block, block);
+            AudioBuffer<float> inCopy(in);
+            AudioBuffer<float> b(in);
+            proc9.processBlock(b, midi);
+            check("P-1 re-enable restores spectral bell", measureGainDb(inCopy, b), 6.0, 0.8);
+        }
+    }
+
     proc->releaseResources();
 
     printf(failures == 0 ? "\nALL PROCESSOR TESTS PASSED\n" : "\n%d PROCESSOR TEST(S) FAILED\n", failures);

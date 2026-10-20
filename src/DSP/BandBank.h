@@ -577,6 +577,21 @@ public:
         autoGainDirty_ = true;
     }
 
+    // P-1: the ONLY sanctioned way to turn a band off. Snapshots the live
+    // params, flips enabled on the snapshot, and routes through setBandParams
+    // — which propagates cfg.enabled=false to the SpectralEngine for AsymBell
+    // bands. Mutating bands[i].params.enabled directly BEFORE this call makes
+    // setBandParams silently no-op via its params-equality early return, so
+    // the spectral bell would keep being applied (cfg_.enabled stuck true) and
+    // the whole bus would stay on the 768-sample spectral OLA path.
+    void disableBand(int i) {
+        if (i < 0 || i >= kMaxBands) return;
+        if (!bands[i].params.enabled) return;   // already off: nothing to propagate
+        BandParams p = bands[i].params;         // snapshot live params
+        p.enabled = false;
+        setBandParams(i, p);                    // propagates cfg.enabled=false
+    }
+
     // scL/scR (may be null) = side-chain input for bands with params.sc == 1.
     // AsymBell bands are bypassed in the biquad loop and applied by the
     // spectral engine (which delays its output by its latency).

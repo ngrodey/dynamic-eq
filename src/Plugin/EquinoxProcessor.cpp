@@ -156,7 +156,12 @@ void EquinoxProcessor::drainParams() {
     for (int i = 0; i < eqx::kMaxBands; ++i) {
         auto* enP = dynamic_cast<AudioParameterBool*>(apvts.getParameter(bandParamId(i, "en")));
         if (!enP || !enP->get()) {
-            if (bank_.bands[i].params.enabled) { bank_.bands[i].params.enabled = false; bank_.updateAutoGain(); }
+            // P-1 fix: route through BandBank::disableBand so the spectral
+            // engine's band config is updated (cfg.enabled=false). The old
+            // direct bands[i].params.enabled = false never reached
+            // SpectralEngine::setBandConfig, leaving AsymBell bands applied
+            // and the bus stuck on the 768-sample spectral path.
+            bank_.disableBand(i);
             continue;
         }
         eqx::BandParams bp = bank_.bands[i].params;
@@ -281,7 +286,18 @@ void EquinoxProcessor::setBandEnabled(int band, bool enabled) {
     if (band < 0 || band >= eqx::kMaxBands) return;
     if (auto* p = apvts.getParameter(bandParamId(band, "en")))
         p->setValueNotifyingHost(enabled ? 1.0f : 0.0f);
-    bank_.bands[band].params.enabled = enabled;
+    // P-1 fix: route through the bank so SpectralEngine::setBandConfig sees
+    // the change. Direct mutation of params.enabled here also poisoned the
+    // enable direction: a directly-set true made the next drainParams()
+    // compute bp == bands[i].params and no-op via the params-equality early
+    // return, leaving a re-enabled AsymBell with cfg.enabled stuck false.
+    if (enabled) {
+        eqx::BandParams bp = bank_.bands[band].params;
+        bp.enabled = true;
+        bank_.setBandParams(band, bp);
+    } else {
+        bank_.disableBand(band);
+    }
     bank_.updateAutoGain();
 }
 
