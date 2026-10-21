@@ -1,0 +1,85 @@
+NOTE first-chance C++ EH at 00007FFB33F0408A (benign if the probe keeps running)
+DEBUG peer1=000002A89195CF00 editor bounds=0 0 1000 620
+DEBUG editor children: S(0 0 752 594) S(752 0 248 594) S(16 16 660 198) S(0 594 240 26) S(240 594 110 26) S(350 594 120 26) S(470 594 100 26) S(982 602 18 18)
+DEBUG ctl parent=000002A891AB6180 ctl bounds=16 16 660 198 showing=1
+DEBUG getComponentAt(316,26)=000002A891AB6458 want ctl=000002A891AB6458
+DEBUG apvts children=460 names: PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM EqxUi
+ok     U2b-1 starts docked
+ok     U2b-1 panel parent is the editor
+ok     U2b-1 panel x (default persisted)                        got      16  want      16
+ok     U2b-1 panel y                                            got      16  want      16
+ok     U2b-1 detach glyph x                                     got     636  want     636
+ok     U2b-1 detach glyph y                                     got       2  want       2
+ok     U2b-1 strip child == detach glyph only
+ok     U2b-1 strip hit-tests to panel around glyph
+ok     U2b-1 glyph point hit-tests to detachButton
+ok     U2b-1 persisted state initialised docked=1               got       1  want       1
+ok     U2b-2 docked strip drag moves panel x                    got      92  want      92
+ok     U2b-2 docked strip drag moves panel y                    got      66  want      66
+ok     U2b-2 docked drag persisted panelX                       got      92  want      92
+ok     U2b-2 docked drag persisted panelY                       got      66  want      66
+STEP setPeer ok
+STEP underMouse ok
+STEP press ok
+STEP release ok; isDetached=1
+ok     U2b-3 click detached the panel
+ok     U2b-3 float window exists
+ok     U2b-3 panel parent == float window
+ok     U2b-3 float window is top-level
+ok     U2b-3 panel fills window at (0,0) x                      got       0  want       0
+ok     U2b-3 panel fills window at (0,0) y                      got       0  want       0
+ok     U2b-3 window width == panel width                        got     660  want     660
+ok     U2b-3 window height == panel height                      got     198  want     198
+ok     U2b-3 window floats at last screen x                     got      92  want      92
+ok     U2b-3 window floats at last screen y                     got      66  want      66
+ok     U2b-3 state docked=0                                     got       0  want       0
+ok     U2b-3 state floatX                                       got      92  want      92
+ok     U2b-3 state floatY                                       got      66  want      66
+ok     U2b-4 float window has a (synthetic) peer
+ok     U2b-4 inert: panel still parented to window
+ok     U2b-4 inert: panel unmoved in window x                   got       0  want       0
+ok     U2b-4 inert: panel unmoved in window y                   got       0  want       0
+ok     U2b-4 inert: window unmoved x                            got      92  want      92
+ok     U2b-4 inert: window unmoved y                            got      66  want      66
+ok     U2b-5 moved() persisted floatX                           got     420  want     420
+ok     U2b-5 moved() persisted floatY                           got     300  want     300
+ok     U2b-5 panel still fills window                           got       0  want       0
+ok     U2b-6 click re-docked
+ok     U2b-6 panel parent back to editor
+ok     U2b-6 panel re-seated at persisted x                     got      92  want      92
+ok     U2b-6 panel re-seated at persisted y                     got      66  want      66
+ok     U2b-6 state docked=1                                     got       1  want       1
+ok     U2b-6 last float rect kept floatX                        got     420  want     420
+ok     U2b-6 last float rect kept floatY                        got     300  want     300
+ok     U2b-7 host has at least one display
+ok     U2b-7 clamped window x into main display                 got    2520  want    2520
+ok     U2b-7 clamped window y into main display                 got    1370  want    1370
+ok     U2b-7 clamped top-left on-screen
+ok     U2b-7 clamped position persisted floatX                  got    2520  want    2520
+ok     U2b-7 clamped position persisted floatY                  got    1370  want    1370
+ok     U2b-8 close button re-docked
+ok     U2b-8 panel back under editor
+ok     U2b-8 state docked=1 after close                         got       1  want       1
+ok     U2b-8 panel re-seated x                                  got      92  want      92
+ok     U2b-9 restored state docked                              got       1  want       1
+ok     U2b-9 restored state panelX                              got      92  want      92
+ok     U2b-9 restored state panelY                              got      66  want      66
+ok     U2b-9 restored state floatX                              got    2520  want    2520
+ok     U2b-9 restored state floatY                              got    1370  want    1370
+ok     U2b-9 reopen docked
+ok     U2b-9 reopen parent is new editor
+ok     U2b-9 reopen panel at persisted x                        got      92  want      92
+ok     U2b-9 reopen panel at persisted y                        got      66  want      66
+ok     U2b-9 resize seats panel at canvas left                  got       0  want       0
+ok     U2b-9 resize shrinks panel to canvas w                   got     630  want     630
+ok     U2b-9 resize keeps persisted panelX                      got     340  want     340
+ok     U2b-9 panel dies with editor (silent re-dock safe)
+ok     U2b-10 reopen floating from state
+ok     U2b-10 floating panel parented to window
+ok     U2b-10 window at persisted float x                       got     222  want     222
+ok     U2b-10 window at persisted float y                       got     111  want     111
+ok     U2b-10 window size == panel size                         got  130680  want  130680
+ok     U2b-10 float window dies with editor
+ok     U2b-10 panel dies with editor
+
+U2b probe: 0 failure(s)

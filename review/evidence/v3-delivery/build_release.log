@@ -1,0 +1,457 @@
+MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+
+  Checking File Globs
+  1>Checking Build System
+  Generating equinox-dpeq-plugin_artefacts/JuceLibraryCode/equinox-dpeq-plugin_resources.rc
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  equinox-dpeq-plugin_rc_lib.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin_rc_lib.dir\Release\equinox-dpeq-plugin_rc_lib.lib
+  Building VST3 manifest helper for equinox-dpeq-plugin
+  -- Selecting Windows SDK version 10.0.22000.0 to target Windows 10.0.26300.
+  -- Configuring done (0.0s)
+  -- Generating done (0.1s)
+  -- Build files have been written to: C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/build/vst3_helpers/equinox-dpeq-plugin
+  MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+  
+    1>Checking Build System
+    Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/build/_deps/juce-src/extras/Build/CMake/juce_vst3_helper/CMakeLists.txt
+    juce_VST3ManifestHelper.cpp
+    vst3_helper.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\vst3_helpers\equinox-dpeq-plugin\vst3_helper.exe
+    Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/build/_deps/juce-src/extras/Build/CMake/juce_vst3_helper/CMakeLists.txt
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  EquinoxProcessor.cpp
+  EQDisplay.cpp
+  Editor.cpp
+  Dial.cpp
+  BandControls.cpp
+  BandListPanel.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(41,36): warning C4458: declaration of 'z1' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EquinoxProcessor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EquinoxProcessor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z2' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EquinoxProcessor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EquinoxProcessor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\PitchTracker.h(123,25): warning C4100: 'target': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EquinoxProcessor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\SpectralEngine.h(240,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EquinoxProcessor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\UiTokens.h(70,27): warning C4996: 'juce::Font::Font': Use the constructor that takes a FontOptions argument (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Dial.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Dial.cpp(95,26): warning C4996: 'juce::Font::Font': Use the constructor that takes a FontOptions argument [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\UiTokens.h(70,27): warning C4996: 'juce::Font::Font': Use the constructor that takes a FontOptions argument (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EQDisplay.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\UiTokens.h(70,27): warning C4996: 'juce::Font::Font': Use the constructor that takes a FontOptions argument (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandControls.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\UiTokens.h(70,27): warning C4996: 'juce::Font::Font': Use the constructor that takes a FontOptions argument (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(41,36): warning C4458: declaration of 'z1' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Editor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Editor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z2' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Editor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Editor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(41,36): warning C4458: declaration of 'z1' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EQDisplay.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EQDisplay.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z2' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EQDisplay.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EQDisplay.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(41,36): warning C4458: declaration of 'z1' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandControls.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandControls.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z2' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandControls.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandControls.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(41,36): warning C4458: declaration of 'z1' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z2' hides class member (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\Biquad.h(24,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\PitchTracker.h(123,25): warning C4100: 'target': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Editor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\PitchTracker.h(123,25): warning C4100: 'target': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EQDisplay.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\PitchTracker.h(123,25): warning C4100: 'target': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandControls.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\PitchTracker.h(123,25): warning C4100: 'target': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\SpectralEngine.h(240,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Editor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\SpectralEngine.h(240,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EQDisplay.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\SpectralEngine.h(240,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandControls.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\DSP\SpectralEngine.h(240,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\UiTokens.h(70,27): warning C4996: 'juce::Font::Font': Use the constructor that takes a FontOptions argument (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EquinoxProcessor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\UiTokens.h(70,27): warning C4996: 'juce::Font::Font': Use the constructor that takes a FontOptions argument (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\Editor.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EQDisplay.cpp(486,33): warning C4996: 'juce::Font::Font': Use the constructor that takes a FontOptions argument [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp(181,11): warning C4458: declaration of 'proc' hides class member [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.h(111,23): message : see declaration of 'BandListPanel::proc' (compiling source file C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\BandListPanel.cpp) [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\src\Plugin\EquinoxProcessor.cpp(272,78): warning C4100: 'numChans': unreferenced formal parameter [C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin.vcxproj]
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  equinox-dpeq-plugin.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin_artefacts\Release\equinox-dpeq-plugin_SharedCode.lib
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  juce_audio_plugin_client_AAX.cpp
+  juce_audio_plugin_client_AAX_utils.cpp
+  juce_audio_plugin_client_ARA.cpp
+  juce_audio_plugin_client_LV2.cpp
+  juce_audio_plugin_client_Standalone.cpp
+  juce_audio_plugin_client_Unity.cpp
+  juce_audio_plugin_client_VST2.cpp
+  juce_audio_plugin_client_VST3.cpp
+  Generating Code...
+     Creating library C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.lib and object C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.exp
+  Generating code
+  Finished generating code
+  equinox-dpeq-plugin_VST3.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\equinox-dpeq-plugin_artefacts\Release\VST3\equinox-dpeq-plugin.vst3\Contents\x86_64-win\equinox-dpeq-plugin.vst3
+  removing moduleinfo.json
+  creating C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3/Contents/Resources/moduleinfo.json
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  AnalyzerTests.cpp
+  eqx-analyzer-tests.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-analyzer-tests.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  gui_evidence_harness.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-gui-tests.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-gui-tests.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  ProcessorTests.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-processor-tests.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-processor-tests.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  SpectralProbe.cpp
+  eqx-spectral-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-spectral-probe.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  FilterTests.cpp
+  eqx-tests.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-tests.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  u2_panel_drag_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u2-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-u2-probe.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  u2b_detach_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u2b-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-u2b-probe.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  u3_synthetic_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u3-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-u3-probe.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  u3b_gesture_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u3b-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-u3b-probe.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  u4_context_groups_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u4-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-u4-probe.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt
+  u5_selection_sync_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u5-probe.vcxproj -> C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\build\Release\eqx-u5-probe.exe
+  Building Custom Rule C:/Users/ngrod/equinox-dpeq/.worktrees/v3-gate/CMakeLists.txt

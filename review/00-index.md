@@ -212,3 +212,23 @@ main-tree 17:27 run corroborates, the baseline of record is a **fresh commit-pin
 "OVERALL: PASS (0 failed checks across 6 groups)" (`review/evidence/gui_harness_suite_log.txt`, full
 gui log `review/evidence/_run_gui-harness_eqx-gui-tests.txt`). Counterfactual for the old red: same
 worktree family at 5073fbd/3af27eb showed exit 2 on exactly the two stale checks.
+
+---
+
+## Addendum — V3 delivery gate (t_cc341dae): final artifact installed
+
+Final gate on the settled polish chain. Pinned worktree `.worktrees/v3-gate` @ `09fc2fa`
+(`src/`+`tests/`+`CMakeLists.txt` byte-identical to settled HEAD `519c36e` — the 09fc2fa..519c36e
+diff is review evidence only): full clean Debug + Release builds both exit 0, zero errors.
+Battery **11 suites × 2 configs = 22/22 exit 0** (incl. `eqx-gui-tests` "OVERALL: PASS (0 failed
+checks across 6 groups)" — the `[EQX-ARC-1]` contract went green after `fa26e15` + harness refresh
+`bca4d6c`). Release VST3 **reinstalled 2026-10-20 18:17** (installed dll sha256 `4cce8df9…a523`
+byte-identical to the pinned artefact; V2's install backed up to `build/backup-installed-20261020-v2.vst3/`).
+HANDOFF.md / README.md close the full chain and state the USER-side Ableton checklist once for this
+final artifact; P-7 fully closed in `review/02-analysis/delivery-hygiene.md`.
+
+**SOURCES (what you'll find deeper):** `review/evidence/v3-delivery/` — `suite_exits.txt` (all 22
+exit codes), `Debug_<suite>.log` / `Release_<suite>.log` (full per-suite outputs, 22 files),
+`build_debug.log` / `build_release.log` / `configure.log` / `build_exits.txt` (worktree-pinned full
+rebuild logs). Install provenance: mtime + sha256 verification recorded in the V3 card metadata and
+HANDOFF.md.

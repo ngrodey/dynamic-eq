@@ -20,6 +20,13 @@ is enforced only by card-chaining discipline. **B1 is the hard prerequisite for 
   Release bundle reinstalled **2026-10-20 09:22** (dll sha256 `06046b28…077c5`; stale bundle backed up to
   `build/backup-installed-20261015.vst3/`). P-7 core-fixes gate done; a **second** reinstall follows via
   V3 (t_cc341dae) after the polish chain (U2b `8709099`, U4, U3b, U5, U6, EQX-ARC-1).
+- **CLOSED 2026-10-20 by V3 (t_cc341dae) — FINAL install:** full polish chain built from pinned
+  `09fc2fa` (worktree `.worktrees/v3-gate`; clean Debug+Release both exit 0, zero errors), 11-suite
+  battery **22/22 exit 0** in both configs (logs `review/evidence/v3-delivery/`), Release bundle
+  reinstalled **2026-10-20 18:17** (dll sha256 `4cce8df9…a523` byte-identical to the pinned artefact;
+  V2's install backed up to `build/backup-installed-20261020-v2.vst3/`). Settled HEAD `519c36e` differs
+  from the pin by review evidence only. The DAW now carries core fixes + the full UI polish chain; the
+  USER-side Ableton checklist is stated once in HANDOFF.md for this final artifact.
 
 ## P-9 — Scratch cruft  [LOW]
 - `scratch_min2.cpp` at repo root (10-18 mono-segfault repro — historically valuable, not build-integrated).

@@ -1,35 +1,43 @@
 # Session Handoff — Equinox Dynamic EQ
 
-**Updated 2026-10-20 by the V2 delivery gate (card t_bb5a39a7).** The 2026-10-15
-session handoff is preserved as history at the bottom.
+**Updated 2026-10-20 by the V3 final delivery gate (card t_cc341dae).** This gate
+reinstalls the plugin with the **complete UI polish chain** on top of the V2 core
+fixes; the installed bundle is the FINAL artifact the USER-side checklist below is
+stated for. The V2 gate details and the 2026-10-15 session handoff are preserved
+as history at the bottom.
 
-## Verified state as of 2026-10-20 (V2 delivery gate)
+## Verified state as of 2026-10-20 (V3 final delivery gate)
 
-- Git repo active (baseline `b4ce5fe`). This gate built from a pinned checkout
-  of `f18a585` (U1 dial fix, P-1, P-2, U3, B4 tests, U2, U0 refactor, V1 GUI
-  harness). Polish-chain work landing after that point (U2b committed
-  `8709099`; EQX-ARC-1 dial fix in flight) is deliberately NOT in this install
-  — it arrives with the V3 reinstall.
-- Clean Debug + Release rebuild performed from a pinned worktree
-  (`.worktrees/v2-gate` @ `f18a585`, VS 2022 generator): both exit 0.
-- **Release VST3 REINSTALLED for Ableton: 2026-10-20 09:22** at
+- Git repo active (baseline `b4ce5fe`). This gate built from a pinned checkout of
+  `09fc2fa` (post-polish-chain HEAD): full clean Debug + Release rebuilds from a
+  pinned worktree (`.worktrees/v3-gate`, VS 2022 generator), both exit 0 with
+  zero compiler/linker errors. The settled HEAD `519c36e` differs from the pin
+  only by review evidence/notes (no `src/`, `tests/` or `CMakeLists.txt` change),
+  so the installed dll is byte-current for the final tree.
+- **Release VST3 REINSTALLED for Ableton: 2026-10-20 18:17** at
   `C:\Program Files\Common Files\VST3\equinox-dpeq-plugin.vst3`
-  (module dll sha256 `06046b285d293b73…baa077c5`, byte-identical to the pinned
-  Release artefact). The stale 2026-10-15 bundle was backed up to
-  `build/backup-installed-20261015.vst3/` before replacement. In Live:
-  Preferences → Plug-ins & Media → VST3 → **Re-Scan** to pick up the new build.
-- All headless suites re-run green in **both Debug and Release** (full logs in
-  `review/evidence/v2-delivery/`):
+  (module dll sha256 `4cce8df90b136e0a…26a8a523`, byte-identical to the pinned
+  Release artefact; `moduleinfo.json` sha256 `4c50210f…de003fd` matching). V2's
+  install (2026-10-20 09:22, dll `06046b285d293b73…baa077c5`) was backed up to
+  `build/backup-installed-20261020-v2.vst3/` before replacement; the original
+  stale 2026-10-15 bundle remains backed up at
+  `build/backup-installed-20261015.vst3/`. In Live: Preferences → Plug-ins &
+  Media → VST3 → **Re-Scan** to pick up the new build.
+- Full battery re-run green in **both Debug and Release** at the pinned tree —
+  11 headless suites × 2 configs, **22/22 exit 0** (full logs in
+  `review/evidence/v3-delivery/`):
   - eqx-tests 77 assertions / 0 FAIL · eqx-analyzer-tests 7 / 0
   - eqx-processor-tests 42 / 0 (includes B2 latency, B3 mono-safety, B4
     state-roundtrip / spectral-through-processor / MIDI-note / side-chain
     routing tests)
   - eqx-spectral-probe PASS (tracked pitch 220.3 Hz, tracked-band gain 6.05 dB)
-  - eqx-u2-probe 0 failures · eqx-u3-probe 0 failures
-  - eqx-gui-tests (V1 harness, headless): core acceptance **PASS** (T-B 8/8,
-    U1 core 9/9, U2 9/9, U3-1 7/7, U3-2 6/6); the 4 named `[EQX-ARC-1]`
-    paint-contract checks remain red **by design** as a regression guard until
-    fix card `t_937adece` lands (harness exit 4 == exactly those 4 checks).
+  - eqx-gui-tests (V1 harness, assertions refreshed at `bca4d6c`): **OVERALL
+    PASS — 47 checks across 6 groups, 0 failed**, including the `[EQX-ARC-1]`
+    dial paint contract, now green after fix `fa26e15` (the "red by design"
+    regression-guard era is closed)
+  - eqx-u2-probe, eqx-u2b-probe (rail-clamp contracts of `5073fbd`),
+    eqx-u3-probe, eqx-u3b-probe (incl. the R9 node-contrast P0 section),
+    eqx-u4-probe and eqx-u5-probe — 0 failures each.
 
 ## Closed board items
 
@@ -39,12 +47,11 @@ session handoff is preserved as history at the bottom.
 - **UI issue #1 (dial slash)** — pointer is now a chrome tick outside the value
   ring +  hub dot (`614896f`), harness-proven (U1 core 9/9). Residual named
   defect **EQX-ARC-1** (band-coloured slash across the dial face from misused
-  `Path::addArc` args) — fix committed `fa26e15` (green exit 0 in the insulated
-  worktree; main-tree harness calibration fold-in still mid-flight), arrives in
-  the DAW via the V3 reinstall, not this one.
+  `Path::addArc` args) — fixed `fa26e15`; the arc paint contract is green in
+  the harness of the installed build.
 - **UI issue #2 (panel drag dead zone)** — 0..22 title strip reserved, drag
-  restored (`262c465`), harness-proven (U2 9/9). True top-level detach is a
-  polish-chain item (U2b).
+  restored (`262c465`), harness-proven (U2 9/9). True top-level detach shipped
+  via U2b (`8709099` + rail-clamp fix `5073fbd`) — installed by this gate.
 - **UI issue #3 / P-10 (GUI verification)** — CLOSED: tiered headless GUI
   evidence harness `eqx-gui-tests` (`f18a585`, see
   `review/03-dossiers/v1-gui-harness.md`).
@@ -54,30 +61,46 @@ session handoff is preserved as history at the bottom.
   MIDI tracking, side-chain routing) — `7315f18`, 42/42.
 - P-8 (no git) and P-9 (scratch cruft) closed at baseline `b4ce5fe`.
 
-## Still in flight (polish chain — lands AFTER this install)
+## Closed by this gate — UI polish chain shipped (was "Still in flight")
 
-U2b panel detach (committed `8709099`, awaiting install), U4 context groups,
-U3b gesture/bracket pass, U5 band list, U6 token pass, plus the EQX-ARC-1 dial
-fix (committed `fa26e15`, awaiting install + harness calibration fold-in). A
-**second Release reinstall** follows after that chain via card **V3
-(t_cc341dae)** — until then the DAW carries the verified CORE fixes only
-(pinned `f18a585`).
+- **EQX-ARC-1** dial-slash fix `fa26e15`, with committed harness assertion
+  refresh `bca4d6c` — arc paint contract green in the installed build.
+- **U2b** true-float panel detach `8709099`, plus **U2B-RAIL** clamp fix
+  `5073fbd` (one rail-aware clamp rect; U2b probe green incl. re-seat and
+  narrow-canvas contracts).
+- **U4** context-sensitive control groups `d05bd9d` (dim + disable per band
+  state; dimmed ≠ hidden, layout-locked).
+- **U3b** EQDisplay gesture & affordance pass `365da5b`.
+- **U5** band list rail + three-view selection sync `f4a184f`.
+- **U6 / R9** accessibility token pass `3af27eb` (UiTokens.h, 11 px font floor,
+  tabular readouts, hint-pill contrast fix) and the **R9 follow-up** `0876a2a`
+  (unselected band-node alpha 0.75 → all six hues ≥ 3:1 on the viewport).
 
-## Remaining USER-side checklist (Ableton — needs your ears/eyes)
+No board items remain in flight for the delivery chain. Non-gate lane residue
+left for owners: uncommitted `review/02-analysis/card-map.md` edits and
+regenerated `review/evidence/*.png` churn from earlier main-tree probe runs.
 
-1. **Delay compensation ON** in Live (Options → Delay Compensation) so the
+## USER-side checklist (Ableton — for the FINAL installed artifact, stated once)
+
+1. **Ableton VST3 Re-Scan** (Preferences → Plug-ins & Media → enable VST3 →
+   Re-Scan), then load **Plug-ins → Effects → Equinox Dynamic EQ**.
+2. **Delay compensation ON** in Live (Options → Delay Compensation) so the
    768-sample spectral path time-aligns.
-2. **768-sample alignment check**: impulse/click test with spectral bands ON vs
+3. **768-sample alignment check**: impulse/click test with spectral bands ON vs
    OFF — output must stay time-aligned (the probe already proves engine-side
    alignment; this confirms it through Live).
-3. **Side-chain tracking check**: route a side-chain source, set a band's Track
+4. **Side-chain tracking check**: route a side-chain source, set a band's Track
    Source to Side Chain, confirm the band rides the side-chain pitch
    (engine-proven headless; confirm in the DAW).
-4. **UI fixes visually confirmed** in Live: dial pointer is an outside tick +
-   hub dot (a faint coloured slash across the dial face is still present —
-   known defect EQX-ARC-1, fix in transit); BandControls panel draggable by its
-   title strip; double-click on the display adds distinct band slots; threshold
-   drag wins over the Q ring near threshold.
+5. **UI issues visually confirmed** in Live — all polish items are now
+   installed: dial pointer is an outside tick + hub dot with **no coloured
+   slash across the dial face**; BandControls draggable by its title strip and
+   detachable via the strip glyph (true top-level float); the 24-slot band list
+   rail on the right with selection synced across canvas node / panel header /
+   list row; inapplicable control groups visibly dimmed per band type / Dynamic
+   state; double-click on the display adds distinct band slots; threshold drag
+   wins over the Q ring near threshold; unselected band nodes legible against
+   the background.
 
 ---
 

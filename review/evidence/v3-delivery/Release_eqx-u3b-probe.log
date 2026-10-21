@@ -1,0 +1,63 @@
+ok     B1 freq0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 freq0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 gain0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 gain0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 q0  brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B1 thr brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B1 freq0 lands at target                             got  2258.4866  want  2258.4865 (tol 3.000)
+ok     B1 gain0 lands at target                             got    -6.0000  want    -6.0000 (tol 0.200)
+ok     B1 q0 value untouched                                got     0.4000  want     0.4000 (tol 0.005)
+ok     B1 thr0 value untouched                              got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B2 thr0 dragged (12px slop hit)                      got   -10.8000  want   -10.8000 (tol 0.300)
+ok     B2 q0 NOT stolen                                     got     0.4000  want     0.4000 (tol 0.005)
+ok     B2 gain0 untouched                                   got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B2 freq0 untouched                                   got   999.9999  want  1000.0000 (tol 0.500)
+ok     B2 thr0 begins == 1                                  got     1.0000  want     1.0000 (tol 0.001)
+ok     B2 thr0 ends   == 1                                  got     1.0000  want     1.0000 (tol 0.001)
+ok     B2 q0  brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B3 pad-drag moved freq0                              got  4965.3369  want  4965.3371 (tol 3.000)
+ok     B3 pad-drag moved gain0                              got    -1.2000  want    -1.2000 (tol 0.200)
+ok     B3 thr0 NOT hijacked                                 got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B3 q0 untouched                                      got     0.4000  want     0.4000 (tol 0.005)
+ok     B3 freq0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B3 gain0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 ring drag lands on formula                        got     0.2933  want     0.2933 (tol 0.020)
+ok     B4 q0 begins == 1                                    got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 q0 ends   == 1                                    got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 freq0 brackets == 0                               got     0.0000  want     0.0000 (tol 0.001)
+ok     B4 gain0 brackets == 0                               got     0.0000  want     0.0000 (tol 0.001)
+ok     B4 freq0 value untouched                             got   999.9999  want  1000.0000 (tol 0.500)
+ok     B4 thr0 value untouched                              got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B5 stray mouseUp brackets == 0                       got     0.0000  want     0.0000 (tol 0.001)
+ok     B5 values untouched                                  got   999.9999  want  1000.0000 (tol 0.500)
+ok     B6 dial drag begins == 1                             got     1.0000  want     1.0000 (tol 0.001)
+ok     B6 dial drag ends   == 1                             got     1.0000  want     1.0000 (tol 0.001)
+ok     B6 dial value landed                                 got    75.0000  want    75.0000 (tol 0.500)
+ok     B6 stray dial mouseUp adds no pair                   got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick begins == 2                            got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick ends   == 2                            got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick value                                  got    78.0000  want    78.0000 (tol 0.500)
+ok     B7 second wheel tick begins == 3                     got     3.0000  want     3.0000 (tol 0.001)
+ok     B7 second wheel tick ends   == 3                     got     3.0000  want     3.0000 (tol 0.001)
+ok     B7 second tick value                                 got    81.0000  want    81.0000 (tol 0.500)
+ok     P0 unselected node core >= 3.0:1 on viewport (purple) got       3.34  floor       3.00
+           core median #7E56B2 from 8 px
+ok     P0 unselected node core >= 3.0:1 on viewport (blue)  got       4.49  floor       3.00
+           core median #3683C3 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (green) got       6.27  floor       3.00
+           core median #48AA70 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (yellow) got      10.45  floor       3.00
+           core median #CACA54 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (orange) got       5.75  floor       3.00
+           core median #BE8636 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (red)   got       3.45  floor       3.00
+           core median #BA4444 from 4 px
+ok     P0 all six node cores sampled >= 4 clean px
+       [png] C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\review\evidence\u6b_r9_nodes_unselected.png  (900x500)
+           selected red core median #EF5350 from 4 px
+ok     P0 selected red node brighter than unselected (luminance x1000) got     101.26  floor      15.00
+ok     P0 selected red node carries text.raised ring pixels (>= 8)
+ok     P0 unselected red node carries NO ring pixels
+       [png] C:\Users\ngrod\equinox-dpeq\.worktrees\v3-gate\review\evidence\u6b_r9_nodes_selected.png  (900x500)
+
+U3b probe: 0 failure(s)

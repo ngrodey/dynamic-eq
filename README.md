@@ -8,10 +8,11 @@ morphing bells, spectral gating, and an interactive spectrum display.
 
 **Installed for Ableton:** Release build deployed to
 `C:\Program Files\Common Files\VST3\equinox-dpeq-plugin.vst3` — reinstalled
-**2026-10-20 09:22** with the V2 delivery-gate build (pinned HEAD `f18a585`:
-spectral disable fix P-1, dynamic latency P-2, dial pointer U1, panel drag U2,
-band-slot/threshold U3, B4 coverage). A second reinstall follows after the UI
-polish chain (card V3); see HANDOFF.md.
+**2026-10-20 18:17** by the V3 final delivery gate (pinned HEAD `09fc2fa`:
+V2 core fixes P-1/P-2/U1/U2/U3/B4 **plus the complete UI polish chain** — U2b
+detach + rail clamp, EQX-ARC-1 dial fix, U4 context groups, U3b gestures, U5
+band list, U6/R9 accessibility tokens). This is the final artifact; prior
+installs are backed up under `build/backup-installed-*.vst3/`. See HANDOFF.md.
 In Live: Preferences → Plug-ins & Media → enable VST3 → Re-Scan →
 **Plug-ins → Effects → Equinox Dynamic EQ**. The plugin reports its spectral
 latency dynamically (0 / 768 samples via `setLatencySamples`) so Live
@@ -99,13 +100,15 @@ Artifacts:
 - VST3: `build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3`
   — copy to `C:\Program Files\Common Files\VST3\` to load in Ableton
 - Tests: `build/Debug/eqx-tests.exe`, `eqx-analyzer-tests.exe`,
-  `eqx-processor-tests.exe`, `eqx-spectral-probe.exe`, `eqx-u2-probe.exe`,
-  `eqx-u3-probe.exe`, `eqx-gui-tests.exe`
+  `eqx-processor-tests.exe`, `eqx-spectral-probe.exe`, `eqx-gui-tests.exe`,
+  `eqx-u2-probe.exe`, `eqx-u2b-probe.exe`, `eqx-u3-probe.exe`,
+  `eqx-u3b-probe.exe`, `eqx-u4-probe.exe`, `eqx-u5-probe.exe`
 
 ## Tests
 
-Verified 2026-10-20 (V2 delivery gate) in **both Debug and Release** — full
-logs in `review/evidence/v2-delivery/`:
+Verified 2026-10-20 (V3 final delivery gate, pinned `09fc2fa`) in **both Debug
+and Release** — 11 suites × 2 configs, **22/22 exit 0**; full logs in
+`review/evidence/v3-delivery/`:
 
 - `eqx-tests` 77 / 0 — filter response accuracy, dynamic engagement gating,
   Mid/Side side-chain behavior, auto gain, transition glitch-freeness, state
@@ -117,12 +120,15 @@ logs in `review/evidence/v2-delivery/`:
 - `eqx-spectral-probe` PASS — impulse alignment, asymmetric bell skew, pitch
   tracking to 0.3 Hz accuracy (220.3 Hz), tracked-band gain at tracked pitch
   (6.05 dB), gate engagement
-- `eqx-u2-probe` / `eqx-u3-probe` 0 failures — panel drag + display gestures
-- `eqx-gui-tests` (headless GUI evidence harness, `tests/gui_evidence_harness.cpp`):
-  core acceptance PASS (geometry, dial pointer, title-strip drag, double-click
-  band slots, threshold-vs-Q). Its 4 `[EQX-ARC-1]` paint-contract checks are
-  kept red **on purpose** as a regression guard for the known dial-face slash
-  defect (fix card `t_937adece`); harness exit code == failed-check count.
+- `eqx-gui-tests` (headless GUI evidence harness, `tests/gui_evidence_harness.cpp`,
+  assertions refreshed `bca4d6c`): **OVERALL PASS — 47 checks across 6 groups**
+  (T-B geometry, U1 dial pointer, T-D arc paint contract, U2 title-strip drag,
+  U3-1/U3-2 display gestures), 0 failed; exit code == failed-check count. The
+  `[EQX-ARC-1]` contract went green after fix `fa26e15`.
+- `eqx-u2-probe`, `eqx-u2b-probe` (true-float detach + rail clamp),
+  `eqx-u3-probe`, `eqx-u3b-probe` (gesture brackets + band-node contrast
+  contract), `eqx-u4-probe` (context-sensitive groups) and `eqx-u5-probe`
+  (band list selection sync) — 0 failures each.
 
 ## Deprecated
 
