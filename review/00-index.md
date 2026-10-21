@@ -184,3 +184,31 @@ canvas-left seating + panel-shrink on resize). The 1 red is `eqx-gui-tests` exit
 worktree there: the committed V1 harness (f18a585) is stale vs the U2b strip glyph / dial changes, and
 the U6 baseline's gui-tests green rode on an uncommitted harness revision in-flight in t_9ad1b78d.
 Harness-refresh follow-up card created (t_e410e782).
+
+---
+
+## Addendum — GUI-HARNESS (t_e410e782): committed harness assertions match current UI contracts again
+
+**Harness-only commit at bca4d6c** (closes the 1 red carried out of the U2B-RAIL battery; hotspot
+`tests/gui_evidence_harness.cpp`, last committed at f18a585). The V1-era committed harness asserted
+pre-U2b / pre-ARC-1-fix contracts and was red on clean commit-pinned trees (U1 counterfactual ≥4 px,
+U2-1 "no child enters 0..22 title strip"). Refresh, assertions-only (27+/6−, no `src/Plugin`, no
+layout/behavior change):
+
+- **U1 counterfactual** re-calibrated ≥4 → ≥2 px with measurements, not guesswork: after the ARC-1 fix
+  (fa26e15) the counterfactual's own legacy 1 px pointer line measures **3 px** inside the ring while
+  all four live dial configs measure **0 px** — the discrimination proof (slash-crossed vs clean dial)
+  stands with margin. The old ≥4 was calibrated against the buggy `Dial::paint` base whose phantom-arc
+  connector contributed the bulk of the then-405 px.
+- **U2-1** now encodes the U2b contract (8709099): the 18 px detach glyph at the strip's right end is
+  the **one sanctioned** 0..22 title-strip child; every other child must stay below it — plus a new
+  hit-test check that glyph point x=645 resolves to `detachButton`. Semantics preserved, coverage up.
+- **T-D header note** updated: EQX-ARC-1 is fixed, so the arc contract no longer "fails by design".
+
+Provenance: the landed revision is the abandoned main-tree WIP held by t_9ad1b78d (which completed at
+0876a2a without committing it); landed per t_e410e782 DONE-WHEN after independent verification — the
+main-tree 17:27 run corroborates, the baseline of record is a **fresh commit-pinned build of bca4d6c**
+(`.worktrees/gui-harness`): full 11-suite battery **11/11 exit 0** incl. `eqx-gui-tests`
+"OVERALL: PASS (0 failed checks across 6 groups)" (`review/evidence/gui_harness_suite_log.txt`, full
+gui log `review/evidence/_run_gui-harness_eqx-gui-tests.txt`). Counterfactual for the old red: same
+worktree family at 5073fbd/3af27eb showed exit 2 on exactly the two stale checks.

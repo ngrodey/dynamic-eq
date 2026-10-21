@@ -1,0 +1,39 @@
+# GUI-HARNESS battery (card t_e410e782) - full 11-suite battery on a commit-pinned build of bca4d6c
+# worktree .worktrees/gui-harness (detached at bca4d6c, clean tree), fresh VS2022 Debug build
+# (no pre-existing build dir; cmake configure + full build exit 0), run 2026-10-20 17:45-18:03 MDT
+# target list mirrors review/evidence/u6_suite_log.txt (11 suites, u2b last)
+eqx-tests exit=0
+eqx-analyzer-tests exit=0
+eqx-processor-tests exit=0
+eqx-spectral-probe exit=0
+eqx-u2-probe exit=0
+eqx-u3-probe exit=0
+eqx-u3b-probe exit=0
+eqx-u4-probe exit=0
+eqx-u5-probe exit=0
+eqx-gui-tests exit=0
+eqx-u2b-probe exit=0
+
+# eqx-gui-tests exit=0: "OVERALL: PASS (0 failed checks across 6 groups)" - full log kept at
+# review/evidence/_run_gui-harness_eqx-gui-tests.txt.
+# The two previously-failing checks (red at 3af27eb/5073fbd on the committed V1 harness, f18a585 era)
+# are green against the refreshed assertions of bca4d6c:
+#   'U1 counterfactual: legacy slash dial band px inside face (>=2 px)' ok - this pinned run measured
+#     counterfactual inside-ring band px=3 vs 0 px on all four live dial configs (purple n=0/0.5/1.0,
+#     red n=1.0). Discrimination 3-vs-0 preserved; the old >=4 threshold was calibrated against the
+#     pre-ARC-1-fix Dial::paint whose phantom-arc connector contributed the bulk of the then-405 px.
+#   'U2-1' group (3 checks) ok - detach glyph (U2b, 8709099) is the ONE sanctioned 0..22 title-strip
+#     child, no other child enters the strip, glyph point x=645 hit-tests to detachButton.
+# bca4d6c changed ONLY tests/gui_evidence_harness.cpp (27+/6-) - no src/Plugin, no layout/behavior
+# change; all other suites re-verified green unchanged.
+# Provenance: the landed revision is the abandoned main-tree WIP (file mtime 2026-10-20 09:33) held by
+# t_9ad1b78d; that lane completed at 0876a2a WITHOUT committing it (lane hygiene: foreign tests/ hunk
+# left for owner), so this card landed it per its DONE-WHEN with attribution, after independent
+# commit-pinned verification (main-tree 17:27 corroborating run: identical green lines).
+# Cross-ref: counterfactual baseline for the old red - review/evidence/u2b_rail_suite_log.txt
+# (10/11 at 5073fbd, gui-tests exit 2 on exactly these two stale checks).
+# lane_hygiene: this lane's pinned-worktree battery wrote evidence PNGs only to run-local dirs
+# (workspaces/t_e410e782/review/evidence + .worktrees/gui-harness/review/evidence) — main-tree
+# committed evidence PNGs NOT regenerated (their 17:27 churn came from earlier main-tree probe runs
+# during t_4206a99a diagnosis). Main-tree review/evidence/*.png churn + untracked _run_*.txt and
+# review/02-analysis/card-map.md foreign edits left for the review-lane owner per standing policy.
