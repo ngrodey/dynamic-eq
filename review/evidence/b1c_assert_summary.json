@@ -1,0 +1,218 @@
+{
+ "battery": {
+  "eqx-tests/release": {
+   "exit": 0,
+   "exit_ok": true,
+   "ok_checks": 77,
+   "fail_checks": 0,
+   "overall_pass": true
+  },
+  "eqx-analyzer-tests/release": {
+   "exit": 0,
+   "exit_ok": true,
+   "ok_checks": 7,
+   "fail_checks": 0,
+   "overall_pass": true
+  },
+  "eqx-processor-tests/release": {
+   "exit": 0,
+   "exit_ok": true,
+   "ok_checks": 42,
+   "fail_checks": 0,
+   "overall_pass": true
+  },
+  "eqx-gui-tests/release": {
+   "exit": 0,
+   "exit_ok": true,
+   "ok_checks": 54,
+   "fail_checks": 0,
+   "overall_pass": true
+  },
+  "eqx-tests/debug": {
+   "exit": 0,
+   "exit_ok": true,
+   "ok_checks": 77,
+   "fail_checks": 0,
+   "overall_pass": true
+  },
+  "eqx-analyzer-tests/debug": {
+   "exit": 0,
+   "exit_ok": true,
+   "ok_checks": 7,
+   "fail_checks": 0,
+   "overall_pass": true
+  },
+  "eqx-processor-tests/debug": {
+   "exit": 0,
+   "exit_ok": true,
+   "ok_checks": 42,
+   "fail_checks": 0,
+   "overall_pass": true
+  },
+  "eqx-gui-tests/debug": {
+   "exit": 0,
+   "exit_ok": true,
+   "ok_checks": 54,
+   "fail_checks": 0,
+   "overall_pass": true
+  }
+ },
+ "b1fix": {
+  "red_baseline": {
+   "range0_raw": 0.5,
+   "peak150": -26.67,
+   "px12_L": 0,
+   "px12_R": 0,
+   "px30_L": 1498,
+   "dyn_lvl": -5.46,
+   "dyn_eng": 1.0,
+   "tick_px": 0,
+   "group": [
+    "FAIL",
+    "7",
+    "3"
+   ]
+  },
+  "post_fix": {
+   "release": {
+    "nums": {
+     "range0_raw": 48.0,
+     "peak150": -26.67,
+     "px12_L": 343,
+     "px12_R": 556,
+     "px30_L": 1787,
+     "dyn_lvl": -5.46,
+     "dyn_eng": 0.517,
+     "tick_px": 132,
+     "group": [
+      "PASS",
+      "7",
+      "0"
+     ]
+    },
+    "checks": {
+     "range0_default_48": true,
+     "peak150_above_floor": true,
+     "wash12_painted": true,
+     "wash30_visible": true,
+     "dyn_lvl_covered": true,
+     "tick_painted": true,
+     "eng_implies_thr+range(-30,48)": true
+    },
+    "all": true,
+    "group_verdict": [
+     "PASS",
+     "7",
+     "0"
+    ]
+   },
+   "debug": {
+    "nums": {
+     "range0_raw": 48.0,
+     "peak150": -26.67,
+     "px12_L": 343,
+     "px12_R": 556,
+     "px30_L": 1787,
+     "dyn_lvl": -5.46,
+     "dyn_eng": 0.517,
+     "tick_px": 132,
+     "group": [
+      "PASS",
+      "7",
+      "0"
+     ]
+    },
+    "checks": {
+     "range0_default_48": true,
+     "peak150_above_floor": true,
+     "wash12_painted": true,
+     "wash30_visible": true,
+     "dyn_lvl_covered": true,
+     "tick_painted": true,
+     "eng_implies_thr+range(-30,48)": true
+    },
+    "all": true,
+    "group_verdict": [
+     "PASS",
+     "7",
+     "0"
+    ]
+   }
+  }
+ },
+ "scenarios_12": {
+  "100Hz@12": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "100Hz@30": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "100Hz@60": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "200Hz@12": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "200Hz@30": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "200Hz@60": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "300Hz@12": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "300Hz@30": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "300Hz@60": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "1000Hz@12": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "1000Hz@30": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  },
+  "1000Hz@60": {
+   "dsp_matches_b1a_baseline": true,
+   "repro_pattern_matches_baseline": true,
+   "display_flip_confirmed": true,
+   "tick_gate_open_measured": true
+  }
+ },
+ "ALL_GREEN": true
+}

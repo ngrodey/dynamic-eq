@@ -1,0 +1,16 @@
+B1A fs=48000 H=400 thr=-30 range=24 gain=+6 Q=1 dbToY=(0.5-db/(2*range))*H
+S1 analyzer peakDbAt, amp=1.00
+  f=100 peakDbAt=-6.17  washvis @12:vis @30:vis @60:vis  bins1-3=[-27,-19,-10]
+  f=200 peakDbAt=-6.50  washvis @12:vis @30:vis @60:vis  bins1-3=[-23,-22,-21]
+  f=300 peakDbAt=-5.95  washvis @12:vis @30:vis @60:vis  bins1-3=[-36,-36,-34]
+  f=1000 peakDbAt=-6.28  washvis @12:vis @30:vis @60:vis  bins1-3=[-42,-42,-42]
+S2 dynamic band detector (Bell dyn@f thr-30 range24), amp=1.00
+  f=100 lvl=-1.01 eng=1.000 col @12:oncanvas @30:oncanvas @60:oncanvas tick @12:nodraw @30:nodraw @60:nodraw engfill:painted
+  f=200 lvl=-1.03 eng=1.000 col @12:oncanvas @30:oncanvas @60:oncanvas tick @12:nodraw @30:nodraw @60:nodraw engfill:painted
+  f=300 lvl=-1.01 eng=1.000 col @12:oncanvas @30:oncanvas @60:oncanvas tick @12:nodraw @30:nodraw @60:nodraw engfill:painted
+  f=1000 lvl=-1.03 eng=1.000 col @12:oncanvas @30:oncanvas @60:oncanvas tick @12:nodraw @30:nodraw @60:nodraw engfill:painted
+S3 simultaneous bass(.10 @100/200/300) + mid(.35 @1000)
+  f=100 peakDbAt=-24.44 washvis @12:HIDDEN @30:vis @60:vis lvl=-17.54 eng=0.529 tick @12:drawn @30:drawn @60:drawn engfill:painted
+  f=200 peakDbAt=-23.86 washvis @12:HIDDEN @30:vis @60:vis lvl=-13.98 eng=0.742 tick @12:drawn @30:drawn @60:drawn engfill:painted
+  f=300 peakDbAt=-25.90 washvis @12:HIDDEN @30:vis @60:vis lvl=-10.92 eng=0.891 tick @12:drawn @30:drawn @60:drawn engfill:painted
+  f=1000 peakDbAt=-15.40 washvis @12:HIDDEN @30:vis @60:vis lvl=-7.96 eng=0.981 tick @12:drawn @30:drawn @60:drawn engfill:painted
