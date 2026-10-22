@@ -1,0 +1,11 @@
+B1b-2 build evidence (t_b2703095) — Release config — 2026-10-22
+Commit under test: 2722ac70bdc2f4a2cf27c11869b913dba58f278d (HEAD verified via git rev-parse HEAD, parent t_def0174f B1b-1 fix commit)
+Path used: FRESH tree build-b1f-release/ (no reuse of warm build/); generator 'Visual Studio 17 2022', CMake 4.4.4
+
+commands (run via MSYS_NO_PATHCONV=1 cmd /c scratch-batch, full logs kept in worker scratch):
+  cmake -S . -B build-b1f-release -G "Visual Studio 17 2022"
+  cmake --build build-b1f-release --config Release
+
+configure exit: 0   build exit: 0 (background batch session exit_code 0; zero ': error'/'fatal' lines in full build log)
+elapsed: 939s (~15 min); wall clock 07:56:16 -> 08:11:55 local; Release+Debug fresh builds ran in parallel (parallel-fresh path, 24-core host; total parallel wall ~21.5 min)
+artefacts: 11 headless exes in build-b1f-release/Release/ + equinox-dpeq-plugin.vst3 built (bundle NOT installed — installed-bundle acceptance owned by t_6590677d/B4)

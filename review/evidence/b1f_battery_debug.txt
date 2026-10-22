@@ -1,0 +1,31 @@
+B1b-2 headless battery evidence (t_b2703095) — Debug config from fresh build-b1f-debug/ — 2026-10-22
+Invocation pattern: per review/evidence/b3_run_probe.bat — each exe run from repo root with repo root as argv[1] (exes invoked directly from git-bash; MSYS_NO_PATHCONV guard as needed). Both configs' batteries ran in parallel; battery wall ~213s.
+
+code-eqx-tests-0
+code-eqx-analyzer-tests-0
+code-eqx-processor-tests-0
+code-eqx-gui-tests-0
+code-eqx-spectral-probe-0
+code-eqx-u2-probe-0
+code-eqx-u2b-probe-0
+code-eqx-u3-probe-0
+code-eqx-u3b-probe-0
+code-eqx-u4-probe-0
+code-eqx-u5-probe-0
+
+key result lines (in battery order):
+ALL TESTS PASSED
+ALL ANALYZER TESTS PASSED
+ok     MIDI tracked pitch 440                        (440.0 Hz, want 440)
+ok     sc=1 tracked pitch follows bus 1 (440)        (440.1 Hz, want ~440)
+ok     sc=0 control tracked pitch follows main       (1000.0 Hz, want ~1000)
+ALL PROCESSOR TESTS PASSED
+B1FIX analyzer floor paint + range-default coverage (t_3c4111c8): PASS  (7 checks, 0 failed)
+OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): PASS  (0 failed core checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: PASS  (0 failed checks across 7 groups; exit code == failed checks)
+tracked pitch 220.3 Hz (want ~220)
+gated eng 0.00 (want ~0)
+probe done
+
+RESULT: 11/11 suites exit 0 (eqx-tests, eqx-analyzer-tests, eqx-processor-tests, eqx-gui-tests incl. B1FIX 7/7, eqx-spectral-probe, u2/u2b/u3/u3b/u4/u5 probes); gui OVERALL PASS 0 failed checks across 7 groups.
