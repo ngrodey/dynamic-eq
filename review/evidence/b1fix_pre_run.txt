@@ -1,0 +1,95 @@
+GUI evidence harness (V1 / t_2783c2af)
+HEAD tree under test; evidence -> C:\Users\ngrod\equinox-dpeq\review\evidence
+
+ok     dialFace cx                                                got    80.0000  want    80.0000 (tol 0.001)
+ok     dialFace radius = min(w,h-14)/2-2                          got    71.0000  want    71.0000 (tol 0.001)
+ok     dialFace cy                                                got    74.0000  want    74.0000 (tol 0.001)
+ok     dialAngle norm 0 -> a0                                     got     2.3562  want     2.3562 (tol 0.001)
+ok     dialAngle norm 1 -> a1                                     got     7.0686  want     7.0686 (tol 0.001)
+ok     palette endpoint purple 0xffa06ae0
+ok     palette endpoint red 0xffef5350
+ok     palette hue walks purple->red (t=0 vs t=1 red-blue gap widens)
+T-B geometry (UiGeometry.h): PASS  (8 checks, 0 failed)
+
+       scan purple n=0.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=0  beyond=0  hub=4  chrome-at-tip(28,126)=4
+ok     U1[purple n=0.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=0.00] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=0.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n000.png  (160x160)
+       scan purple n=0.50: inside-ring band px=0 bbox=(0,0 0x0)  annulus=449  beyond=0  hub=4  chrome-at-tip(80,0)=4
+ok     U1[purple n=0.50] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=0.50] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=0.50] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n050.png  (160x160)
+       scan purple n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=900  beyond=0  hub=4  chrome-at-tip(132,126)=4
+ok     U1[purple n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=1.00] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+ok     U1[purple n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n100.png  (160x160)
+       scan red    n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=1005  beyond=0  hub=4  chrome-at-tip(132,126)=5
+ok     U1[red    n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[red    n=1.00] chrome hub dot present at centre (>=2 px)
+ok     U1[red    n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+ok     U1[red    n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_red_n100.png  (160x160)
+       counterfactual scan: inside-ring band px=3
+ok     U1 counterfactual: legacy slash dial band px inside face (>=2 px)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_legacy_slash_counterfactual.png  (160x160)
+U1 core - pointer at value angle beyond ring + hub dot + counterfactual (T-D): PASS  (9 checks, 0 failed)
+
+T-D value-arc paint contract - EQX-ARC-1 (architect addendum, D2 4.1): PASS  (6 checks, 0 failed)
+
+ok     U2-1 detach glyph is the only strip child
+ok     U2-1 no other child enters 0..22 title strip
+ok     U2-1 glyph point x=645 hit-tests to detachButton
+ok     U2-1 strip hit-tests to panel at x=4/120/300/480/656
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u2_panel_before_drag.png  (860x320)
+ok     U2-2 panel x after strip drag (16 -> 96)                   got    96.0000  want    96.0000 (tol 0.000)
+ok     U2-2 panel y after strip drag (16 -> 66)                   got    66.0000  want    66.0000 (tol 0.000)
+ok     U2-2 onMoved fired with (96,66)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u2_panel_after_drag.png  (860x320)
+ok     U2-3a surface point below strip hit-tests to panel
+ok     U2-3a panel x unmoved after below-strip drag               got    96.0000  want    96.0000 (tol 0.000)
+ok     U2-3a panel y unmoved after below-strip drag               got    66.0000  want    66.0000 (tol 0.000)
+ok     U2-3b button press hit-tests to child (not panel)
+U2 panel title-strip drag (T-C synthetic mouse): PASS  (11 checks, 0 failed)
+
+ok     U3-1 band0 enabled                                         got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band1 enabled                                         got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band2 still free                                      got     0.0000  want     0.0000 (tol 0.010)
+ok     U3-1 band0 freq kept                                       got    65.1969  want    65.1969 (tol 2.000)
+ok     U3-1 band1 freq at P2                                      got  4965.3369  want  4965.3371 (tol 20.000)
+ok     U3-1 band0 gain kept                                       got   -18.0000  want   -18.0000 (tol 0.200)
+ok     U3-1 band1 gain at P2                                      got     0.0000  want     0.0000 (tol 0.200)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u3_display_after_doubleclicks.png  (900x500)
+U3-1 two double-clicks (no audio) -> two distinct bands (T-C): PASS  (7 checks, 0 failed)
+
+ok     U3-2 threshold dragged                                     got   -10.2000  want   -10.2000 (tol 0.300)
+ok     U3-2 Q NOT stolen                                          got     0.4000  want     0.4000 (tol 0.005)
+ok     U3-2 gain untouched                                        got   -12.0000  want   -12.0000 (tol 0.005)
+ok     U3-2 freq untouched                                        got   999.9999  want  1000.0000 (tol 0.500)
+ok     U3-2 ring drag still works                                 got     0.2933  want     0.2933 (tol 0.020)
+ok     U3-2 thr kept after ring                                   got   -10.2000  want   -10.2000 (tol 0.300)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u3_display_after_threshold_drag.png  (900x500)
+U3-2 threshold drag beats Q-ring (gain ~= threshold) (T-C): PASS  (6 checks, 0 failed)
+
+FAIL   B1FIX range0 APVTS default raised (was 24)                 got     0.5000  want    48.0000 (tol 0.001)
+       [b1fix] peakDbAt(150) = -26.67 dBFS
+ok     B1FIX 150Hz sine analyzer output above floor
+ok     B1FIX counterfactual: peak mapped off-canvas pre-clamp
+       [b1fix] dbRange=12 analyzer px <300Hz=0 >=300Hz=0 (pre-fix: both 0)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\b1fix_analyzer150_db12.png  (900x500)
+FAIL   B1FIX floor-valued bins painted <300Hz @dbRange=12
+       [b1fix] dbRange=30 analyzer px <300Hz=1498
+ok     B1FIX analyzer wash visible <300Hz @dbRange=30
+       [b1fix] dyn150 detectorLevelDb = -5.46 engagement = 1.000
+ok     B1FIX dyn150 detector level within thr+default-range coverage got    -5.4616  want    -5.0000 (tol 2.000)
+       [b1fix] dyn tick-window px (rows 285..296 @ x255) = 0 (pre-fix: 0 — B1a S2 'tick nodraw')
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\b1fix_dyn150_db30.png  (900x500)
+FAIL   B1FIX level tick + engagement paint above old -6 dB clip gate
+B1FIX analyzer floor paint + range-default coverage (t_3c4111c8): FAIL  (7 checks, 3 failed)
+
+OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): FAIL  (3 failed core checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: FAIL  (3 failed checks across 7 groups; exit code == failed checks)

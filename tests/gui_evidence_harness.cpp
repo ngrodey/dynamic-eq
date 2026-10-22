@@ -159,6 +159,34 @@ static double raw (AudioProcessorValueTreeState& apvts, const String& id) {
     return p ? double (p->load()) : -9999.0;
 }
 
+// Per-region diff-pixel count + deterministic sine feed (B1FIX group; same
+// pixel-diff recipe as the u3/u5 probes: silence vs tone region diffs).
+static int diffCount (const Image& a, const Image& b, int x0, int y0, int x1, int y1) {
+    int n = 0;
+    for (int y = y0; y < y1; ++y)
+        for (int x = x0; x < x1; ++x) {
+            const Colour pa = a.getPixelAt (x, y), pb = b.getPixelAt (x, y);
+            if (std::abs (pa.getRed() - pb.getRed()) > 8
+             || std::abs (pa.getGreen() - pb.getGreen()) > 8
+             || std::abs (pa.getBlue() - pb.getBlue()) > 8) ++n;
+        }
+    return n;
+}
+
+static void feedTone (EquinoxProcessor& proc, double freq, double amp, int blocks) {
+    AudioBuffer<float> buf (2, 512);
+    int g = 0;
+    for (int blk = 0; blk < blocks; ++blk) {
+        for (int i = 0; i < 512; ++i, ++g) {
+            const float s = float (amp * std::sin (2.0 * MathConstants<double>::pi * freq * g / 48000.0));
+            buf.setSample (0, i, s);
+            buf.setSample (1, i, s);
+        }
+        MidiBuffer midi;
+        proc.processBlock (buf, midi);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // PNG evidence writer (headless Image -> review/evidence/)
 // ---------------------------------------------------------------------------
@@ -632,12 +660,117 @@ int main (int argc, char** argv) {
     }
     totalFails += gU32.fails;  printGroupVerdict (gU32);  printf ("\n");
 
-    const int coreFails = gTB.fails + gU1.fails + gU2.fails + gU31.fails + gU32.fails;
-    printf ("OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2): %s  (%d failed core checks)\n",
+    // -----------------------------------------------------------------------
+    // B1FIX — regression lock for card t_3c4111c8 (B1b). B1a verdict 'both'
+    // (docs/b1a-repro-log.txt) → both docs/b1-dpeq-range-diagnosis.md §(c)
+    // bullets applied: (1) the analyzer-trace painter clamps dbToY into the
+    // viewport so floor-valued / sub-±dbRange bins still emit PAINTED points
+    // (EQDisplay.cpp analyzer loop); (2) band 'range' APVTS default raised
+    // 24 -> 48 so threshold+range covers low-frequency detector levels at the
+    // default review zoom (EquinoxProcessor.cpp createParameterLayout).
+    // Pre-fix RED run: review/evidence/b1fix_pre_run.txt + docs/b1fix-evidence.md.
+    // -----------------------------------------------------------------------
+    Group gB1 { "B1FIX analyzer floor paint + range-default coverage (t_3c4111c8)" };
+    currentGroup = &gB1;
+    {
+        auto proc = std::make_unique<EquinoxProcessor>();
+        proc->prepareToPlay (48000.0, 512);
+
+        // bullet-2 lock: default review coverage -30+48 spans the B1a S3 bass
+        // program/detector levels. getDefaultValue() is JUCE-normalised (0..1),
+        // so read the raw stored default through the harness raw() helper
+        // (load() returns raw units) and assert in dB, not normalised units.
+        checkNum ("B1FIX range0 APVTS default raised (was 24)",
+                  raw (proc->getAPVTS(), "range0"), 48.0, 0.001);
+
+        // bullet-1 lock: 150 Hz sine, amp 0.10 (~-24 dBFS program bass level;
+        // B1a S3 class: peak lands below the ±12 dB window edge).
+        feedTone (*proc, 150.0, 0.10, 16);
+        const double peak = double (proc->getAnalyzer().peakDbAt (150.0));
+        printf ("       [b1fix] peakDbAt(150) = %.2f dBFS\n", peak); fflush (stdout);
+        checkBool ("B1FIX 150Hz sine analyzer output above floor", peak > -100.0 && peak < 0.0);
+        const double yOld = (0.5 - peak / (2.0 * 12.0)) * H;    // pre-fix dbToY at dbRange=12
+        checkBool ("B1FIX counterfactual: peak mapped off-canvas pre-clamp", peak < -12.0 && yOld > double (H));
+
+        ProbeDisplay disp (*proc);
+        disp.setBounds (0, 0, W, H);
+        auto paintOf = [&] (bool analyzer) {
+            disp.setAnalyzerEnabled (analyzer);
+            Image im (Image::ARGB, W, H, true);
+            { Graphics g (im); disp.paint (g); }
+            return im;
+        };
+        const double x300 = freqToX (300.0);
+
+        disp.setDbRange (12.0);                                   // B1a repro zoom
+        {
+            const Image on = paintOf (true), off = paintOf (false);
+            disp.setAnalyzerEnabled (true);
+            // Bottom-edge band, excluding row H-1: pre-fix the fill's close-at-h
+            // edge AA-bleeds exactly one row (499); real painted content must
+            // show one row higher (498).
+            const int nL = diffCount (on, off, 0, H - 3, int (x300), H - 1);
+            const int nR = diffCount (on, off, int (x300), H - 3, W, H - 1);
+            printf ("       [b1fix] dbRange=12 analyzer px <300Hz=%d >=300Hz=%d (pre-fix: both 0)\n", nL, nR); fflush (stdout);
+            savePng (on, "b1fix_analyzer150_db12.png");
+            checkBool ("B1FIX floor-valued bins painted <300Hz @dbRange=12", nL >= 100);
+        }
+
+        disp.setDbRange (30.0);                                   // default review zoom stays visible
+        {
+            const Image on = paintOf (true), off = paintOf (false);
+            disp.setAnalyzerEnabled (true);
+            const int nL = diffCount (on, off, 0, 0, int (x300), H);
+            printf ("       [b1fix] dbRange=30 analyzer px <300Hz=%d\n", nL); fflush (stdout);
+            checkBool ("B1FIX analyzer wash visible <300Hz @dbRange=30", nL >= 60);
+        }
+
+        // bullet-2 display consequence at review zoom: 150 Hz dynamic band on
+        // APVTS defaults; detector lvl ~-5 dB sits ABOVE the old column top
+        // (thr -30 + range 24 = -6 dB): pre-fix the level tick was gated out;
+        // post-fix fill+tick cover the level.
+        auto proc2 = std::make_unique<EquinoxProcessor>();
+        proc2->prepareToPlay (48000.0, 512);
+        setRaw (proc2->getAPVTS(), "en0", 1.0);
+        setRaw (proc2->getAPVTS(), "freq0", 150.0);
+        setRaw (proc2->getAPVTS(), "dyn0", 1.0);                 // thr0/range0 deliberately left at defaults
+        ProbeDisplay disp2 (*proc2);
+        disp2.setBounds (0, 0, W, H);
+        disp2.setAnalyzerEnabled (false);
+        disp2.setDbRange (30.0);
+        auto paint2 = [&] {
+            Image im (Image::ARGB, W, H, true);
+            { Graphics g (im); disp2.paint (g); }
+            return im;
+        };
+        const Image silence = paint2();
+        feedTone (*proc2, 150.0, 0.6, 40);
+        const Image tone = paint2();
+        const double lvl = double (proc2->getBank().bands[0].detectorLevelDb());
+        printf ("       [b1fix] dyn150 detectorLevelDb = %.2f engagement = %.3f\n",
+                lvl, double (proc2->getEngagementLevels()[0])); fflush (stdout);
+        checkNum ("B1FIX dyn150 detector level within thr+default-range coverage", lvl, -5.0, 2.0);
+        // Level-tick window: rows just above the measured level line. Pre-fix the
+        // tick is gated out (lvl > thr+range=-6) and the saturated fill tops out
+        // AT the old column top (bleed only into rows lvlY+2..lvlY+3); post-fix
+        // the tick AND the engagement fill top land at dbToY(lvl) -> rows
+        // lvlY-1..lvlY are painted. Band [lvlY-10, lvlY+1) captures the tick.
+        const double bx = freqToX (150.0), lvlY = dbToY (lvl);
+        const int nAbove = diffCount (silence, tone, int (bx - 22.0), int (lvlY - 10.0),
+                                      int (bx + 22.0), int (lvlY + 1.0));
+        printf ("       [b1fix] dyn tick-window px (rows %d..%d @ x%d) = %d (pre-fix: 0 — B1a S2 'tick nodraw')\n",
+                int (lvlY - 10.0), int (lvlY + 1.0), int (bx), nAbove); fflush (stdout);
+        savePng (tone, "b1fix_dyn150_db30.png");
+        checkBool ("B1FIX level tick + engagement paint above old -6 dB clip gate", nAbove >= 30);
+    }
+    totalFails += gB1.fails;  printGroupVerdict (gB1);  printf ("\n");
+
+    const int coreFails = gTB.fails + gU1.fails + gU2.fails + gU31.fails + gU32.fails + gB1.fails;
+    printf ("OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): %s  (%d failed core checks)\n",
             coreFails == 0 ? "PASS" : "FAIL", coreFails);
     printf ("OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): %s  (%d failed contract checks)\n",
             gArc.fails == 0 ? "PASS" : "FAIL", gArc.fails);
     printf ("OVERALL: %s  (%d failed checks across %d groups; exit code == failed checks)\n",
-            totalFails == 0 ? "PASS" : "FAIL", totalFails, 6);
+            totalFails == 0 ? "PASS" : "FAIL", totalFails, 7);
     return totalFails;
 }

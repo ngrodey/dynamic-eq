@@ -259,7 +259,15 @@ void EQDisplay::paint(Graphics& g) {
             float v = mag[b0];
             for (int bb = b0 + 1; bb <= std::min(b1, int(mag.size()) - 1); ++bb)
                 if (mag[bb] > v) v = mag[bb];
-            const float y = dbToY(double(v));
+            // B1b fix (t_3c4111c8; B1a verdict 'both'; docs/b1-dpeq-range-diagnosis.md
+            // §(c) bullet 1): floor-valued bins (Analyzer::kFloorDb) and program
+            // content below the ±dbRange window (e.g. -24..-26 dB bass at
+            // dbRange=12, docs/b1a-repro-log.txt S3) mapped 1.5-2.5x canvas height
+            // off-screen, so every bin 'emitted a point' that nothing ever painted.
+            // Clamp the point into the viewport (bottom row minus stroke half-width
+            // so the stroke lands visibly inside the canvas): floor/sub-window bins
+            // now stroke along the canvas floor instead of vanishing.
+            const float y = jlimit (0.0f, float(h) - 1.0f, dbToY(double(v)));
             if (!started) { p.startNewSubPath(float(x), y); started = true; firstX = float(x); }
             else p.lineTo(float(x), y);
             lastX = float(x);

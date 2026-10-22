@@ -46,9 +46,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout EquinoxProcessor::createPara
         params.push_back(std::make_unique<AudioParameterFloat>(
             bandParamId(i, "thr"),   "Threshold",
             NormalisableRange<float>(-80.0f, 0.0f), -30.0f));
+        // B1b fix (t_3c4111c8; B1a verdict 'both'; docs/b1-dpeq-range-diagnosis.md
+        // §(c) bullet 2): raise the default so threshold+range covers the detector
+        // level of program material at default settings. B1a S2: a full-scale band
+        // sat at lvl -1 dB above the old thr+range=-6 column top -> level tick
+        // never drawn at any zoom; S3: bass detector levels -17..-11 dB near the
+        // window edge. New default covers -30..+18 dB (the max of the range param).
+        // No suite consumes this APVTS default (all tests set range0 explicitly).
         params.push_back(std::make_unique<AudioParameterFloat>(
             bandParamId(i, "range"), "Range",
-            NormalisableRange<float>(0.0f, 48.0f), 24.0f));
+            NormalisableRange<float>(0.0f, 48.0f), 48.0f));
         params.push_back(std::make_unique<AudioParameterFloat>(
             bandParamId(i, "atk"),   "Attack",
             NormalisableRange<float>(0.1f, 500.0f, 0.0f, 0.3f), 10.0f));

@@ -1,0 +1,66 @@
+=== eqx-tests ===
+ok    dyn bandpass: quiet leaves LF alone              (0.0611 dB)
+ok    dyn bandpass: loud engages, LF removed           (-3.0022 dB)
+
+ALL TESTS PASSED
+exit=0
+=== eqx-analyzer-tests ===
+ok     analyzer: two-tone high peak                  (-12.0251, want > -13 dB)
+ok     analyzer: chunked blocks still detect         (-6.2811, want ~-6 dB)
+
+ALL ANALYZER TESTS PASSED
+exit=0
+=== eqx-processor-tests ===
+ok     sc=0 control tracked pitch follows main       (1000.0 Hz, want ~1000)
+ok     sc=0 - sc=1 gain delta on identical audio     (+5.85 dB, want > +4)
+
+ALL PROCESSOR TESTS PASSED
+exit=0
+=== eqx-gui-tests ===
+
+OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): FAIL  (1 failed core checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: FAIL  (1 failed checks across 7 groups; exit code == failed checks)
+exit=1
+=== eqx-spectral-probe ===
+tracked pitch 220.3 Hz (want ~220)
+220Hz sine gain 6.05 dB (want ~6)
+gated eng 0.00 (want ~0)
+probe done
+exit=0
+=== eqx-u2-probe ===
+ok     U2-3a panel y unmoved after below-strip drag         got     66  want     66
+ok     U2-3b button press hit-tests to child (not panel)
+
+U2 probe: 0 failure(s)
+exit=0
+=== eqx-u2b-probe ===
+ok     U2b-10 float window dies with editor
+ok     U2b-10 panel dies with editor
+
+U2b probe: 0 failure(s)
+exit=0
+=== eqx-u3-probe ===
+ok     U3-2 node drag gain                                  got    -6.0000  want    -6.0000 (tol 0.200)
+ok     U3-2 thr kept after node                             got   -10.2000  want   -10.2000 (tol 0.300)
+
+U3 probe: 0 failure(s)
+exit=0
+=== eqx-u3b-probe ===
+ok     P0 unselected red node carries NO ring pixels
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u6b_r9_nodes_selected.png  (900x500)
+
+U3b probe: 0 failure(s)
+exit=0
+=== eqx-u4-probe ===
+ok     drag on VEILED asymDial changes NOTHING              got  +0.0000  want 0 +/- 0.0001
+ok     blocked drags + presses never move the panel
+
+U4 probe: 0 failure(s)
+exit=0
+=== eqx-u5-probe ===
+ok     M row height >= 16 compression floor                       got true
+ok     M panel clamped out of rail                                got true
+
+U5 probe: 0 failure(s)
+exit=0
