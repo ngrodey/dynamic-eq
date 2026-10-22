@@ -1,0 +1,628 @@
+B2-GATE battery (t_562af4b5) — Release — HEAD d53730d1b7dfca378fd0e97cd006462a1cfa7c61 — tree build-gate-b2r/ (fresh VS2022) — invoked from repo root, argv[1]=repo root
+=== SUITE eqx-tests ===
+=== SUITE eqx-analyzer-tests ===
+=== SUITE eqx-processor-tests ===
+=== SUITE eqx-gui-tests ===
+=== SUITE eqx-spectral-probe ===
+=== SUITE eqx-u2-probe ===
+=== SUITE eqx-u2b-probe ===
+=== SUITE eqx-u3-probe ===
+=== SUITE eqx-u3b-probe ===
+=== SUITE eqx-u4-probe ===
+=== SUITE eqx-u5-probe ===
+BATTERY_DONE
+0 dB at DC                                 (-0.0000 dB)
+ok    low shelf -4 dB below fc                         (-3.9355 dB)
+ok    low shelf 0 dB above fc                          (-0.0008 dB)
+ok    high shelf +3 dB above fc                        (2.9647 dB)
+ok    high shelf 0 dB below fc                         (0.0786 dB)
+ok    low shelf 24 dB/oct plateau -6 dB                (-5.9292 dB)
+ok    low cut 12 dB/oct: -3 dB at fc                   (-3.0103 dB)
+ok    low cut 12 dB/oct: steep above fc                (-42.7383 dB)
+ok    low cut 24 dB/oct: -3 dB at fc                   (-3.0022 dB)
+ok    low cut 24 dB/oct: steep above fc                (-77.7942 dB)
+ok    low cut 48 dB/oct: -3 dB at fc                   (-2.9898 dB)
+ok    low cut 48 dB/oct: steep above fc                (-141.9053 dB)
+ok    low cut 96 dB/oct: -3 dB at fc                   (-2.9721 dB)
+ok    low cut 96 dB/oct: steep above fc                (-257.9967 dB)
+ok    low cut 6 dB/oct: -3 dB at fc                    (-3.0103 dB)
+ok    low cut 6 dB/oct passes LF                       (-0.0431 dB)
+ok    high cut 6 dB/oct: -3 dB at fc                   (-3.0103 dB)
+ok    high cut 6 dB/oct stops LF                       (-20.0554 dB)
+ok    high cut 6 dB/oct passes HF                      (-0.0000 dB)
+ok    bandpass 0 dB at f0                              (0.0000 dB)
+ok    bandpass rejects DC                              (-46.0297 dB)
+ok    allpass flat magnitude                           (0.0000 dB)
+ok    tilt shelf monotonic rising                      (19.5704 dB)
+ok    tilt shelf slope ~3 dB/oct                       (2.9325 dB)
+ok    flat tilt ~6 dB total span                       (5.5840 dB)
+ok    dynamic: silent -> engagement 0                  (0.0000 dB)
+ok    dynamic: loud -> engagement ramps fast           (0.9959 dB)
+ok    dynamic: sustained loud -> engagement 1          (1.0000 dB)
+ok    bank: bell boosts 1 kHz sine +6 dB               (6.0000 dB)
+ok    bank: bell leaves 10 kHz sine alone              (0.0325 dB)
+ok    dyn bell: quiet signal NOT boosted               (0.0000 dB)
+ok    dyn bell: loud signal boosted                    (12.0000 dB)
+ok    side band: mid-only signal untouched             (0.0000 dB)
+ok    side band: side-only signal boosted              (12.0000 dB)
+ok    output gain + phase invert                       (-6.0000 dB)
+ok    auto gain applies negative trim for boost        (-2.3293 dB)
+ok    crossfade prevents zipper discontinuity          (0.2598 dB)
+ok    slewed band settles to +12 dB                    (0.0000 dB)
+ok    dyn model: bell disengaged = flat                (0.0000 dB)
+ok    dyn model: notch disengaged = flat               (0.0000 dB)
+ok    dyn model: bandpass disengaged = flat            (0.0000 dB)
+ok    dyn model: low cut disengaged = flat             (0.0000 dB)
+ok    dyn model: high cut disengaged = flat            (0.0000 dB)
+ok    dyn model: low shelf disengaged = flat           (0.0000 dB)
+ok    dyn model: high shelf disengaged = flat          (0.0000 dB)
+ok    dyn model: tilt shelf disengaged = flat          (0.0000 dB)
+ok    dyn model: flat tilt disengaged = flat           (0.0000 dB)
+ok    dyn model: notch engaged = deep null             (-264.6182 dB)
+ok    dyn model: bandpass engaged rejects LF           (-46.0297 dB)
+ok    dyn model: low cut engaged stops LF              (-87.7326 dB)
+ok    dyn model: low cut engaged leaves HF alone       (-0.0011 dB)
+ok    dyn model: high cut engaged stops HF             (-77.7942 dB)
+ok    dyn model: high cut engaged leaves LF alone      (-0.0004 dB)
+ok    dyn model: low shelf engaged cuts LF             (-5.9151 dB)
+ok    dyn model: high shelf engaged boosts HF          (5.9376 dB)
+ok    dyn model: tilt shelf engaged tilts              (39.3741 dB)
+ok    dyn model: flat tilt engaged spans               (5.5840 dB)
+ok    dyn model: allpass magnitude stays flat          (0.0000 dB)
+ok    dyn model: cut sweeps smoothly with engagement   (-6.0203 dB)
+ok    dyn notch: quiet signal untouched                (0.0000 dB)
+ok    dyn notch: loud signal nulls at f0               (-218.4809 dB)
+ok    dyn low cut: quiet LF passes                     (0.0000 dB)
+ok    dyn low cut: loud LF cut                         (-87.7327 dB)
+ok    dyn high cut: quiet HF passes                    (0.0000 dB)
+ok    dyn high cut: loud HF cut                        (-77.8014 dB)
+ok    dyn low shelf: quiet flat                        (0.0000 dB)
+ok    dyn low shelf: loud LF cut ~6 dB                 (-5.9151 dB)
+ok    dyn high shelf: quiet flat                       (0.0000 dB)
+ok    dyn high shelf: loud HF boost ~6 dB              (5.9165 dB)
+ok    dyn flat tilt: quiet flat                        (0.0000 dB)
+ok    dyn flat tilt: loud engages tilt                 (3.2682 dB)
+ok    dyn bandpass: quiet leaves LF alone              (0.0611 dB)
+ok    dyn bandpass: loud engages, LF removed           (-3.0022 dB)
+
+ALL TESTS PASSED
+EXITCODE eqx-tests=0
+code-eqx-tests-0
+ok     analyzer: 1k sine peak ~-6 dBFS               (-6.2811, want ~-6 dB)
+ok     analyzer: 1k sine in correct bin              (42.0000, want 1000*2048/48000=42.7)
+ok     analyzer: silence -> floor                    (-120.0000, want <= -120 dB)
+ok     analyzer: half-scale 5k sine ~-12 dB          (-12.2499, want ~-12 dB)
+ok     analyzer: two-tone low peak                   (-11.9557, want > -13 dB)
+ok     analyzer: two-tone high peak                  (-12.0251, want > -13 dB)
+ok     analyzer: chunked blocks still detect         (-6.2811, want ~-6 dB)
+
+ALL ANALYZER TESTS PASSED
+EXITCODE eqx-analyzer-tests=0
+code-eqx-analyzer-tests-0
+ok     bell +6 dB @1k boosts 1k sine                 (5.8503 dB, want 6.0000)
+ok     bell @1k leaves 10k alone                     (0.1333 dB, want 0.0000)
+ok     band off -> unity                             (0.0000 dB, want 0.0000)
+ok     state restore: -12 dB bell @5k                (-12.0000 dB, want -12.0000)
+ok     dynamic: quiet NOT boosted                    (0.0000 dB, want 0.0000)
+ok     dynamic: loud boosted                         (11.0058 dB, want > 6.0)
+ok     mono passthrough unity                        (0.0000 dB, want 0.0000)
+ok     static playback: no discontinuities           (max delta 0.1302, want <= 0.1962)
+ok     param sweep: no discontinuities               (max delta 0.0847, want <= 0.5232)
+ok     spectral bell +6 dB @200 boosts 200 Hz sine   (6.2631 dB, want 6.0000)
+ok     spectral path active while band enabled       (1.0000 dB, want 1.0000)
+ok     P-1 spectral bell off -> unity @200           (0.0000 dB, want 0.0000)
+ok     P-1 spectral path inactive after disable      (0.0000 dB, want 0.0000)
+ok     P-1 re-enable restores spectral bell          (6.0194 dB, want 6.0000)
+ok     P-2 latency 0 with spectral path bypassed     (0.0000 dB, want 0.0000)
+ok     P-2 latency 0 with symmetric Bell only        (0.0000 dB, want 0.0000)
+ok     P-2 latency 768 while spectral path active    (768.0000 dB, want 768.0000)
+ok     P-2 latency 0 again after disabling last spectral band (0.0000 dB, want 0.0000)
+ok     state tree: freq0                             (200.0000 dB, want 200.0000)
+ok     state tree: gain0                             (6.0000 dB, want 6.0000)
+ok     state tree: q0                                (4.0000 dB, want 4.0000)
+ok     state tree: bellshape0                        (1.0000 dB, want 1.0000)
+ok     state tree: asym0                             (1.5000 dB, want 1.5000)
+ok     state tree: track0                            (1.0000 dB, want 1.0000)
+ok     state tree: gate0                             (1.0000 dB, want 1.0000)
+ok     state tree: grange0                           (24.0000 dB, want 24.0000)
+ok     state tree: sc0                               (1.0000 dB, want 1.0000)
+ok     state tree: en0                               (1.0000 dB, want 1.0000)
+ok     round-trip bell re-applied +6 dB @200         (6.1966 dB, want 6.0000)
+ok     round-trip auto-track pitch ~200              (200.0 Hz, want ~200)
+ok     round-trip spectral path active (latency 768) (768.0000 dB, want 768.0000)
+ok     through-processor AsymBell +6 dB @200         (6.2631 dB, want 6.0000)
+ok     through-processor AsymBell leaves 10k alone   (-0.0021 dB, want 0.0000)
+ok     through-processor spectral latency reported   (768.0000 dB, want 768.0000)
+ok     MIDI band pre-note: 440 Hz alone              (-0.4385 dB, want 0.0000)
+ok     MIDI note-on moves kernel: +6 dB @440         (5.9761 dB, want 6.0000)
+ok     MIDI tracked pitch 440                        (440.0 Hz, want 440)
+ok     sc=1: SC pitch (440) de-gates band @1000      (0.1534 dB, want 0.0000)
+ok     sc=0 control: main tracked -> +6 dB @1000     (6.0079 dB, want 6.0000)
+ok     sc=1 tracked pitch follows bus 1 (440)        (440.1 Hz, want ~440)
+ok     sc=0 control tracked pitch follows main       (1000.0 Hz, want ~1000)
+ok     sc=0 - sc=1 gain delta on identical audio     (+5.85 dB, want > +4)
+
+ALL PROCESSOR TESTS PASSED
+EXITCODE eqx-processor-tests=0
+code-eqx-processor-tests-0
+GUI evidence harness (V1 / t_2783c2af)
+HEAD tree under test; evidence -> C:\c\Users\ngrod\equinox-dpeq\review\evidence
+
+ok     dialFace cx                                                got    80.0000  want    80.0000 (tol 0.001)
+ok     dialFace radius = min(w,h-14)/2-2                          got    71.0000  want    71.0000 (tol 0.001)
+ok     dialFace cy                                                got    74.0000  want    74.0000 (tol 0.001)
+ok     dialAngle norm 0 -> a0                                     got     2.3562  want     2.3562 (tol 0.001)
+ok     dialAngle norm 1 -> a1                                     got     7.0686  want     7.0686 (tol 0.001)
+ok     palette endpoint purple 0xffa06ae0
+ok     palette endpoint red 0xffef5350
+ok     palette hue walks purple->red (t=0 vs t=1 red-blue gap widens)
+T-B geometry (UiGeometry.h): PASS  (8 checks, 0 failed)
+
+       scan purple n=0.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=0  beyond=0  hub=4  chrome-at-tip(28,126)=4
+ok     U1[purple n=0.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=0.00] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=0.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n000.png  (160x160)
+       scan purple n=0.50: inside-ring band px=0 bbox=(0,0 0x0)  annulus=449  beyond=0  hub=4  chrome-at-tip(80,0)=4
+ok     U1[purple n=0.50] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=0.50] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=0.50] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n050.png  (160x160)
+       scan purple n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=900  beyond=0  hub=4  chrome-at-tip(132,126)=4
+ok     U1[purple n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=1.00] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+ok     U1[purple n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n100.png  (160x160)
+       scan red    n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=1005  beyond=0  hub=4  chrome-at-tip(132,126)=5
+ok     U1[red    n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[red    n=1.00] chrome hub dot present at centre (>=2 px)
+ok     U1[red    n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+ok     U1[red    n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_red_n100.png  (160x160)
+       counterfactual scan: inside-ring band px=3
+ok     U1 counterfactual: legacy slash dial band px inside face (>=2 px)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u1_legacy_slash_counterfactual.png  (160x160)
+U1 core - pointer at value angle beyond ring + hub dot + counterfactual (T-D): PASS  (9 checks, 0 failed)
+
+T-D value-arc paint contract - EQX-ARC-1 (architect addendum, D2 4.1): PASS  (6 checks, 0 failed)
+
+ok     U2-1 detach glyph is the only strip child
+ok     U2-1 no other child enters 0..22 title strip
+ok     U2-1 glyph point x=645 hit-tests to detachButton
+ok     U2-1 strip hit-tests to panel at x=4/120/300/480/656
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u2_panel_before_drag.png  (860x320)
+ok     U2-2 panel x after strip drag (16 -> 96)                   got    96.0000  want    96.0000 (tol 0.000)
+ok     U2-2 panel y after strip drag (16 -> 66)                   got    66.0000  want    66.0000 (tol 0.000)
+ok     U2-2 onMoved fired with (96,66)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u2_panel_after_drag.png  (860x320)
+ok     U2-3a surface point below strip hit-tests to panel
+ok     U2-3a panel x unmoved after below-strip drag               got    96.0000  want    96.0000 (tol 0.000)
+ok     U2-3a panel y unmoved after below-strip drag               got    66.0000  want    66.0000 (tol 0.000)
+ok     U2-3b button press hit-tests to child (not panel)
+U2 panel title-strip drag (T-C synthetic mouse): PASS  (11 checks, 0 failed)
+
+ok     U3-1 band0 enabled                                         got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band1 enabled                                         got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band2 still free                                      got     0.0000  want     0.0000 (tol 0.010)
+ok     U3-1 band0 freq kept                                       got    65.1969  want    65.1969 (tol 2.000)
+ok     U3-1 band1 freq at P2                                      got  4965.3369  want  4965.3371 (tol 20.000)
+ok     U3-1 band0 gain kept                                       got   -18.0000  want   -18.0000 (tol 0.200)
+ok     U3-1 band1 gain at P2                                      got     0.0000  want     0.0000 (tol 0.200)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u3_display_after_doubleclicks.png  (900x500)
+U3-1 two double-clicks (no audio) -> two distinct bands (T-C): PASS  (7 checks, 0 failed)
+
+ok     U3-2 threshold dragged                                     got   -10.2000  want   -10.2000 (tol 0.300)
+ok     U3-2 Q NOT stolen                                          got     0.4000  want     0.4000 (tol 0.005)
+ok     U3-2 gain untouched                                        got   -12.0000  want   -12.0000 (tol 0.005)
+ok     U3-2 freq untouched                                        got   999.9999  want  1000.0000 (tol 0.500)
+ok     U3-2 ring drag still works                                 got     0.2933  want     0.2933 (tol 0.020)
+ok     U3-2 thr kept after ring                                   got   -10.2000  want   -10.2000 (tol 0.300)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u3_display_after_threshold_drag.png  (900x500)
+U3-2 threshold drag beats Q-ring (gain ~= threshold) (T-C): PASS  (6 checks, 0 failed)
+
+ok     B1FIX range0 APVTS default raised (was 24)                 got    48.0000  want    48.0000 (tol 0.001)
+       [b1fix] peakDbAt(150) = -26.67 dBFS
+ok     B1FIX 150Hz sine analyzer output above floor
+ok     B1FIX counterfactual: peak mapped off-canvas pre-clamp
+       [b1fix] dbRange=12 analyzer px <300Hz=343 >=300Hz=556 (pre-fix: both 0)
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\b1fix_analyzer150_db12.png  (900x500)
+ok     B1FIX floor-valued bins painted <300Hz @dbRange=12
+       [b1fix] dbRange=30 analyzer px <300Hz=1787
+ok     B1FIX analyzer wash visible <300Hz @dbRange=30
+       [b1fix] dyn150 detectorLevelDb = -5.46 engagement = 0.517
+ok     B1FIX dyn150 detector level within thr+default-range coverage got    -5.4616  want    -5.0000 (tol 2.000)
+       [b1fix] dyn tick-window px (rows 285..296 @ x255) = 132 (pre-fix: 0 — B1a S2 'tick nodraw')
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\b1fix_dyn150_db30.png  (900x500)
+ok     B1FIX level tick + engagement paint above old -6 dB clip gate
+B1FIX analyzer floor paint + range-default coverage (t_3c4111c8): PASS  (7 checks, 0 failed)
+
+OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): PASS  (0 failed core checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: PASS  (0 failed checks across 7 groups; exit code == failed checks)
+EXITCODE eqx-gui-tests=0
+code-eqx-gui-tests-0
+A: constructed
+B: sr set
+C: cfg set
+D: impulse processed
+impulse peak at 768 val 0.7562 (want 768)
+D2: 1k sine processed
+1kHz sine gain 6.01 dB (want ~6)
+E: 10k processed
+10kHz sine gain -0.00 dB (want ~0)
+resp @1k 6.00 dB, @100k? no: @20Hz 0.00 dB
+F: asym cfg set
+asym a=0.5 @200: 6.00  @300: 4.63  @120: 5.51
+tracked pitch 220.3 Hz (want ~220)
+220Hz sine gain 6.05 dB (want ~6)
+gated eng 0.00 (want ~0)
+probe done
+EXITCODE eqx-spectral-probe=0
+code-eqx-spectral-probe-0
+ok     U2-1 detach glyph occupies 0..22 strip               got      1  want      1
+ok     U2-1 no other child enters 0..22 strip
+ok     U2-1 detach glyph x (660-6-18)                       got    636  want    636
+ok     U2-1 control row starts at y=22                      got     22  want     22
+ok     U2-1 freqDial top (68+12)                            got     80  want     80
+ok     U2-1 freqDial bottom                                 got    130  want    130
+ok     U2-1 grangeDial bottom (grid end)                    got    182  want    182
+ok     U2-1 panel height                                    got    198  want    198
+ok     U2-1 strip hit-tests to panel at x=4/120/300/480/656
+ok     U2-1 glyph point x=645 hit-tests to detachButton
+ok     U2-2 panel x after strip drag (16+80)                got     96  want     96
+ok     U2-2 panel y after strip drag (16+50)                got     66  want     66
+ok     U2-2 onMoved fired
+ok     U2-2 corner (0,0) press: x moves                     got     40  want     40
+ok     U2-2 corner (0,0) press: y moves                     got     40  want     40
+ok     U2-3a surface point below strip hit-tests to panel
+ok     U2-3a panel x unmoved after below-strip drag         got     96  want     96
+ok     U2-3a panel y unmoved after below-strip drag         got     66  want     66
+ok     U2-3b button press hit-tests to child (not panel)
+
+U2 probe: 0 failure(s)
+EXITCODE eqx-u2-probe=0
+code-eqx-u2-probe-0
+DEBUG peer1=00000151EB88EF10 editor bounds=0 0 1000 620
+DEBUG editor children: S(0 0 752 594) S(752 0 248 594) S(16 16 660 198) S(0 594 240 26) S(240 594 110 26) S(350 594 120 26) S(470 594 100 26) S(982 602 18 18)
+DEBUG ctl parent=00000151EBA87A70 ctl bounds=16 16 660 198 showing=1
+DEBUG getComponentAt(316,26)=00000151EBA87D10 want ctl=00000151EBA87D10
+DEBUG apvts children=460 names: PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM PARAM EqxUi
+ok     U2b-1 starts docked
+ok     U2b-1 panel parent is the editor
+ok     U2b-1 panel x (default persisted)                        got      16  want      16
+ok     U2b-1 panel y                                            got      16  want      16
+ok     U2b-1 detach glyph x                                     got     636  want     636
+ok     U2b-1 detach glyph y                                     got       2  want       2
+ok     U2b-1 strip child == detach glyph only
+ok     U2b-1 strip hit-tests to panel around glyph
+ok     U2b-1 glyph point hit-tests to detachButton
+ok     U2b-1 persisted state initialised docked=1               got       1  want       1
+ok     U2b-2 docked strip drag moves panel x                    got      92  want      92
+ok     U2b-2 docked strip drag moves panel y                    got      66  want      66
+ok     U2b-2 docked drag persisted panelX                       got      92  want      92
+ok     U2b-2 docked drag persisted panelY                       got      66  want      66
+STEP setPeer ok
+STEP underMouse ok
+STEP press ok
+STEP release ok; isDetached=1
+ok     U2b-3 click detached the panel
+ok     U2b-3 float window exists
+ok     U2b-3 panel parent == float window
+ok     U2b-3 float window is top-level
+ok     U2b-3 panel fills window at (0,0) x                      got       0  want       0
+ok     U2b-3 panel fills window at (0,0) y                      got       0  want       0
+ok     U2b-3 window width == panel width                        got     660  want     660
+ok     U2b-3 window height == panel height                      got     198  want     198
+ok     U2b-3 window floats at last screen x                     got      92  want      92
+ok     U2b-3 window floats at last screen y                     got      66  want      66
+ok     U2b-3 state docked=0                                     got       0  want       0
+ok     U2b-3 state floatX                                       got      92  want      92
+ok     U2b-3 state floatY                                       got      66  want      66
+ok     U2b-4 float window has a (synthetic) peer
+ok     U2b-4 inert: panel still parented to window
+ok     U2b-4 inert: panel unmoved in window x                   got       0  want       0
+ok     U2b-4 inert: panel unmoved in window y                   got       0  want       0
+ok     U2b-4 inert: window unmoved x                            got      92  want      92
+ok     U2b-4 inert: window unmoved y                            got      66  want      66
+ok     U2b-5 moved() persisted floatX                           got     420  want     420
+ok     U2b-5 moved() persisted floatY                           got     300  want     300
+ok     U2b-5 panel still fills window                           got       0  want       0
+ok     U2b-6 click re-docked
+ok     U2b-6 panel parent back to editor
+ok     U2b-6 panel re-seated at persisted x                     got      92  want      92
+ok     U2b-6 panel re-seated at persisted y                     got      66  want      66
+ok     U2b-6 state docked=1                                     got       1  want       1
+ok     U2b-6 last float rect kept floatX                        got     420  want     420
+ok     U2b-6 last float rect kept floatY                        got     300  want     300
+ok     U2b-7 host has at least one display
+ok     U2b-7 clamped window x into main display                 got    2520  want    2520
+ok     U2b-7 clamped window y into main display                 got    1370  want    1370
+ok     U2b-7 clamped top-left on-screen
+ok     U2b-7 clamped position persisted floatX                  got    2520  want    2520
+ok     U2b-7 clamped position persisted floatY                  got    1370  want    1370
+ok     U2b-8 close button re-docked
+ok     U2b-8 panel back under editor
+ok     U2b-8 state docked=1 after close                         got       1  want       1
+ok     U2b-8 panel re-seated x                                  got      92  want      92
+ok     U2b-9 restored state docked                              got       1  want       1
+ok     U2b-9 restored state panelX                              got      92  want      92
+ok     U2b-9 restored state panelY                              got      66  want      66
+ok     U2b-9 restored state floatX                              got    2520  want    2520
+ok     U2b-9 restored state floatY                              got    1370  want    1370
+ok     U2b-9 reopen docked
+ok     U2b-9 reopen parent is new editor
+ok     U2b-9 reopen panel at persisted x                        got      92  want      92
+ok     U2b-9 reopen panel at persisted y                        got      66  want      66
+ok     U2b-9 resize seats panel at canvas left                  got       0  want       0
+ok     U2b-9 resize shrinks panel to canvas w                   got     630  want     630
+ok     U2b-9 resize keeps persisted panelX                      got     340  want     340
+ok     U2b-9 panel dies with editor (silent re-dock safe)
+ok     U2b-10 reopen floating from state
+ok     U2b-10 floating panel parented to window
+ok     U2b-10 window at persisted float x                       got     222  want     222
+ok     U2b-10 window at persisted float y                       got     111  want     111
+ok     U2b-10 window size == panel size                         got  130680  want  130680
+ok     U2b-10 float window dies with editor
+ok     U2b-10 panel dies with editor
+
+U2b probe: 0 failure(s)
+EXITCODE eqx-u2b-probe=0
+code-eqx-u2b-probe-0
+ok     U3-1 band0 enabled                                   got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band1 enabled                                   got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band2 still free                                got     0.0000  want     0.0000 (tol 0.010)
+ok     U3-1 band0 freq kept                                 got    65.1969  want    65.1969 (tol 2.000)
+ok     U3-1 band1 freq at P2                                got  4965.3369  want  4965.3371 (tol 20.000)
+ok     U3-1 band0 gain kept                                 got   -18.0000  want   -18.0000 (tol 0.200)
+ok     U3-1 band1 gain at P2                                got     0.0000  want     0.0000 (tol 0.200)
+ok     U3-2 threshold dragged                               got   -10.2000  want   -10.2000 (tol 0.300)
+ok     U3-2 Q NOT stolen                                    got     0.4000  want     0.4000 (tol 0.005)
+ok     U3-2 gain untouched                                  got   -12.0000  want   -12.0000 (tol 0.005)
+ok     U3-2 freq untouched                                  got   999.9999  want  1000.0000 (tol 0.500)
+ok     U3-2 ring drag still works                           got     0.2933  want     0.2933 (tol 0.020)
+ok     U3-2 thr kept after ring                             got   -10.2000  want   -10.2000 (tol 0.300)
+ok     U3-2 node drag freq                                  got  2258.4866  want  2258.4865 (tol 3.000)
+ok     U3-2 node drag gain                                  got    -6.0000  want    -6.0000 (tol 0.200)
+ok     U3-2 thr kept after node                             got   -10.2000  want   -10.2000 (tol 0.300)
+
+U3 probe: 0 failure(s)
+EXITCODE eqx-u3-probe=0
+code-eqx-u3-probe-0
+ok     B1 freq0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 freq0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 gain0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 gain0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 q0  brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B1 thr brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B1 freq0 lands at target                             got  2258.4866  want  2258.4865 (tol 3.000)
+ok     B1 gain0 lands at target                             got    -6.0000  want    -6.0000 (tol 0.200)
+ok     B1 q0 value untouched                                got     0.4000  want     0.4000 (tol 0.005)
+ok     B1 thr0 value untouched                              got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B2 thr0 dragged (12px slop hit)                      got   -10.8000  want   -10.8000 (tol 0.300)
+ok     B2 q0 NOT stolen                                     got     0.4000  want     0.4000 (tol 0.005)
+ok     B2 gain0 untouched                                   got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B2 freq0 untouched                                   got   999.9999  want  1000.0000 (tol 0.500)
+ok     B2 thr0 begins == 1                                  got     1.0000  want     1.0000 (tol 0.001)
+ok     B2 thr0 ends   == 1                                  got     1.0000  want     1.0000 (tol 0.001)
+ok     B2 q0  brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B3 pad-drag moved freq0                              got  4965.3369  want  4965.3371 (tol 3.000)
+ok     B3 pad-drag moved gain0                              got    -1.2000  want    -1.2000 (tol 0.200)
+ok     B3 thr0 NOT hijacked                                 got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B3 q0 untouched                                      got     0.4000  want     0.4000 (tol 0.005)
+ok     B3 freq0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B3 gain0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 ring drag lands on formula                        got     0.2933  want     0.2933 (tol 0.020)
+ok     B4 q0 begins == 1                                    got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 q0 ends   == 1                                    got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 freq0 brackets == 0                               got     0.0000  want     0.0000 (tol 0.001)
+ok     B4 gain0 brackets == 0                               got     0.0000  want     0.0000 (tol 0.001)
+ok     B4 freq0 value untouched                             got   999.9999  want  1000.0000 (tol 0.500)
+ok     B4 thr0 value untouched                              got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B5 stray mouseUp brackets == 0                       got     0.0000  want     0.0000 (tol 0.001)
+ok     B5 values untouched                                  got   999.9999  want  1000.0000 (tol 0.500)
+ok     B6 dial drag begins == 1                             got     1.0000  want     1.0000 (tol 0.001)
+ok     B6 dial drag ends   == 1                             got     1.0000  want     1.0000 (tol 0.001)
+ok     B6 dial value landed                                 got    75.0000  want    75.0000 (tol 0.500)
+ok     B6 stray dial mouseUp adds no pair                   got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick begins == 2                            got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick ends   == 2                            got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick value                                  got    78.0000  want    78.0000 (tol 0.500)
+ok     B7 second wheel tick begins == 3                     got     3.0000  want     3.0000 (tol 0.001)
+ok     B7 second wheel tick ends   == 3                     got     3.0000  want     3.0000 (tol 0.001)
+ok     B7 second tick value                                 got    81.0000  want    81.0000 (tol 0.500)
+ok     P0 unselected node core >= 3.0:1 on viewport (purple) got       3.34  floor       3.00
+           core median #7E56B2 from 8 px
+ok     P0 unselected node core >= 3.0:1 on viewport (blue)  got       4.49  floor       3.00
+           core median #3683C3 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (green) got       6.27  floor       3.00
+           core median #48AA70 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (yellow) got      10.45  floor       3.00
+           core median #CACA54 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (orange) got       5.75  floor       3.00
+           core median #BE8636 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (red)   got       3.45  floor       3.00
+           core median #BA4444 from 4 px
+ok     P0 all six node cores sampled >= 4 clean px
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u6b_r9_nodes_unselected.png  (900x500)
+           selected red core median #EF5350 from 4 px
+ok     P0 selected red node brighter than unselected (luminance x1000) got     101.26  floor      15.00
+ok     P0 selected red node carries text.raised ring pixels (>= 8)
+ok     P0 unselected red node carries NO ring pixels
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u6b_r9_nodes_selected.png  (900x500)
+
+U3b probe: 0 failure(s)
+EXITCODE eqx-u3b-probe=0
+code-eqx-u3b-probe-0
+
+[G1 rule matrix]
+ok     typeUsesSlope/isSpectralBellType mirror DSP consumption (idx 0..10)
+ok     veiled dial count (slope thr range atk rel mix asym grange) got      8  want      8
+ok     veil mapping: slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM, core unveiled
+ok     group mask [bell_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      1  want      1
+ok     dial enabled == applicable in state [bell_static]
+ok     veil visible == group inapplicable in state [bell_static]
+ok     group mask [bell_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      9  want      9
+ok     dial enabled == applicable in state [bell_dynamic]
+ok     veil visible == group inapplicable in state [bell_dynamic]
+ok     group mask [lowcut_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      3  want      3
+ok     dial enabled == applicable in state [lowcut_static]
+ok     veil visible == group inapplicable in state [lowcut_static]
+ok     group mask [lowcut_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got     11  want     11
+ok     dial enabled == applicable in state [lowcut_dynamic]
+ok     veil visible == group inapplicable in state [lowcut_dynamic]
+ok     group mask [spectral_bell_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      5  want      5
+ok     dial enabled == applicable in state [spectral_bell_static]
+ok     veil visible == group inapplicable in state [spectral_bell_static]
+ok     group mask [spectral_bell_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got     13  want     13
+ok     dial enabled == applicable in state [spectral_bell_dynamic]
+ok     veil visible == group inapplicable in state [spectral_bell_dynamic]
+
+[G2 geometry lock]
+ok     all child bounds identical across all 6 states (groups never move)
+ok     every veil covers exactly its dial cell (dial geometry untouched)
+ok     panel height stays BandControls::kPanelH             got    198  want    198
+
+[G4 UI-state-only invariance]
+ok     updateGroupStates/timer/showBand write nothing (459 params invariant)
+ok     timerCallback re-derives mask after raw automation (lowcut+dyn -> 11) got     11  want     11
+
+[G5 paint evidence]
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u4_s1_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_static]
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u4_s2_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_dynamic]
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u4_s3_lowcut_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_static]
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u4_s4_lowcut_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_dynamic]
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u4_s5_spectral_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_static]
+       [png] C:\c\Users\ngrod\equinox-dpeq\review\evidence\u4_s6_spectral_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_dynamic]
+ok     software-renderer gamma guard across all 6 renders (panel fill exact)
+ok     veil == exact 0.55x panel-surface dim over identical pre-veil content (8 dials, 0 px violations)
+
+[G3 input gating]
+ok     active slopeDial hit-tests to Dial (no veil)
+ok     active thrDial hit-tests to Dial (no veil)
+ok     drag on ACTIVE slopeDial changes slope param (up-drag raises value) got  +45.000  want >  +10.000
+ok     drag on ACTIVE thrDial changes threshold param       got  +40.000  want >  +10.000
+ok     dial drags never move the panel
+ok     veiled slopeDial hit-tests to veil
+ok     veiled thrDial hit-tests to veil
+ok     veiled asymDial hit-tests to veil
+ok     drag on VEILED slopeDial changes NOTHING             got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED thrDial changes NOTHING               got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED asymDial changes NOTHING              got  +0.0000  want 0 +/- 0.0001
+ok     blocked drags + presses never move the panel
+
+U4 probe: 0 failure(s)
+EXITCODE eqx-u4-probe=0
+code-eqx-u4-probe-0
+ok     L1 rail x                                                got     752  want     752
+ok     L1 rail width                                            got     248  want     248
+ok     L1 rail height                                           got     594  want     594
+ok     L1 canvas x                                              got       0  want       0
+ok     L1 canvas width (rail carved)                            got     752  want     752
+ok     L1 canvas height                                         got     594  want     594
+ok     L1 fixed slots == 24                                     got      24  want      24
+ok     L1 row band ids in order                                 got      23  want      23
+ok     L1 rail point hit-tests drills to a row                    got true
+ok     L1 panel right edge < rail x                               got true
+ok     L1 panel inside editor                                     got true
+ok     B1 hub selects slot 0 (list)                             got       0  want       0
+ok     B1 canvas agrees                                         got       0  want       0
+ok     B1 panel agrees                                          got       0  want       0
+ok     B1 panel header shows Band 1                               got true
+ok     B1 capacity: 3 enabled of 24                             got       3  want       3
+ok     B1 free = 21                                             got      21  want      21
+ok     B1 header text exact                                       got true
+ok     B1 ghost row exists + keeps numeral state                  got true
+ok     B2 canvas point hit-tests to canvas                        got true
+ok     B2 hub moved to band1                                    got       1  want       1
+ok     B2 canvas selected band1                                 got       1  want       1
+ok     B2 panel selected band1                                  got       1  want       1
+ok     B2 panel header 'Band 2'                                   got true
+ok     B2 header names the type                                   got true
+ok     B2 list row1 flagged selected                              got true
+ok     B2 list row0 no longer selected                            got true
+ok     B2 band0 freq untouched                                  got   999.9999  want  1000.0000 (tol 0.010)
+ok     B2 band3 en untouched                                    got     1.0000  want     1.0000 (tol 0.010)
+ok     B2 persisted selected=1                                  got       1  want       1
+ok     B3 row3 point hit-tests to that row                        got true
+ok     B3 hub moved to band3                                    got       3  want       3
+ok     B3 canvas selected band3                                 got       3  want       3
+ok     B3 panel selected band3                                  got       3  want       3
+ok     B3 panel header 'Band 4'                                   got true
+ok     B3 panel header names Notch                                got true
+ok     B3 row3 highlighted                                        got true
+ok     B3 row1 deselected                                         got true
+ok     B3 en0 brackets = 0                                      got       0  want       0
+ok     B3 en1 brackets = 0                                      got       0  want       0
+ok     B3 en3 brackets = 0                                      got       0  want       0
+ok     B3 band3 freq untouched                                  got  2500.0005  want  2500.0000 (tol 0.010)
+ok     B3 persisted selected=3                                  got       3  want       3
+ok     B4 bypass point hit-tests to the button                    got true
+ok     B4 band3 en -> 0                                         got     0.0000  want     0.0000 (tol 0.010)
+ok     B4 en3 bracket pair == 2                                 got       1  want       1
+ok     B4 en3 end bracket == 1                                  got       1  want       1
+ok     B4 capacity now 2 used                                   got       2  want       2
+ok     B4 free now 22                                           got      22  want      22
+ok     B4 row3 still EXISTS (dim ghost, not removed)              got true
+ok     B4 row3 now ghost (enabled=false)                          got true
+ok     B4 auto-select wrapped to band0                          got       0  want       0
+ok     B4 canvas followed auto-select                           got       0  want       0
+ok     B4 panel followed auto-select                            got       0  want       0
+ok     B4 panel header 'Band 1'                                   got true
+ok     B4 button click did NOT also select band3                  got true
+ok     B5 band3 re-enabled                                      got     1.0000  want     1.0000 (tol 0.010)
+ok     B5 capacity back to 3                                    got       3  want       3
+ok     B5 ghost row now full-state                                got true
+ok     B5 band1 en -> 0                                         got     0.0000  want     0.0000 (tol 0.010)
+ok     B5 en1 bracket begins == 1                               got       1  want       1
+ok     B5 en1 bracket ends == 1                                 got       1  want       1
+ok     B5 capacity now 2                                        got       2  want       2
+ok     B5 hub stays on band0                                    got       0  want       0
+ok     B5 panel still shows Band 1                                got true
+ok     B5 row1 ghost now                                          got true
+ok     B6 used == 24                                            got      24  want      24
+ok     B6 free == 0                                             got       0  want       0
+ok     B6 header exact at capacity                                got true
+ok     B6 persisted selected                                    got       0  want       0
+ok     G names single-sourced: list==BandBank==typeBox            got true
+ok     G glyph table: exactly 1 intentional dup                 got       1  want       1
+ok     G Bell == BandPass glyph (documented)                      got true
+ok     G AsymBell ('Spectral Bell') glyph distinct                got true
+ok     P selected row carries accent chrome                       got true
+ok     P unselected enabled row has NO accent chrome            got       0  want       0
+ok     P unselected ghost row has NO accent chrome              got       0  want       0
+ok     P enabled row dot has spectral chroma (filled)             got true
+ok     P ghost dot centre reads as veiled surface (hollow)        got true
+ok     P dot hue mirrors shared palette helper                    got true
+ok     P ghost row numeral text painted (dimmed != hidden)        got true
+ok     P enabled row numeral brighter than ghost numeral          got true
+ok     P band3 dynamic state present                              got true
+ok     P dynamic pip (amber) painted on dynamic row               got true
+ok     P capacity header text painted                             got true
+ok     M min-width rail proportion                              got     180  want     180
+ok     M min-width rail x                                       got     540  want     540
+ok     M canvas shrinks not the rail                            got     540  want     540
+ok     M row height >= 16 compression floor                       got true
+ok     M panel clamped out of rail                                got true
+
+U5 probe: 0 failure(s)
+EXITCODE eqx-u5-probe=0
+code-eqx-u5-probe-0
