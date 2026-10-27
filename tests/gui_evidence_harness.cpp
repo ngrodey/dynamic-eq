@@ -191,6 +191,23 @@ static void feedTone (EquinoxProcessor& proc, double freq, double amp, int block
     }
 }
 
+// Same recipe, several simultaneous tones at equal amplitude each.
+static void feedMix (EquinoxProcessor& proc, const double* freqs, int nFreq, double amp, int blocks) {
+    AudioBuffer<float> buf (2, 512);
+    int g = 0;
+    for (int blk = 0; blk < blocks; ++blk) {
+        for (int i = 0; i < 512; ++i, ++g) {
+            double s = 0.0;
+            for (int k = 0; k < nFreq; ++k)
+                s += amp * std::sin (2.0 * MathConstants<double>::pi * freqs[k] * g / 48000.0);
+            buf.setSample (0, i, float (s));
+            buf.setSample (1, i, float (s));
+        }
+        MidiBuffer midi;
+        proc.processBlock (buf, midi);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // PNG evidence writer (headless Image -> review/evidence/)
 // ---------------------------------------------------------------------------
@@ -868,12 +885,85 @@ int main (int argc, char** argv) {
     }
     totalFails += gAuto.fails;  printGroupVerdict (gAuto);  printf ("\n");
 
+    // ---- WP-4 coverage (owner test request 2026-11-04): upper ranges at ----
+    // 1k / 2k / 10k. The auto-fit window must track peaks wherever they live
+    // on the spectrum, and the wash must press against the top edge at the
+    // frequency's own x-column.
+    Group gHi { "AUTO-RANGE high-frequency coverage (1k/2k/10k)" };
+    currentGroup = &gHi;
+    {
+        auto proc = std::make_unique<EquinoxProcessor>();
+        proc->prepareToPlay (48000.0, 512);
+        ProbeDisplay disp (*proc);
+        disp.setBounds (0, 0, W, H);
+        disp.setAutoFitEnabled (true);
+        disp.setAnalyzerEnabled (true);
+
+        struct Band { double f; const char* tag; };
+        for (const Band b : { Band { 1000.0, "1k" }, Band { 2000.0, "2k" }, Band { 10000.0, "10k" } }) {
+            feedTone (*proc, b.f, 0.3162, 120);      // -10 dBFS sine
+            disp.pumpAutoFit (90);
+            const double peak = double (proc->getAnalyzer().currentPeakDb ());
+            const double top  = disp.probeWindowTop ();
+            const double x    = freqToX (b.f);
+            Image on (Image::ARGB, W, H, true), off (Image::ARGB, W, H, true);
+            { Graphics g1 (on);  disp.paint (g1); }
+            { Graphics g2 (off); disp.setAnalyzerEnabled (false); disp.paint (g2); disp.setAnalyzerEnabled (true); }
+            const int nTop = diffCount (on, off, int (x - 20.0), 0, int (x + 20.0), 40);
+            printf ("       [hi] %s @-10 dBFS: peak = %.2f dBFS -> top = %.2f dB, wash px top-40 @x=%.0f = %d\n",
+                    b.tag, peak, top, x, nTop); fflush (stdout);
+            char lbl[96];
+            std::snprintf (lbl, sizeof lbl, "HI-%s window top = peak + 2 dB headroom", b.tag);
+            checkNum (lbl, top, peak + 2.0, 0.5);
+            std::snprintf (lbl, sizeof lbl, "HI-%s peak tracks the -10 dBFS feed (scalloping <= 1.5 dB)", b.tag);
+            checkBool (lbl, peak > -12.0 && peak < -9.0);
+            std::snprintf (lbl, sizeof lbl, "HI-%s wash paints within 40 px of top at its x-column", b.tag);
+            checkBool (lbl, nTop >= 40);
+            if (b.f == 10000.0) savePng (on, "auto_range_hifreq_10k_db30.png");
+        }
+
+        // Full-scale 10 kHz: window must climb to just above 0 dBFS, never
+        // overshoot the headroom much past +2.
+        feedTone (*proc, 10000.0, 1.0, 120);
+        disp.pumpAutoFit (90);
+        const double peakFS = double (proc->getAnalyzer().currentPeakDb ());
+        const double topFS  = disp.probeWindowTop ();
+        printf ("       [hi] 10k @full scale: peak = %.2f dBFS -> top = %.2f dB\n", peakFS, topFS); fflush (stdout);
+        checkNum ("HI-FS window top = full-scale peak + 2 dB", topFS, peakFS + 2.0, 0.5);
+        checkBool ("HI-FS top lands in (0.5, 3.0) dB (0 dBFS ceiling respected)", topFS > 0.5 && topFS < 3.0);
+
+        // Simultaneous mix: window must anchor on the HIGHEST of the three.
+        // Pump 300 ticks (10 s): coming off the full-scale test the window is
+        // in RELEASE glide (tau 1.5 s) — 90 ticks would sample mid-glide and
+        // mis-measure the anchor by ~1.4 dB (gate artifact, not engine fault).
+        const double mixFreqs[3] = { 1000.0, 2000.0, 10000.0 };
+        feedMix (*proc, mixFreqs, 3, 0.3162, 120);
+        disp.pumpAutoFit (300);
+        const double peakMix = double (proc->getAnalyzer().currentPeakDb ());
+        const double topMix  = disp.probeWindowTop ();
+        printf ("       [hi] mix 1k+2k+10k @-10 dBFS each: peak = %.2f -> top = %.2f\n", peakMix, topMix); fflush (stdout);
+        checkNum ("HI-MIX top = max(mix peaks) + 2 dB", topMix, peakMix + 2.0, 0.6);
+        Image mixImg (Image::ARGB, W, H, true);
+        { Graphics gm (mixImg); disp.paint (gm); }
+        savePng (mixImg, "auto_range_hifreq_mix_db30.png");
+        for (const double f : mixFreqs) {
+            const double x = freqToX (f);
+            Image on (Image::ARGB, W, H, true), off (Image::ARGB, W, H, true);
+            { Graphics g1 (on);  disp.paint (g1); }
+            { Graphics g2 (off); disp.setAnalyzerEnabled (false); disp.paint (g2); disp.setAnalyzerEnabled (true); }
+            const int n = diffCount (on, off, int (x - 20.0), 0, int (x + 20.0), 40);
+            printf ("       [hi] mix wash px top-40 @%.0f Hz = %d\n", f, n); fflush (stdout);
+            checkBool ("HI-MIX all three tone columns paint near the top", n >= 30);
+        }
+    }
+    totalFails += gHi.fails;  printGroupVerdict (gHi);  printf ("\n");
+
     const int coreFails = gTB.fails + gU1.fails + gU2.fails + gU31.fails + gU32.fails + gB1.fails;
     printf ("OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): %s  (%d failed core checks)\n",
             coreFails == 0 ? "PASS" : "FAIL", coreFails);
     printf ("OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): %s  (%d failed contract checks)\n",
             gArc.fails == 0 ? "PASS" : "FAIL", gArc.fails);
     printf ("OVERALL: %s  (%d failed checks across %d groups; exit code == failed checks)\n",
-            totalFails == 0 ? "PASS" : "FAIL", totalFails, 8);
+            totalFails == 0 ? "PASS" : "FAIL", totalFails, 9);
     return totalFails;
 }
