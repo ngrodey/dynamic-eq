@@ -1,4 +1,8 @@
 // b1a_probe.cpp — B1a scratch runtime-repro probe (card t_aae5825d).
+// SUPERSEDED (2026-10-27, B1-WP2c): the "-6.0 / -24..-26 dB" figures this tool
+// prints are pre-WP1 baselines — the analyzer under-read by 6.02 dB (half-filled
+// ring). Post-fix it reads true levels (~6 dB higher). Do not re-gate against
+// this tool's numbers; see review/spectrum-range-review/03-dossiers/measurements.md.
 // Scratch artifact per card contract: lives OUTSIDE src/ and tests/, built
 // ONLY inside the throwaway build-repro-b1a tree via direct cl.exe — no CMake
 // target is added and no repo build file is touched. Read-only exercise of

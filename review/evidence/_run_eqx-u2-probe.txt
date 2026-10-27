@@ -1,0 +1,21 @@
+ok     U2-1 detach glyph occupies 0..22 strip               got      1  want      1
+ok     U2-1 no other child enters 0..22 strip
+ok     U2-1 detach glyph x (660-6-18)                       got    636  want    636
+ok     U2-1 control row starts at y=22                      got     22  want     22
+ok     U2-1 freqDial top (68+12)                            got     80  want     80
+ok     U2-1 freqDial bottom                                 got    130  want    130
+ok     U2-1 grangeDial bottom (grid end)                    got    182  want    182
+ok     U2-1 panel height                                    got    198  want    198
+ok     U2-1 strip hit-tests to panel at x=4/120/300/480/656
+ok     U2-1 glyph point x=645 hit-tests to detachButton
+ok     U2-2 panel x after strip drag (16+80)                got     96  want     96
+ok     U2-2 panel y after strip drag (16+50)                got     66  want     66
+ok     U2-2 onMoved fired
+ok     U2-2 corner (0,0) press: x moves                     got     40  want     40
+ok     U2-2 corner (0,0) press: y moves                     got     40  want     40
+ok     U2-3a surface point below strip hit-tests to panel
+ok     U2-3a panel x unmoved after below-strip drag         got     96  want     96
+ok     U2-3a panel y unmoved after below-strip drag         got     66  want     66
+ok     U2-3b button press hit-tests to child (not panel)
+
+U2 probe: 0 failure(s)

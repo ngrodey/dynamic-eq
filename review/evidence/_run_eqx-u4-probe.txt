@@ -1,0 +1,76 @@
+
+[G1 rule matrix]
+ok     typeUsesSlope/isSpectralBellType mirror DSP consumption (idx 0..10)
+ok     veiled dial count (slope thr range atk rel mix asym grange) got      8  want      8
+ok     veil mapping: slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM, core unveiled
+ok     group mask [bell_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      1  want      1
+ok     dial enabled == applicable in state [bell_static]
+ok     veil visible == group inapplicable in state [bell_static]
+ok     group mask [bell_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      9  want      9
+ok     dial enabled == applicable in state [bell_dynamic]
+ok     veil visible == group inapplicable in state [bell_dynamic]
+ok     group mask [lowcut_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      3  want      3
+ok     dial enabled == applicable in state [lowcut_static]
+ok     veil visible == group inapplicable in state [lowcut_static]
+ok     group mask [lowcut_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got     11  want     11
+ok     dial enabled == applicable in state [lowcut_dynamic]
+ok     veil visible == group inapplicable in state [lowcut_dynamic]
+ok     group mask [spectral_bell_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      5  want      5
+ok     dial enabled == applicable in state [spectral_bell_static]
+ok     veil visible == group inapplicable in state [spectral_bell_static]
+ok     group mask [spectral_bell_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got     13  want     13
+ok     dial enabled == applicable in state [spectral_bell_dynamic]
+ok     veil visible == group inapplicable in state [spectral_bell_dynamic]
+
+[G2 geometry lock]
+ok     all child bounds identical across all 6 states (groups never move)
+ok     every veil covers exactly its dial cell (dial geometry untouched)
+ok     panel height stays BandControls::kPanelH             got    198  want    198
+
+[G4 UI-state-only invariance]
+ok     updateGroupStates/timer/showBand write nothing (459 params invariant)
+ok     timerCallback re-derives mask after raw automation (lowcut+dyn -> 11) got     11  want     11
+
+[G5 paint evidence]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s1_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s2_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s3_lowcut_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s4_lowcut_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s5_spectral_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s6_spectral_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_dynamic]
+ok     software-renderer gamma guard across all 6 renders (panel fill exact)
+ok     veil == exact 0.55x panel-surface dim over identical pre-veil content (8 dials, 0 px violations)
+
+[G3 input gating]
+ok     active slopeDial hit-tests to Dial (no veil)
+ok     active thrDial hit-tests to Dial (no veil)
+ok     drag on ACTIVE slopeDial changes slope param (up-drag raises value) got  +45.000  want >  +10.000
+ok     drag on ACTIVE thrDial changes threshold param       got  +40.000  want >  +10.000
+ok     dial drags never move the panel
+ok     veiled slopeDial hit-tests to veil
+ok     veiled thrDial hit-tests to veil
+ok     veiled asymDial hit-tests to veil
+ok     drag on VEILED slopeDial changes NOTHING             got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED thrDial changes NOTHING               got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED asymDial changes NOTHING              got  +0.0000  want 0 +/- 0.0001
+ok     blocked drags + presses never move the panel
+
+U4 probe: 0 failure(s)

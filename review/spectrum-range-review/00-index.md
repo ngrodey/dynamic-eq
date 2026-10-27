@@ -1,0 +1,30 @@
+# Spectrum Range / Grid-Misalignment Review — Index
+
+**Artifact pyramid root.** Entry point for the review of the reported symptom: *"the spectrograph (analyzer) range isn't displaying correctly — upper levels missing, trace doesn't match the dB grid."*
+
+**Bottom line (verified, measured against the shipped `Analyzer.h`):** the analyzer reads **6.02 dB below every true signal level** because its FFT frame is half-filled — the ring buffer wraps at `kFftSize/2` and the upper half of every 2048-sample frame is permanently zero. The 6 dB deficit was mis-documented as a "−6 dBFS analyzer convention" and encoded into the test suite, so three prior audit rounds (B1 static, B1a repro, B1c verify) all graded it "correct."
+
+## Navigate
+
+| Layer | File | What you'll find |
+|---|---|---|
+| L1 | `01-summary/findings.md` | Verdict, user-visible symptom explanation, 4 work packages (split per focused-task convention), decision needed from product owner |
+| L2 | `02-analysis/root-cause.md` | Ring-buffer overlap bug, file:line chain, why the offset is exactly −6.02 dB |
+| L2 | `02-analysis/display-window-gating.md` | Secondary contributors: dB-window clamping at tight zoom, detector-tick suppression, grid edge-line/label clipping |
+| L2 | `02-analysis/convention-propagation.md` | How the bug became a "convention": comments → tests → audit conclusions |
+| L3 | `03-dossiers/measurements.md` | Real-code probe output (MSVC-compiled against `src/DSP/Analyzer.h`), numpy replication table, prior repro-log extracts |
+| L3 | `03-dossiers/code-excerpts.md` | Exact faulty code with file:line, plus corrected-behavior expectations |
+
+## SOURCES
+- `C:\Users\ngrod\equinox-dpeq\src\DSP\Analyzer.h` — analyzer engine (root-cause site: `process()` lines 37–45, `analyze()` normalization lines 124–134)
+- `C:\Users\ngrod\equinox-dpeq\src\Plugin\EQDisplay.cpp` — display painting (`dbToY` 87–90, grid 214–237, analyzer trace 246–284, dynamic columns 380–451)
+- `C:\Users\ngrod\equinox-dpeq\tests\AnalyzerTests.cpp` — tests asserting the buggy −6 dB readings (lines 18–28, 44–52, 83–84)
+- `C:\Users\ngrod\equinox-dpeq\docs\b1a-repro-log.txt` — prior runtime repro that measured the −6 dBFS readings and called them correct
+- `C:\Users\ngrod\equinox-dpeq\docs\b1-dpeq-range-diagnosis.md` — prior static audit that rationalized the offset as "convention"
+- `C:\Users\ngrod\AppData\Local\hermes\profiles\technical-architect\cache\scratch\analyzer_range_probe.cpp` (+ `.exe`) — fresh probe compiled against the real shipped Analyzer (MSVC, /O2)
+- Probed 2026-10-23, working tree of `equinox-dpeq` (no src modifications made by this review)
+
+## Status of decisions
+One product decision is **open** (WP-4: analyzer content vs display-window policy at tight zoom) — recorded in ADR format inside `01-summary/findings.md`. The DSP fix itself (WP-1) is unambiguous: restore the 50%-overlap sliding frame; Hann + `norm=4/N` on a full frame reads a full-scale sine at exactly 0 dBFS.
+
+**WP-1 + WP-2 implemented, gated, and installed (2026-10-27).** Sliding 50%-overlap frame in `Analyzer::process()`; convention comment, `AnalyzerTests.cpp` assertions, and the b1a probe header re-baselined to arithmetic ground truth. Fresh tree `build-fix-w1` (Release+Debug, VS2022): full battery 9/9 suites exit 0 — analyzer reads truth (full-scale 1 kHz −0.63 = scalloping; bin-centred half-scale −6.0206 vs theory −6.02; GUI harness OVERALL core acceptance PASS; B1FIX peakDbAt(150) = −20.91 dBFS for a −20 dB input, was −26.67). Corrected bundle installed delete-then-copy to `C:\Program Files\Common Files\VST3`; installed binary sha256 `6d7d1889b6a34734900aa71d5715047035d3d1464bec2b112adb9af33133368f` (moduleinfo `4c50210f` unchanged). **WP-3 (display cluster) and WP-4 (zoom-floor policy) remain open.**

@@ -44,3 +44,27 @@ Assignee profiles verified on host: `backend-engineer`, `ux-designer`, `verifier
 ## SOURCES
 - Findings: `02-analysis/dsp-correctness.md`, `ui-issues.md`, `test-coverage.md`, `delivery-hygiene.md`
 - Card bodies on the board are self-contained (workers cannot see this file unless directed); this map is the human navigation view.
+
+---
+
+## D3 CONSOLIDATION ADDENDUM (2026-10-20, technical-architect — merges D1 cards + D2 R1–R10 shortlist into the final board)
+
+Fold decisions (D1 IDs stay canonical; D2 R-labels mapped in):
+- R2 → **U1** (addendum comment 99: neutral pointer colour + C6 anatomy added). R3 → **U2** core (dragArmed strip + opaque fill, comments 100/104); true detach split into new **U2b**. R10 → **V1** (comment 102: T-A…T-D spec fold). R8+R6 → merged new card **U3b**. R1 → new card **U0**. R4 → **U4**. R5 → **U5**. R9 → **U6**. R7 (Z-model re-zone) **deferred — no card this phase**. P-9 cleanup → **C1**. New delivery gate **V3**.
+- New architect decisions:
+  - **D-f (Editor lane, supersedes D-d's Editor order):** U1 → U0 → U2 → U2b → U4 (one worker at a time; U0 must extract U1's committed fix — see U0 comments 105/109). EQDisplay lane: U3 → U4 → U3b → U5 → U6. Backend lane unchanged (B2→B3→B4).
+  - **D-g (two delivery gates):** V2 ships CORE fixes only (B4 + V1 lane); V3 ships the polish chain (rebuild + reinstall + HANDOFF close-out). User Ableton check after V2; final artifact after V3.
+- Consolidated card table (adds to the table above):
+
+| Card | Title | Task ID | Assignee | Parents (effective) | Priority |
+|---|---|---|---|---|---|
+| U0 | R1 extraction refactor Dial/BandControls out of Editor.{h,cpp} | t_0d628bf2 | ux-designer | umbrella, U3, B3 | 17 (runs late via parents) |
+| U2b | R3b panel true-float detach (DocumentWindow) | t_d2176f61 | ux-designer | U2 | 12 |
+| U3b | R8+R6 EQDisplay gesture/affordance + automation brackets | t_2a68e451 | ux-designer | U3, U2b, U4, U0 | 10 |
+| U4 | R4 context-sensitive control groups | t_31b249e7 | ux-designer | U2b, V1 | 11 |
+| U5 | R5 band list panel + selection sync | t_c17993bc | ux-designer | U3b, U4 | 9 |
+| U6 | R9 accessibility token pass (review/04-tokens.md) | t_40e9f378 | ux-designer | U5, V1 | 8 |
+| C1 | Housekeeping: remove stray C:\c junk tree | t_12de8bd8 | backend-engineer | umbrella | 16 |
+| V3 | Delivery gate 2: rebuild+reinstall after polish + HANDOFF close-out | t_cc341dae | verifier | V2, U5, U6 | 4 |
+
+- In-flight race note (recorded for the runs' reconciliation): the dispatcher started U1 and U0 concurrently before gating could be wired (shared-dir workspace, no isolation). Both workers received reconciliation comments (U1 #108, U0 #109): commit early, verify U1's fix survives U0's extraction via git log, reconcile-commit if clobbered. V1's T-D probe is the backstop.

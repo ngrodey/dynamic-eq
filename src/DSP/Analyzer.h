@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstring>
 
 #include "Biquad.h"   // for eqx::kPi
 
@@ -27,6 +28,7 @@ public:
     void setSampleRate(double fs) { fs_ = fs; reset(); }
 
     void reset() {
+        ring_.fill(0.0f);   // WP1: clear the frame too, not just the write cursor
         fillPos_ = 0;
         magDb_[0].fill(kFloorDb);
         magDb_[1].fill(kFloorDb);
@@ -35,11 +37,21 @@ public:
 
     // Audio path: feed a stereo block; FFT runs on every half-frame boundary.
     void process(const double* L, const double* R, int n) {
+        // B1-WP1 (2026-10-27): true 50%-overlap sliding frame. The old wrap
+        // (fillPos_ -> 0, no carry) left ring_[1024..2047] permanently zero, so
+        // every analyze() saw [hop | zeros] — a half-amplitude frame under-reading
+        // every level by a constant 6.02 dB (review/spectrum-range-review/
+        // 02-analysis/root-cause.md; live probe: docs 03-dossiers/measurements.md).
+        // New shape: the new hop lands in the UPPER half; analyze() sees the
+        // complete chronological frame [previous hop | new hop]; then the frame
+        // slides down. One 4 KB memmove per hop (~47 Hz @ 48 kHz), allocation-free.
         for (int i = 0; i < n; ++i) {
-            ring_[fillPos_++] = 0.5f * (float(L[i]) + float(R[i]));   // mid channel
-            if (fillPos_ >= kFftSize / 2) {                            // 50% overlap hop
+            ring_[kFftSize / 2 + fillPos_++] = 0.5f * (float(L[i]) + float(R[i]));   // mid channel
+            if (fillPos_ >= kFftSize / 2) {                                          // 50% overlap hop
                 fillPos_ = 0;
                 analyze();
+                std::memmove(ring_.data(), ring_.data() + kFftSize / 2,
+                             (kFftSize / 2) * sizeof(float));                        // slide: newest hop -> history
             }
         }
     }
@@ -123,7 +135,10 @@ private:
         }
         // Magnitudes -> dB into the inactive buffer, then flip.
         // Hann coherent gain = 0.5 (window sum = N/2); one-sided FFT doubles.
-        // Convention: a full-scale sine reads -6 dBFS (standard FFT analyzer).
+        // Convention (B1-WP2a re-baseline 2026-10-27): a full-scale sine reads
+        // 0 dBFS. The former "-6 dBFS (standard analyzer)" line was the signature
+        // of the half-filled ring, not a property of norm=4/N (review/
+        // spectrum-range-review/02-analysis/convention-propagation.md).
         const int next = 1 - active_.load(std::memory_order_relaxed);
         auto& out = magDb_[next];
         const float norm = 4.0f / float(kFftSize);   // Hann coherent gain 0.5
