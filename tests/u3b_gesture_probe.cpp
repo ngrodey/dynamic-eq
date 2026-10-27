@@ -141,7 +141,9 @@ struct SyntheticPeer : ComponentPeer {
 };
 
 struct ProbeDisplay : EQDisplay {
-    ProbeDisplay (EquinoxProcessor& p) : EQDisplay (p) {}
+    ProbeDisplay (EquinoxProcessor& p) : EQDisplay (p) {
+        setAutoFitEnabled (false);   // WP-4: mirror stays on the legacy symmetric map
+    }
     ComponentPeer* createNewPeer (int styleFlags, void* nativeWindowToAttachTo) override {
         (void) styleFlags;
         (void) nativeWindowToAttachTo;

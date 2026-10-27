@@ -76,6 +76,16 @@ public:
         return v;
     }
 
+    // WP-4a: live peak of the published snapshot — the highest dB any bin is
+    // actually outputting. Feeds the display auto-range (EQDisplay WP-4b).
+    // Linear scan over kNumBins on the UI thread (30 Hz timer): trivial.
+    float currentPeakDb() const {
+        const auto& m = magnitudesDb();
+        float v = kFloorDb;
+        for (float x : m) if (x > v) v = x;
+        return v;
+    }
+
 private:
     double fs_ = 48000.0;
     bool tablesReady_ = false;

@@ -84,13 +84,19 @@ double EQDisplay::xToFreq(float x) const {
     return kFreqLo * std::pow(kFreqHi / kFreqLo, t);
 }
 
+// WP-4: dB -> y through the AUTO-FIT window [top − 2·dbRange … top]. Legacy
+// behaviour is the special case top = dbRange (autoFit off), which reduces to
+// exactly the old (0.5 − db/(2·dbRange))·h map — every pre-WP-4 expectation
+// (U3 drag rows, B1FIX regions, ticks) is bit-identical in that mode.
 float EQDisplay::dbToY(double db) const {
-    const double t = 0.5 - db / (2.0 * dbRange);   // +range at top
+    const double top = autoFit ? windowTopSm : dbRange;
+    const double t = (top - db) / (2.0 * dbRange);   // top of window at y=0
     return float(t * double(getHeight()));
 }
 
 double EQDisplay::yToDb(float y) const {
-    return (0.5 - double(y) / double(std::max(1, getHeight()))) * 2.0 * dbRange;
+    const double top = autoFit ? windowTopSm : dbRange;
+    return top - (double(y) / double(std::max(1, getHeight()))) * 2.0 * dbRange;
 }
 
 double EQDisplay::niceGridStep() const {
@@ -225,7 +231,14 @@ void EQDisplay::paint(Graphics& g) {
         g.drawText(label, int(x) + 2, h - 16, 60, 14, Justification::centredLeft, false);
     }
     const double step = niceGridStep();
-    for (double db = -dbRange; db <= dbRange + 0.01; db += step) {
+    // WP-4: dB grid drawn at ABSOLUTE multiples of `step` that lie inside the
+    // window — the window slides, the grid rescales, labels stay round
+    // numbers. Legacy (autoFit off) window is exactly [−dbRange … +dbRange],
+    // and for every divisible dbRange used by the gates (12, 30) the loop
+    // visits the identical sequence −dbRange … +dbRange as before.
+    const double gridTop = autoFit ? windowTopSm : dbRange;
+    const double gridBottom = gridTop - 2.0 * dbRange;
+    for (double db = std::floor (gridBottom / step) * step; db <= gridTop + 0.01; db += step) {
         const float y = dbToY(db);
         g.setColour(Colour(eqxui::graphicGridLine));
         g.drawLine(0.0f, y, float(w), y);
@@ -241,7 +254,11 @@ void EQDisplay::paint(Graphics& g) {
     // live on scroll zoom). review/04-tokens.md contrast table.
     g.setColour(Colour(eqxui::textSecondary));
     g.setFont(eqxui::tabularFont(eqxui::kFontFloor));
-    g.drawText("+/-" + juce::String(int(dbRange)) + " dB", w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
+    if (autoFit)   // WP-4: auto window — show where the top sits (peak + headroom)
+        g.drawText (juce::String (int (std::llround (windowTopSm))) + " dB top",
+                    w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
+    else           // legacy symmetric readout — unchanged for zoom-mode displays
+        g.drawText("+/-" + juce::String(int(dbRange)) + " dB", w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
 
     // analyzer — filled gray area (Pro-Q style) so the incoming sound is
     // clearly visible behind the EQ
@@ -606,11 +623,75 @@ void EQDisplay::mouseWheelMove(const MouseEvent&, const MouseWheelDetails& wheel
 }
 
 void EQDisplay::timerCallback() {
+    updateAutoFit();   // WP-4: window top follows the live signal peak (30 Hz)
     if (hintFading && hintAlpha > 0.0f) {   // R8: 30 Hz ramp-out of the usage hints after first interaction (~0.7 s)
         hintAlpha = std::max(0.0f, hintAlpha - 0.05f);
         if (hintAlpha <= 0.0f) { hintAlpha = 0.0f; hintFading = false; }
     }
     repaint();
+}
+
+// ---- WP-4 auto-fit window engine ----
+// Directive (2026-10-16): "graph range = the highest dB the signal is
+// outputting … about 2 dB of headroom visually", grid scales with it.
+//
+// Target = analyzer peak (WP-4a currentPeakDb) + 2 dB headroom, with three
+// failure-mode guards:
+//   * silence: peak clamped at kSilencePeakClampDb so an idle analyzer can't
+//     collapse the window into a meaningless -118 dB zoom;
+//   * content protection: top never DROPS below the enabled-band affordances
+//     (node gain, threshold line, column top thr+range) + 4 dB, and never
+//     below the summed positive gains + 2 dB — a peak-fit window must never
+//     hide the controls that edit the signal (dynamic-cut columns reach up to
+//     thr+range; composite boosts stack). With no bands enabled the window is
+//     the signal peak + 2 dB literally.
+//   * smoothing: EMA fast-attack (tau 0.12 s) / slow-release (tau 1.5 s) at
+//     the 30 Hz timer — the window breathes on real level changes instead of
+//     flickering on hop-to-hop analyzer noise. First target snaps (autoInit)
+//     so plugin open doesn't slide 30 dB down over two seconds.
+void EQDisplay::updateAutoFit() {
+    if (!autoFit) return;
+
+    double peak = double (processor.getAnalyzer().currentPeakDb ());
+    peak = std::max (peak, kSilencePeakClampDb);
+    double target = peak + kHeadroomDb;
+
+    double boostSum = 0.0;
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        const auto bp = displayBandParams (processor, i);
+        if (!bp.enabled) continue;
+        const double afford = std::max (bp.gainDb, bp.thresholdDb + bp.rangeDb);
+        target = std::max (target, afford + kContentProtectDb);
+        if (bp.gainDb > 0.0) boostSum += bp.gainDb;
+    }
+    if (boostSum > 0.0) target = std::max (target, boostSum + kHeadroomDb);   // only when boosts exist — must not impose a +2 dB floor on an empty/pure-cut canvas
+
+    if (!autoInit) { windowTopSm = target; autoInit = true; return; }
+
+    const double dt = 1.0 / 30.0;
+    const double alpha = target > windowTopSm ? (1.0 - std::exp (-dt / 0.12))
+                                              : (1.0 - std::exp (-dt / 1.5));
+    windowTopSm += alpha * (target - windowTopSm);
+}
+
+void EQDisplay::setAutoFitEnabled(bool on) {
+    if (autoFit == on) return;
+    autoFit = on;
+    if (!on) windowTopSm = dbRange;   // pin to the legacy symmetric top
+    else     autoInit = false;        // re-snap to the first measured target
+    repaint();
+}
+
+void EQDisplay::pumpAutoFit(int ticks) {
+    for (int t = 0; t < ticks; ++t) updateAutoFit();
+}
+
+double EQDisplay::probeWindowTop() const {
+    return autoFit ? windowTopSm : dbRange;
+}
+
+double EQDisplay::probeDbToY(double db) const {
+    return double (dbToY (db));
 }
 
 // ---- R6 automation gesture bracketing (merged card R6, t_2a68e451) ----

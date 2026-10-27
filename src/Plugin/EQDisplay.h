@@ -73,6 +73,19 @@ public:
 
     void setAnalyzerEnabled(bool on) { analyzerOn = on; repaint(); }
     void setDbRange(double range) { dbRange = range; repaint(); }
+
+    // ---- WP-4 auto-fit analyzer window (user directive 2026-10-16) ----
+    // The graph range follows the highest dB the signal is actually outputting:
+    // window top = live analyzer peak + 2 dB visual headroom, and the dB grid
+    // scales with it. dbRange stays the HALF-SPAN (scroll wheel still zooms
+    // the span). Production default: ON. Probes that need the legacy symmetric
+    // +/-dbRange canvas call setAutoFitEnabled(false) — with it off, dbToY/
+    // yToDb/grid reduce to the exact pre-WP-4 formulas, so every pre-existing
+    // harness expectation stays bit-identical.
+    void setAutoFitEnabled(bool on);
+    void pumpAutoFit(int ticks);          // drive the smoothing without a real timer (probe seam)
+    double probeWindowTop() const;        // current window-top dB (probe seam)
+    double probeDbToY(double db) const;   // current transform (probe seam)
     void setSelectedBand(int band) noexcept { selectedBand = band; repaint(); }
 
     // U5/R5 probe seam (tests/u5_selection_sync_probe.cpp): the canvas keeps
@@ -156,6 +169,18 @@ private:
     int selectedBand = 0;
     bool analyzerOn = true;
     double dbRange = 30.0;
+
+    // WP-4 auto-fit window state. dbRange remains the half-span; windowTopSm
+    // is the smoothed window top. The window is [windowTopSm − 2·dbRange …
+    // windowTopSm]. autoFit OFF pins windowTopSm = dbRange, which makes
+    // dbToY/yToDb algebraically identical to the old symmetric ±dbRange map.
+    bool autoFit = true;
+    bool autoInit = false;                 // first measured target snaps (no slow slide-in at startup)
+    double windowTopSm = 30.0;             // seeded to the legacy top (= default dbRange)
+    static constexpr double kHeadroomDb = 2.0;         // visual headroom above signal peak (directive)
+    static constexpr double kSilencePeakClampDb = -40.0; // silence must not collapse the window
+    static constexpr double kContentProtectDb = 4.0;   // band-affordance visibility margin
+    void updateAutoFit();
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EQDisplay)
 };

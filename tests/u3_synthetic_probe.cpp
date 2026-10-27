@@ -100,7 +100,9 @@ static void clickPair(detail::MouseInputSourceImpl& impl, Component& comp, Point
 // EQDisplay routed to the native-free peer: addToDesktop(0) then sets
 // hasHeavyweightPeerFlag (needed by Component::contains) with NO real window.
 struct ProbeDisplay : EQDisplay {
-    ProbeDisplay (EquinoxProcessor& p) : EQDisplay (p) {}
+    ProbeDisplay (EquinoxProcessor& p) : EQDisplay (p) {
+        setAutoFitEnabled (false);   // WP-4: mirror stays on the legacy symmetric map
+    }
     ComponentPeer* createNewPeer (int styleFlags, void* nativeWindowToAttachTo) override {
         (void) styleFlags;
         (void) nativeWindowToAttachTo;

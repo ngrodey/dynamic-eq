@@ -180,6 +180,7 @@ int main() {
     BandControls& ctl  = editor->getBandControls();
     // U3b regression guard seam: EQDisplay exposes its selection readback.
     EQDisplay& disp = editor->getDisplay();   // via public harness accessor (display is private)
+    disp.setAutoFitEnabled (false);           // WP-4: this probe mirrors the legacy symmetric map
 
     list.refreshNow();   // probes don't pump the 15 Hz timer queue
 

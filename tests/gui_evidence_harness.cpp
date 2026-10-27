@@ -123,7 +123,11 @@ struct ProbeParent : Component {   // stands in for EquinoxEditor (panel clamps 
 };
 
 struct ProbeDisplay : EQDisplay {
-    ProbeDisplay (EquinoxProcessor& p) : EQDisplay (p) {}
+    ProbeDisplay (EquinoxProcessor& p) : EQDisplay (p) {
+        // WP-4: production default is auto-fit; these legacy groups mirror the
+        // symmetric +/-dbRange map, so the probe canvas stays in zoom mode.
+        setAutoFitEnabled (false);
+    }
     ComponentPeer* createNewPeer (int styleFlags, void* native) override {
         (void) styleFlags; (void) native;
         return new SyntheticPeer (*this);
@@ -765,12 +769,111 @@ int main (int argc, char** argv) {
     }
     totalFails += gB1.fails;  printGroupVerdict (gB1);  printf ("\n");
 
+    // ---- WP-4 (t_user 2026-10-16): auto-range analyzer window ----
+    // Directive: graph range = the highest dB the signal is outputting, grid
+    // scales with it, ~2 dB visual headroom above the peak.
+    Group gAuto { "AUTO-RANGE window follows signal peak + 2 dB headroom (WP-4)" };
+    currentGroup = &gAuto;
+    {
+        auto proc = std::make_unique<EquinoxProcessor>();
+        proc->prepareToPlay (48000.0, 512);
+        ProbeDisplay disp (*proc);
+        disp.setBounds (0, 0, W, H);
+        disp.setAutoFitEnabled (true);     // production behaviour
+        disp.setAnalyzerEnabled (true);
+
+        feedTone (*proc, 150.0, 0.1, 90);   // -20 dBFS 150 Hz sine
+        disp.pumpAutoFit (90);              // 3 s at 30 Hz (attack tau 0.12 s -> converged)
+        const double peak = double (proc->getAnalyzer().currentPeakDb ());
+        const double top  = disp.probeWindowTop ();
+        printf ("       [auto] analyzer peak = %.2f dBFS -> window top = %.2f dB (legacy window was +/-30)\n",
+                peak, top); fflush (stdout);
+        checkNum ("AUTO-1 window top = signal peak + 2 dB headroom", top, peak + 2.0, 0.5);
+
+        // Grid rescales: highest drawn line = largest step multiple inside the
+        // window, within one step of the top edge; the 0 dB row — the top of
+        // the old dead band — is now ABOVE the canvas.
+        const double step = 10.0;                                   // niceGridStep() at half-span 30
+        const double topLine = std::floor (top / step) * step;
+        const double yLine = disp.probeDbToY (topLine);
+        printf ("       [auto] top grid line %+d dB at y=%.1f; 0 dB row at y=%.1f\n",
+                int (topLine), yLine, disp.probeDbToY (0.0)); fflush (stdout);
+        checkBool ("AUTO-2 grid top line inside window within one step of top edge",
+                   yLine >= 0.0 && yLine <= step / (2.0 * 30.0) * H + 1.0);
+        checkBool ("AUTO-3 0 dB row pushed off-canvas (old dead band removed)",
+                   disp.probeDbToY (0.0) < 0.0);
+
+        // Wash paints against the top edge: peak sits 2 dB below top ->
+        // row ~2/60*H = 17 px. Counterfactual: the legacy +/-30 canvas puts
+        // the SAME tone at row ~424 — nothing in the top 40 rows (exactly the
+        // B1 complaint "upper levels missing").
+        auto paintAuto = [&] (bool analyzer) {
+            disp.setAnalyzerEnabled (analyzer);
+            Image im (Image::ARGB, W, H, true);
+            { Graphics g (im); disp.paint (g); }
+            return im;
+        };
+        const double x150 = freqToX (150.0);
+        const Image on = paintAuto (true), off = paintAuto (false);
+        disp.setAnalyzerEnabled (true);
+        const int nTopAuto = diffCount (on, off, int (x150 - 20.0), 0, int (x150 + 20.0), 40);
+        savePng (on, "auto_range_peakfit_db30.png");
+        printf ("       [auto] tone px in top 40 rows @150 Hz band = %d\n", nTopAuto); fflush (stdout);
+        checkBool ("AUTO-4 tone content paints within 40 px of canvas top", nTopAuto >= 40);
+
+        ProbeDisplay legacy (*proc);
+        legacy.setBounds (0, 0, W, H);                 // autoFit OFF = legacy symmetric canvas
+        legacy.setAnalyzerEnabled (true);
+        legacy.setDbRange (30.0);
+        Image legacyOn (Image::ARGB, W, H, true), legacyOff (Image::ARGB, W, H, true);
+        { Graphics g1 (legacyOn);  legacy.setAnalyzerEnabled (true);  legacy.paint (g1); }
+        { Graphics g2 (legacyOff); legacy.setAnalyzerEnabled (false); legacy.paint (g2); }
+        const int nTopLegacy = diffCount (legacyOn, legacyOff, int (x150 - 20.0), 0, int (x150 + 20.0), 40);
+        printf ("       [auto] counterfactual legacy canvas top-40-row px = %d (want ~0)\n", nTopLegacy); fflush (stdout);
+        checkBool ("AUTO-5 counterfactual: legacy +/-30 canvas leaves top rows empty", nTopLegacy <= 20);
+
+        // Content protection: dynamic-cut band gain -12, thr -20, range +10
+        // -> column top -10 dB. The window may not clip away the controls:
+        // top = max(peak+2, -10+4) = -6 dB; node + column stay inside canvas.
+        setRaw (proc->getAPVTS(), "en0", 1.0);
+        setRaw (proc->getAPVTS(), "freq0", 150.0);
+        setRaw (proc->getAPVTS(), "dyn0", 1.0);
+        setRaw (proc->getAPVTS(), "gain0", -12.0);
+        setRaw (proc->getAPVTS(), "thr0", -20.0);
+        setRaw (proc->getAPVTS(), "range0", 10.0);
+        disp.pumpAutoFit (90);
+        const double top2 = disp.probeWindowTop ();
+        printf ("       [auto] with cut band (node -12, column top -10): window top = %.2f\n", top2); fflush (stdout);
+        checkNum ("AUTO-6 band affordances protected (top >= column top + 4 dB)", top2, -6.0, 0.5);
+        const double yNode = disp.probeDbToY (-12.0), yCol = disp.probeDbToY (-10.0);
+        checkBool ("AUTO-7 node and column top inside canvas under auto window",
+                   yNode > 0.0 && yNode < H && yCol > 0.0 && yCol < H);
+
+        // Silence guard: no signal -> window clamps at -40+2 dB, never a
+        // -118 dB collapse.
+        auto procSilent = std::make_unique<EquinoxProcessor>();
+        procSilent->prepareToPlay (48000.0, 512);
+        ProbeDisplay dS (*procSilent);
+        dS.setBounds (0, 0, W, H);
+        dS.setAutoFitEnabled (true);
+        dS.pumpAutoFit (4);
+        checkNum ("AUTO-8 silence clamps window at -38 dB (no collapse)", dS.probeWindowTop (), -38.0, 0.5);
+
+        // Wheel zoom under auto-fit: span changes, top stays pinned, peak
+        // stays mapped on-canvas near the window top.
+        disp.setDbRange (12.0);
+        checkNum ("AUTO-9 wheel zooms the span, top stays peak-anchored", disp.probeWindowTop (), top2, 0.01);
+        const double yPeak12 = disp.probeDbToY (peak);
+        checkBool ("AUTO-10 signal peak still on-canvas at dbRange=12 zoom", yPeak12 > 0.0 && yPeak12 < H);
+    }
+    totalFails += gAuto.fails;  printGroupVerdict (gAuto);  printf ("\n");
+
     const int coreFails = gTB.fails + gU1.fails + gU2.fails + gU31.fails + gU32.fails + gB1.fails;
     printf ("OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): %s  (%d failed core checks)\n",
             coreFails == 0 ? "PASS" : "FAIL", coreFails);
     printf ("OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): %s  (%d failed contract checks)\n",
             gArc.fails == 0 ? "PASS" : "FAIL", gArc.fails);
     printf ("OVERALL: %s  (%d failed checks across %d groups; exit code == failed checks)\n",
-            totalFails == 0 ? "PASS" : "FAIL", totalFails, 7);
+            totalFails == 0 ? "PASS" : "FAIL", totalFails, 8);
     return totalFails;
 }
