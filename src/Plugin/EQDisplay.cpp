@@ -211,6 +211,29 @@ void EQDisplay::bandEditingRange(int band, const eqx::BandParams& bp, double& lo
     hi = bp.freq * std::pow(2.0,  oct);
 }
 
+// ---- analyzer trace smoothing (REV-3 2026-11-02, "less square") ----
+// Draws one contiguous live run [a..b] (pen already at a) as Catmull-Rom
+// cubic segments. Control points are clamped to the 4-point local hull so
+// the interpolating curve can NEVER overshoot above a peak tip or below the
+// local floor — the rendered trace stays inside the measured data while the
+// staircase polyline becomes a continuous rounded curve.
+static void addSmoothAnalyzerRun(juce::Path& p, const std::vector<float>& xs,
+                                 const std::vector<float>& ys, size_t a, size_t b)
+{
+    for (size_t i = a; i < b; ++i) {
+        const size_t i0 = i > a ? i - 1 : i;         // endpoint duplication at run edges
+        const size_t i3 = i + 2 <= b ? i + 2 : i + 1;
+        const float yMin = std::min({ ys[i0], ys[i], ys[i + 1], ys[i3] });
+        const float yMax = std::max({ ys[i0], ys[i], ys[i + 1], ys[i3] });
+        const auto clampY = [yMin, yMax](float v) { return v < yMin ? yMin : (v > yMax ? yMax : v); };
+        p.cubicTo(xs[i]     + (xs[i + 1] - xs[i0]) / 6.0f,
+                  clampY(ys[i]     + (ys[i + 1] - ys[i0]) / 6.0f),
+                  xs[i + 1]  - (xs[i3]     - xs[i])  / 6.0f,
+                  clampY(ys[i + 1] - (ys[i3]     - ys[i])  / 6.0f),
+                  xs[i + 1], ys[i + 1]);
+    }
+}
+
 void EQDisplay::paint(Graphics& g) {
     const int w = getWidth(), h = getHeight();
 
@@ -261,12 +284,19 @@ void EQDisplay::paint(Graphics& g) {
         g.drawText("+/-" + juce::String(int(dbRange)) + " dB", w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
 
     // analyzer — filled gray area (Pro-Q style) so the incoming sound is
-    // clearly visible behind the EQ
+    // clearly visible behind the EQ. REV-3 (owner 2026-11-02, "less square"):
+    // the peak-hold column sampling is UNCHANGED (data truth), but the trace
+    // is now drawn as continuous rounded Catmull-Rom curves with notch-fill
+    // instead of a staircase polyline. Floor gaps stay straight along the
+    // canvas floor (B1b semantics preserved: jlimit into [0, h-1]).
     if (analyzerOn) {
         const auto& an = processor.getAnalyzer();
         const auto& mag = an.magnitudesDb();
         const double binW = an.binWidthHz();
-        Path p; bool started = false; float firstX = 0, lastX = 0;
+        const float floorY = float(h) - 1.0f;
+        constexpr float kLiveFloorDb = -100.0f;   // below this a column is an Analyzer floor gap (kFloorDb = -120)
+        std::vector<float> colX, colY;
+        std::vector<char> live;
         for (int x = 0; x <= w; x += 2) {
             const double f = xToFreq(float(x));
             const int b0 = int(f / binW);
@@ -284,14 +314,31 @@ void EQDisplay::paint(Graphics& g) {
             // Clamp the point into the viewport (bottom row minus stroke half-width
             // so the stroke lands visibly inside the canvas): floor/sub-window bins
             // now stroke along the canvas floor instead of vanishing.
-            const float y = jlimit (0.0f, float(h) - 1.0f, dbToY(double(v)));
-            if (!started) { p.startNewSubPath(float(x), y); started = true; firstX = float(x); }
-            else p.lineTo(float(x), y);
-            lastX = float(x);
+            colX.push_back(float(x));
+            colY.push_back(jlimit(0.0f, floorY, dbToY(double(v))));
+            live.push_back(v > kLiveFloorDb ? 1 : 0);
         }
-        if (started) {
-            p.lineTo(lastX, float(h));
-            p.lineTo(firstX, float(h));
+        if (!colX.empty()) {
+            fillAnalyzerNotches(colY, live);   // REV-3: fill small staircase teeth only (unit-locked NOTCH-* checks)
+            Path p;
+            const size_t n = colX.size();
+            p.startNewSubPath(colX[0], floorY);
+            size_t i = 0;
+            while (i < n) {
+                if (!live[i]) {                       // floor gap: straight along the canvas floor
+                    size_t j = i;
+                    while (j < n && !live[j]) ++j;
+                    p.lineTo(colX[j < n ? j : n - 1], floorY);
+                    i = j;
+                    continue;
+                }
+                size_t j = i;                         // live run [i, j)
+                while (j < n && live[j]) ++j;
+                p.lineTo(colX[i], colY[i]);
+                addSmoothAnalyzerRun(p, colX, colY, i, j - 1);
+                i = j;
+            }
+            p.lineTo(colX[n - 1], floorY);
             p.closeSubPath();
             g.setColour(Colour(eqxui::dataAnalyzerFill));    // data ink (was 0x38c8ccd4): analyzer wash over *measured* spectrum — not themeable chrome
             g.fillPath(p);
@@ -635,8 +682,8 @@ void EQDisplay::timerCallback() {
 // Directive (2026-10-16): "graph range = the highest dB the signal is
 // outputting … about 2 dB of headroom visually", grid scales with it.
 //
-// Target = analyzer peak (WP-4a currentPeakDb) + 2 dB headroom, with three
-// failure-mode guards:
+// Target = analyzer peak (WP-4a currentPeakDb) + proportional headroom
+// (REV-2: max(2 dB, 20% of the visible 2·dbRange span)), with three failure-mode guards:
 //   * silence: peak clamped at kSilencePeakClampDb so an idle analyzer can't
 //     collapse the window into a meaningless -118 dB zoom;
 //   * content protection: top never DROPS below the enabled-band affordances
@@ -652,9 +699,13 @@ void EQDisplay::timerCallback() {
 void EQDisplay::updateAutoFit() {
     if (!autoFit) return;
 
+    // REV-2 (owner 2026-11-02): headroom scales with the visible span (20% of
+    // 2·dbRange, floor 2 dB), so the analyzer peak row always sits ~20% below
+    // the window top instead of pressing against it at every zoom level.
+    const double headroom = std::max(kHeadroomDb, kVisualHeadroomFrac * 2.0 * dbRange);
     double peak = double (processor.getAnalyzer().currentPeakDb ());
     peak = std::max (peak, kSilencePeakClampDb);
-    double target = peak + kHeadroomDb;
+    double target = peak + headroom;
 
     double boostSum = 0.0;
     for (int i = 0; i < eqx::kMaxBands; ++i) {
@@ -664,7 +715,7 @@ void EQDisplay::updateAutoFit() {
         target = std::max (target, afford + kContentProtectDb);
         if (bp.gainDb > 0.0) boostSum += bp.gainDb;
     }
-    if (boostSum > 0.0) target = std::max (target, boostSum + kHeadroomDb);   // only when boosts exist — must not impose a +2 dB floor on an empty/pure-cut canvas
+    if (boostSum > 0.0) target = std::max (target, boostSum + headroom);   // only when boosts exist — must not impose a headroom floor on an empty/pure-cut canvas
 
     if (!autoInit) { windowTopSm = target; autoInit = true; return; }
 
@@ -692,6 +743,10 @@ double EQDisplay::probeWindowTop() const {
 
 double EQDisplay::probeDbToY(double db) const {
     return double (dbToY (db));
+}
+
+double EQDisplay::probeAutoHeadroom() const {
+    return std::max (kHeadroomDb, kVisualHeadroomFrac * 2.0 * dbRange);
 }
 
 // ---- R6 automation gesture bracketing (merged card R6, t_2a68e451) ----

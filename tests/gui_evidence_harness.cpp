@@ -786,10 +786,16 @@ int main (int argc, char** argv) {
     }
     totalFails += gB1.fails;  printGroupVerdict (gB1);  printf ("\n");
 
-    // ---- WP-4 (t_user 2026-10-16): auto-range analyzer window ----
+    // ---- WP-4 (t_user 2026-10-16; REV-2 t_user 2026-11-02) auto-range ----
     // Directive: graph range = the highest dB the signal is outputting, grid
-    // scales with it, ~2 dB visual headroom above the peak.
-    Group gAuto { "AUTO-RANGE window follows signal peak + 2 dB headroom (WP-4)" };
+    // scales with it. REV-2 ("the upper range of the spectrum is too high"):
+    // headroom above the peak is proportional to the visible span,
+    // max(2 dB, 20% of 2·dbRange) = 12 dB at the ±30 review zoom. The old
+    // peak+2 pinned the analyzer peak row at 3% of canvas height; rev-2
+    // lands it ~20% down from the top edge so content cannot crowd the top.
+    // REV-3 ("less square"): trace = Catmull-Rom curves + notch-fill; the
+    // NOTCH-* unit checks below lock the fillAnalyzerNotches contract.
+    Group gAuto { "AUTO-RANGE window follows signal peak + proportional headroom (WP-4 rev-2/3)" };
     currentGroup = &gAuto;
     {
         auto proc = std::make_unique<EquinoxProcessor>();
@@ -805,7 +811,11 @@ int main (int argc, char** argv) {
         const double top  = disp.probeWindowTop ();
         printf ("       [auto] analyzer peak = %.2f dBFS -> window top = %.2f dB (legacy window was +/-30)\n",
                 peak, top); fflush (stdout);
-        checkNum ("AUTO-1 window top = signal peak + 2 dB headroom", top, peak + 2.0, 0.5);
+        checkNum ("AUTO-1 window top = signal peak + proportional headroom (12 dB @ +/-30)", top, peak + 12.0, 0.5);
+        checkNum ("AUTO-1b headroom at dbRange=30 = 20% of the 60 dB span", disp.probeAutoHeadroom (), 12.0, 0.01);
+        const double yPeakAuto = disp.probeDbToY (peak);
+        printf ("       [auto] peak row = %.1f px (%.1f%% below canvas top)\n", yPeakAuto, 100.0 * yPeakAuto / H); fflush (stdout);
+        checkBool ("AUTO-1c analyzer peak row sits 15-30% below canvas top", yPeakAuto >= 0.15 * H && yPeakAuto <= 0.30 * H);
 
         // Grid rescales: highest drawn line = largest step multiple inside the
         // window, within one step of the top edge; the 0 dB row — the top of
@@ -820,10 +830,12 @@ int main (int argc, char** argv) {
         checkBool ("AUTO-3 0 dB row pushed off-canvas (old dead band removed)",
                    disp.probeDbToY (0.0) < 0.0);
 
-        // Wash paints against the top edge: peak sits 2 dB below top ->
-        // row ~2/60*H = 17 px. Counterfactual: the legacy +/-30 canvas puts
-        // the SAME tone at row ~424 — nothing in the top 40 rows (exactly the
-        // B1 complaint "upper levels missing").
+        // REV-2 pixel truth: peak sits 12 dB below top -> peak row ~100 px.
+        // Analyzer content must paint in the band just BELOW the headroom gap
+        // and NOT press the top edge — the exact failure the owner reported
+        // 2026-11-02 ("upper range of the spectrum is too high").
+        // Counterfactual: legacy +/-30 canvas puts the SAME tone at row ~424
+        // — nothing in the top 40 rows (the old B1 complaint).
         auto paintAuto = [&] (bool analyzer) {
             disp.setAnalyzerEnabled (analyzer);
             Image im (Image::ARGB, W, H, true);
@@ -834,9 +846,13 @@ int main (int argc, char** argv) {
         const Image on = paintAuto (true), off = paintAuto (false);
         disp.setAnalyzerEnabled (true);
         const int nTopAuto = diffCount (on, off, int (x150 - 20.0), 0, int (x150 + 20.0), 40);
+        const int bandY0 = int (std::max (0.0, yPeakAuto - 45.0)), bandY1 = int (yPeakAuto + 45.0);
+        const int nBandAuto = diffCount (on, off, int (x150 - 20.0), bandY0, int (x150 + 20.0), bandY1);
         savePng (on, "auto_range_peakfit_db30.png");
-        printf ("       [auto] tone px in top 40 rows @150 Hz band = %d\n", nTopAuto); fflush (stdout);
-        checkBool ("AUTO-4 tone content paints within 40 px of canvas top", nTopAuto >= 40);
+        printf ("       [auto] tone px top 40 rows = %d (want ~0; >=40 pre-rev-2), wash px peak-row band [%d..%d] = %d\n",
+                nTopAuto, bandY0, bandY1, nBandAuto); fflush (stdout);
+        checkBool ("AUTO-4 rev-2 top 40 rows stay clear of analyzer content", nTopAuto <= 4);
+        checkBool ("AUTO-4b tone wash paints just below the headroom gap", nBandAuto >= 40);
 
         ProbeDisplay legacy (*proc);
         legacy.setBounds (0, 0, W, H);                 // autoFit OFF = legacy symmetric canvas
@@ -866,15 +882,15 @@ int main (int argc, char** argv) {
         checkBool ("AUTO-7 node and column top inside canvas under auto window",
                    yNode > 0.0 && yNode < H && yCol > 0.0 && yCol < H);
 
-        // Silence guard: no signal -> window clamps at -40+2 dB, never a
-        // -118 dB collapse.
+        // Silence guard: no signal -> window clamps at -40+12 dB (rev-2
+        // proportional headroom), never a -118 dB collapse.
         auto procSilent = std::make_unique<EquinoxProcessor>();
         procSilent->prepareToPlay (48000.0, 512);
         ProbeDisplay dS (*procSilent);
         dS.setBounds (0, 0, W, H);
         dS.setAutoFitEnabled (true);
         dS.pumpAutoFit (4);
-        checkNum ("AUTO-8 silence clamps window at -38 dB (no collapse)", dS.probeWindowTop (), -38.0, 0.5);
+        checkNum ("AUTO-8 silence clamps window at -28 dB (-40 + 12)", dS.probeWindowTop (), -28.0, 0.5);
 
         // Wheel zoom under auto-fit: span changes, top stays pinned, peak
         // stays mapped on-canvas near the window top.
@@ -882,13 +898,36 @@ int main (int argc, char** argv) {
         checkNum ("AUTO-9 wheel zooms the span, top stays peak-anchored", disp.probeWindowTop (), top2, 0.01);
         const double yPeak12 = disp.probeDbToY (peak);
         checkBool ("AUTO-10 signal peak still on-canvas at dbRange=12 zoom", yPeak12 > 0.0 && yPeak12 < H);
+
+        // REV-3 unit contract for fillAnalyzerNotches (EQDisplay.h): notch-fill
+        // softens staircase teeth/dips ('less square') but must NEVER flatten a
+        // true peak (deviation > notch ceiling passes through) and must treat a
+        // floor gap as a barrier (never bridge analyzer content across silence).
+        {
+            std::vector<float> v = { 100.0f, 100.0f, 110.0f, 100.0f, 100.0f };   // dip (pixel y downward)
+            std::vector<char> all (v.size (), 1);
+            fillAnalyzerNotches (v, all);
+            checkNum ("NOTCH-1 staircase dip halves toward its 1-2-1 average", v[2], 105.0, 0.01);
+            std::vector<float> s = { 300.0f, 100.0f, 300.0f };                   // narrow spike tip
+            fillAnalyzerNotches (s, std::vector<char> (3, 1));
+            checkNum ("NOTCH-2 spike tip untouched (deviation above notch ceiling)", s[1], 100.0, 0.01);
+            std::vector<float> t = { 100.0f, 100.0f, 92.0f, 100.0f, 100.0f };    // upward bin-tooth
+            fillAnalyzerNotches (t, std::vector<char> (5, 1));
+            checkNum ("NOTCH-3 upward tooth lowered toward neighbours", t[2], 96.0, 0.01);
+            std::vector<float> g2 = { 100.0f, 104.0f, 499.0f, 104.0f, 100.0f };
+            std::vector<char> liveg = { 1, 1, 0, 1, 1 };
+            fillAnalyzerNotches (g2, liveg);
+            checkBool ("NOTCH-4 floor gap is a barrier (adjacent columns unchanged)",
+                       g2[1] == 104.0f && g2[3] == 104.0f);
+        }
     }
     totalFails += gAuto.fails;  printGroupVerdict (gAuto);  printf ("\n");
 
-    // ---- WP-4 coverage (owner test request 2026-11-04): upper ranges at ----
+    // ---- WP-4 coverage (owner test requests 2026-11-04, 2026-11-02 rev-2) --
     // 1k / 2k / 10k. The auto-fit window must track peaks wherever they live
-    // on the spectrum, and the wash must press against the top edge at the
-    // frequency's own x-column.
+    // on the spectrum; rev-2: with the 12 dB proportional headroom the wash
+    // paints just BELOW the top gap at the frequency's own x-column instead
+    // of pressing against the top edge.
     Group gHi { "AUTO-RANGE high-frequency coverage (1k/2k/10k)" };
     currentGroup = &gHi;
     {
@@ -909,28 +948,33 @@ int main (int argc, char** argv) {
             Image on (Image::ARGB, W, H, true), off (Image::ARGB, W, H, true);
             { Graphics g1 (on);  disp.paint (g1); }
             { Graphics g2 (off); disp.setAnalyzerEnabled (false); disp.paint (g2); disp.setAnalyzerEnabled (true); }
-            const int nTop = diffCount (on, off, int (x - 20.0), 0, int (x + 20.0), 40);
-            printf ("       [hi] %s @-10 dBFS: peak = %.2f dBFS -> top = %.2f dB, wash px top-40 @x=%.0f = %d\n",
-                    b.tag, peak, top, x, nTop); fflush (stdout);
+            const double yPeak = disp.probeDbToY (peak);
+            const int bandY0 = int (std::max (0.0, yPeak - 45.0)), bandY1 = int (yPeak + 45.0);
+            const int nTop  = diffCount (on, off, int (x - 20.0), 0, int (x + 20.0), 40);
+            const int nBand = diffCount (on, off, int (x - 20.0), bandY0, int (x + 20.0), bandY1);
+            printf ("       [hi] %s @-10 dBFS: peak = %.2f dBFS -> top = %.2f dB (peak row %.0f px), wash top-40 px = %d, band px = %d\n",
+                    b.tag, peak, top, yPeak, nTop, nBand); fflush (stdout);
             char lbl[96];
-            std::snprintf (lbl, sizeof lbl, "HI-%s window top = peak + 2 dB headroom", b.tag);
-            checkNum (lbl, top, peak + 2.0, 0.5);
+            std::snprintf (lbl, sizeof lbl, "HI-%s window top = peak + 12 dB proportional headroom", b.tag);
+            checkNum (lbl, top, peak + 12.0, 0.5);
             std::snprintf (lbl, sizeof lbl, "HI-%s peak tracks the -10 dBFS feed (scalloping <= 1.5 dB)", b.tag);
             checkBool (lbl, peak > -12.0 && peak < -9.0);
-            std::snprintf (lbl, sizeof lbl, "HI-%s wash paints within 40 px of top at its x-column", b.tag);
-            checkBool (lbl, nTop >= 40);
+            std::snprintf (lbl, sizeof lbl, "HI-%s rev-2 top 40 rows clear of wash at its x-column", b.tag);
+            checkBool (lbl, nTop <= 4);
+            std::snprintf (lbl, sizeof lbl, "HI-%s wash paints just below the headroom gap", b.tag);
+            checkBool (lbl, nBand >= 40);
             if (b.f == 10000.0) savePng (on, "auto_range_hifreq_10k_db30.png");
         }
 
-        // Full-scale 10 kHz: window must climb to just above 0 dBFS, never
-        // overshoot the headroom much past +2.
+        // Full-scale 10 kHz: window must climb to 12 dB headroom above full
+        // scale (rev-2), never overshoot it much further.
         feedTone (*proc, 10000.0, 1.0, 120);
         disp.pumpAutoFit (90);
         const double peakFS = double (proc->getAnalyzer().currentPeakDb ());
         const double topFS  = disp.probeWindowTop ();
         printf ("       [hi] 10k @full scale: peak = %.2f dBFS -> top = %.2f dB\n", peakFS, topFS); fflush (stdout);
-        checkNum ("HI-FS window top = full-scale peak + 2 dB", topFS, peakFS + 2.0, 0.5);
-        checkBool ("HI-FS top lands in (0.5, 3.0) dB (0 dBFS ceiling respected)", topFS > 0.5 && topFS < 3.0);
+        checkNum ("HI-FS window top = full-scale peak + 12 dB", topFS, peakFS + 12.0, 0.5);
+        checkBool ("HI-FS top lands in (8.0, 14.0) dB (0 dBFS peak + 12 dB headroom, no runaway)", topFS > 8.0 && topFS < 14.0);
 
         // Simultaneous mix: window must anchor on the HIGHEST of the three.
         // Pump 300 ticks (10 s): coming off the full-scale test the window is
@@ -942,7 +986,7 @@ int main (int argc, char** argv) {
         const double peakMix = double (proc->getAnalyzer().currentPeakDb ());
         const double topMix  = disp.probeWindowTop ();
         printf ("       [hi] mix 1k+2k+10k @-10 dBFS each: peak = %.2f -> top = %.2f\n", peakMix, topMix); fflush (stdout);
-        checkNum ("HI-MIX top = max(mix peaks) + 2 dB", topMix, peakMix + 2.0, 0.6);
+        checkNum ("HI-MIX top = max(mix peaks) + 12 dB", topMix, peakMix + 12.0, 0.6);
         Image mixImg (Image::ARGB, W, H, true);
         { Graphics gm (mixImg); disp.paint (gm); }
         savePng (mixImg, "auto_range_hifreq_mix_db30.png");
@@ -951,9 +995,13 @@ int main (int argc, char** argv) {
             Image on (Image::ARGB, W, H, true), off (Image::ARGB, W, H, true);
             { Graphics g1 (on);  disp.paint (g1); }
             { Graphics g2 (off); disp.setAnalyzerEnabled (false); disp.paint (g2); disp.setAnalyzerEnabled (true); }
-            const int n = diffCount (on, off, int (x - 20.0), 0, int (x + 20.0), 40);
-            printf ("       [hi] mix wash px top-40 @%.0f Hz = %d\n", f, n); fflush (stdout);
-            checkBool ("HI-MIX all three tone columns paint near the top", n >= 30);
+            const double yPk = disp.probeDbToY (peakMix);
+            const int nTopM = diffCount (on, off, int (x - 20.0), 0, int (x + 20.0), 40);
+            const int n = diffCount (on, off, int (x - 20.0), int (std::max (0.0, yPk - 45.0)),
+                                     int (x + 20.0), int (yPk + 45.0));
+            printf ("       [hi] mix wash px top-40 @%.0f Hz = %d (want ~0), peak-band (%.0f px) px = %d\n", f, nTopM, yPk, n); fflush (stdout);
+            checkBool ("HI-MIX rev-2 top 40 rows clear at all three tone columns", nTopM <= 4);
+            checkBool ("HI-MIX all three tone columns paint just below the headroom gap", n >= 30);
         }
     }
     totalFails += gHi.fails;  printGroupVerdict (gHi);  printf ("\n");

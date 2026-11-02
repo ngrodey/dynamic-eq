@@ -39,6 +39,28 @@ inline double bandColourT(EquinoxProcessor& proc, int band)
     return std::log(f / 20.0) / std::log(24000.0 / 20.0);
 }
 
+// REV-3 (owner directive 2026-11-02): "make the EQ spectrum less square".
+// Analyzer column traces are drawn with Catmull-Rom curves (EQDisplay.cpp);
+// this helper additionally softens FFT-bin staircases WITHOUT distorting the
+// data: a column is nudged toward its 1-2-1 average ONLY when the deviation
+// is small (a staircase notch, <= kAnalyzerNotchMaxPx), and only inside a
+// contiguous run of live (non-floor) columns. True peak tips, wide plateaus,
+// skirt steps, and floor gaps stay exactly as measured — the fill removes
+// teeth, it never flattens a spike. Exposed here so the harness can verify
+// the contract as a unit check (group AUTO-RANGE, NOTCH-* checks).
+static constexpr float kAnalyzerNotchMaxPx = 8.0f;
+inline void fillAnalyzerNotches(std::vector<float>& y, const std::vector<char>& live)
+{
+    if (y.size() < 3) return;
+    const std::vector<float> prev = y;
+    for (size_t i = 1; i + 1 < y.size(); ++i) {
+        if (!live[i - 1] || !live[i] || !live[i + 1]) continue;   // barrier: never bridge a floor gap
+        const float avg = 0.25f * prev[i - 1] + 0.5f * prev[i] + 0.25f * prev[i + 1];
+        const float delta = avg - prev[i];
+        if (std::fabs(delta) <= kAnalyzerNotchMaxPx) y[i] = avg;  // notch-sized only
+    }
+}
+
 // U3b (kanban card t_2a68e451, R8 + R6 / review/ui-redesign.md §4.3):
 //   * hit vs paint separation — nodes are painted 12 px but carry a 24 px
 //     invisible hit pad (grabbable zone ≥ visual target);
@@ -82,10 +104,18 @@ public:
     // +/-dbRange canvas call setAutoFitEnabled(false) — with it off, dbToY/
     // yToDb/grid reduce to the exact pre-WP-4 formulas, so every pre-existing
     // harness expectation stays bit-identical.
+    // REV-2 (owner directive 2026-11-02): "the upper range of the spectrum is
+    // too high" — the analyzer content must not crowd the canvas top. The
+    // headroom above the signal peak is now PROPORTIONAL to the visible span:
+    // 20% of the 2·dbRange window (12 dB at the default ±30 zoom, 4.8 dB at
+    // ±12), so the analyzer peak row always lands ~20% down from the top
+    // edge. The original peak + 2 dB directive stays as the floor. All
+    // protection guards (silence clamp, affordance floor, boost floor) unchanged.
     void setAutoFitEnabled(bool on);
     void pumpAutoFit(int ticks);          // drive the smoothing without a real timer (probe seam)
     double probeWindowTop() const;        // current window-top dB (probe seam)
     double probeDbToY(double db) const;   // current transform (probe seam)
+    double probeAutoHeadroom() const;     // effective headroom dB (probe seam)
     void setSelectedBand(int band) noexcept { selectedBand = band; repaint(); }
 
     // U5/R5 probe seam (tests/u5_selection_sync_probe.cpp): the canvas keeps
@@ -177,7 +207,8 @@ private:
     bool autoFit = true;
     bool autoInit = false;                 // first measured target snaps (no slow slide-in at startup)
     double windowTopSm = 30.0;             // seeded to the legacy top (= default dbRange)
-    static constexpr double kHeadroomDb = 2.0;         // visual headroom above signal peak (directive)
+    static constexpr double kHeadroomDb = 2.0;         // visual headroom floor (2026-10-16 directive, now the floor not the value)
+    static constexpr double kVisualHeadroomFrac = 0.20; // REV-2 2026-11-02: headroom = 20% of visible span
     static constexpr double kSilencePeakClampDb = -40.0; // silence must not collapse the window
     static constexpr double kContentProtectDb = 4.0;   // band-affordance visibility margin
     void updateAutoFit();
