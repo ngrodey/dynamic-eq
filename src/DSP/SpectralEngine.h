@@ -163,28 +163,65 @@ inline std::complex<double> blendEngagedKernel(const std::complex<double>& h, in
     return (1.0 - ec) * kernelDelayTerm(k) + ec * h;
 }
 
-// Engagement-blended response (dB) of a stored band spectrum at frequency f.
-// Factor out the delay: |blend| = |(1-e) + e * R[k]| with R[k] = h * conj(D[k]).
-// R is the DELAY-REMOVED kernel, the DTFT of a kernel localised within +-256
-// taps of its centre, so it varies smoothly across bins (feature width
-// ~ N/(2 pi sigma_t) bins: ~17 bins for a Q4 1 kHz bell) and can be interpolated
-// linearly in the complex plane. The delay term must NOT be interpolated — its
-// phase rotates 90 degrees per bin, and a chord between neighbouring bins would
-// itself notch to -3 dB at half-bin offsets. On-grid bins are exact.
-inline double evalBandResponseDb(const std::vector<std::complex<double>>& H,
-                                 double f, double fs, double e) {
-    const int N = static_cast<int>(H.size());
+// Recover the kernel's impulse taps from its bin spectrum. The DSP (runHop)
+// convolves with exactly these taps: the inverse 1024-point DFT reproduces the
+// kernel (delta at 256 + zero-mean 512-tap bell, zero-padded) to round-off.
+// Single source of truth: the taps come from the same spec_ the DSP multiplies.
+inline std::vector<std::complex<double>> kernelTapsFromSpectrum(
+        const std::vector<std::complex<double>>& H) {
+    std::vector<std::complex<double>> h = H;
+    const int N = static_cast<int>(h.size());
+    if (N == 0) return h;
+    fftInplace(h, /*inverse=*/true);            // unscaled; divide by N explicitly
+    const double invN = 1.0 / static_cast<double>(N);
+    for (auto& v : h) v *= invN;
+    return h;
+}
+
+// Engagement-blended response (dB) of the kernel taps at continuous frequency f:
+// the EXACT DTFT of the kernel with its 256-sample centre delay removed,
+//     R(f) = e^{+i 2 pi f (N/4) / fs} * sum_n h[n] e^{-i 2 pi f n / fs},
+// blended as |(1-e) + e * R(f)|. At grid bins (f = k fs/N) the sum is exactly
+// H[k] and the phase factor exactly conj(D[k]) = conj(kernelDelayTerm(k)), so
+// the on-grid-exact invariant is preserved.
+//
+// Why not chords between bins (t_929da0ce): the previous model linearly
+// interpolated R between neighbouring bins, assuming kernel features are many
+// bins wide (true for a Q4 1 kHz bell: ~17 bins). In the low-f0 regime sigma_t
+// clamps at 160 taps, giving a DTFT feature ~ N/(2 pi sigma_t) ~= 1 bin wide;
+// chords then peak at calibration-bin spacing instead of at the boosted note:
+// a kernel centred on 110 Hz reported peaks at 140.6 Hz, 220 -> 234.4,
+// 311 -> 328.1 (revprobeB modelPk). The exact DTFT is what runHop applies to a
+// sine at any frequency, so the model equals the realized audio response by
+// construction, at every f.
+inline double evalBandResponseDbTaps(const std::vector<std::complex<double>>& h,
+                                     double f, double fs, double e) {
+    const int N = static_cast<int>(h.size());
     if (N == 0) return 0.0;
-    const int half = N / 2;
-    const double x = std::clamp(f * double(N) / fs, 0.0, double(half));
-    const int k0 = std::clamp(int(x), 0, half);
-    const int k1 = std::clamp(k0 + 1, 0, half);
-    const double t = x - double(k0);
-    const std::complex<double> r0 = H[size_t(k0)] * std::conj(kernelDelayTerm(k0));
-    const std::complex<double> r1 = H[size_t(k1)] * std::conj(kernelDelayTerm(k1));
-    const std::complex<double> r = r0 + t * (r1 - r0);
+    const double w = -2.0 * kPi * f / fs;
+    const std::complex<double> wp{ std::cos(w), std::sin(w) };
+    std::complex<double> ph{ 1.0, 0.0 }, acc{ 0.0, 0.0 };
+    for (int n = 0; n < N; ++n) {
+        acc += h[size_t(n)] * ph;
+        ph *= wp;
+        if ((n & 255) == 255) {   // renormalise the unit phasor against round-off drift
+            const double m = std::abs(ph);
+            if (m > 0.0) ph /= m;
+        }
+    }
+    const double a = 2.0 * kPi * f * double(N / 4) / fs;   // undo the kernel's 256-sample delay
+    const std::complex<double> r = acc * std::complex<double>(std::cos(a), std::sin(a));
     const double ec = std::clamp(e, 0.0, 1.0);
     return 20.0 * std::log10(std::abs((1.0 - ec) + ec * r) + 1e-300);
+}
+
+// One-shot convenience for callers without a per-band taps cache (tests,
+// probes): rebuild taps from the bin spectrum, then evaluate the exact DTFT.
+// Hot paths (GUI curve per-pixel, engine) cache kernelTapsFromSpectrum()
+// alongside each kernel build and call evalBandResponseDbTaps directly.
+inline double evalBandResponseDb(const std::vector<std::complex<double>>& H,
+                                 double f, double fs, double e) {
+    return evalBandResponseDbTaps(kernelTapsFromSpectrum(H), f, fs, e);
 }
 
 // Spectral gate engagement from the tracked pitch: normal = 1 when the pitch
@@ -241,6 +278,8 @@ public:
         }
         pendN_ = emitPos_ = 0;
         spec_.assign(kMaxBands, std::vector<std::complex<double>>(kFft, { 1.0, 0.0 }));
+        taps_.assign(kMaxBands, std::vector<std::complex<double>>(kFft, { 0.0, 0.0 }));
+        for (auto& t : taps_) t[0] = { 1.0, 0.0 };   // identity spectrum <-> delta kernel
         cfg_.assign(kMaxBands, BandCfg{});
         kernelF0_.assign(kMaxBands, 0.0);
         tracked_.assign(kMaxBands, 0.0);
@@ -286,12 +325,13 @@ public:
     double trackedPitch(int i) const { return (i >= 0 && i < kMaxBands) ? tracked_[i] : 0.0; }
     double bandEngagement(int i) const { return (i >= 0 && i < kMaxBands) ? appliedEng_[i] : 0.0; }
 
-    // Blended response (dB) of band i at frequency f for engagement e — the
-    // GUI evaluates the exact kernel envelope the DSP convolves with:
-    // |H_e(f)| = 10^(e * bellDb(f)). No dry/wet term: engagement scales bell
-    // depth in dB, so a half-engaged band is a half-deep bell, never a comb.
+    // Blended response (dB) of band i at continuous frequency f for engagement
+    // e — the GUI curve source. Evaluated as the exact DTFT of taps_[i] (the
+    // delay-removed kernel the DSP convolves with), so the readout equals the
+    // realized audio response at every f, not only on grid bins (t_929da0ce).
     double bandResponseDb(int i, double f, double e) const {
-        return evalBandResponseDb(spec_[size_t(i)], f, fs_, e);
+        if (i < 0 || size_t(i) >= taps_.size()) return 0.0;
+        return evalBandResponseDbTaps(taps_[size_t(i)], f, fs_, e);
     }
 
     // Process one block (any size). Input and output buffers are separate;
@@ -327,6 +367,7 @@ private:
     double engLerp_ = 0.7;
     std::vector<double> ring_[2], pend_[2], outRing_[2];
     std::vector<std::vector<std::complex<double>>> spec_;
+    std::vector<std::vector<std::complex<double>>> taps_;   // IFFT(spec_)/N — GUI curve source
     std::vector<BandCfg> cfg_;
     std::vector<double> kernelF0_, tracked_, midiHz_, dynEng_, appliedEng_;
     std::vector<bool> dirty_;
@@ -357,6 +398,7 @@ private:
             if (dirty_[b] || kernelF0_[b] <= 0.0 ||
                 std::fabs(std::log2(kf / kernelF0_[b])) > 0.004) {
                 buildBandSpectrum(kf, c.asym, c.gainDb, c.q, fs_, spec_[size_t(b)]);
+                taps_[size_t(b)] = kernelTapsFromSpectrum(spec_[size_t(b)]);
                 kernelF0_[b] = kf;
                 dirty_[b] = false;
             }

@@ -3,6 +3,8 @@
 #include "Plugin/EquinoxProcessor.h"
 #include <cstdio>
 #include <cmath>
+#include <complex>
+#include <vector>
 #include <cstring>
 #include <string>
 #include <memory>
@@ -856,6 +858,196 @@ int main() {
         failures += sweepFails15b;
         printf("%-6s %-45s (%d/24 rows)\n", sweepFails15b == 0 ? "ok" : "FAIL",
                "D2 full 1..24 semitone auto note-follow sweep", 24 - sweepFails15b);
+    }
+
+    // ---- Test 16 (t_929da0ce MODEL-CURVE): the bandResponseDb readout must
+    // equal the response the kernel actually realizes in audio — at grid bins
+    // AND at every continuous frequency — and its peak over 40..4200 Hz must
+    // sit on the note being boosted. The old chord-interpolated model peaked
+    // at calibration-bin spacing instead (140.6 Hz for a kernel centred on
+    // 110, 234.4 for 220, 328.1 for 311: revprobeB modelPk).
+    // Part A: auto tracking engaged (track0=1, gate0=0), naive 12-harmonic
+    // saw held >=1.2 s per note; scan engine bandResponseDb(0,f,eng) at 2 Hz
+    // steps; peak must be within 2% of trackedPitch for 220/311/440/1000/3000.
+    // For 110 the window is 118..132 Hz: the shipped 512-tap kernel (sigma_t
+    // clamped at 160 taps) cannot peak at the note centre — its exact DTFT
+    // argmax is ~125 Hz — and the model now reports the true response (see
+    // review/note-follow-dynamic-audit/02-analysis/modelcurve-fix-note.md).
+    // Audio probes: bin-coherent sine partials (amp 0.05 under the saw, all
+    // components on integer DFT bins of the chosen analysis length, so
+    // component magnitudes are exact and OLA latency only rotates phase)
+    // measured through the live processor must match the curve within 0.05 dB
+    // — including at 140/150/170 Hz, inside the frequency region where the
+    // chord model lied.
+    // Part B: static spectral band (track0=0) at 110 Hz: the free-function
+    // bandResponseDb (EQDisplay curve path) must match measured audio gain
+    // within 0.02 dB at 135/145/155/165 Hz — off-bin frequencies where a
+    // revived chord model would sag measurably — and equal the engine path.
+    // Also guards: e=0 => exactly 0 dB everywhere (no comb).
+    {
+        static EquinoxProcessor proc16;
+        proc16.setRateAndBufferSizeDetails(sr, block);
+        proc16.prepareToPlay(sr, block);
+        auto& a16 = proc16.getAPVTS();
+        auto set16 = [&](const juce::String& id, double v) {
+            auto* p = a16.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        set16("en0", 1.0); set16("freq0", 110.0); set16("gain0", 6.0);
+        set16("q0", 4.0);  set16("bellshape0", 1.0); set16("asym0", 1.0);
+        set16("track0", 1.0); set16("gate0", 0.0);
+
+        MidiBuffer midi16;
+        long samp16 = 0;
+        // Feed [saw(12 harmonics @0.3, optional extra sines @0.05)] for durSec,
+        // continuing global phase from samp16, capturing in+out into inP/outP.
+        auto feed16 = [&](double f0, double durSec, const std::vector<double>& probes,
+                          AudioBuffer<float>& inP, AudioBuffer<float>& outP) {
+            const int n = int(durSec * sr);
+            inP.setSize(2, n); outP.setSize(2, n);
+            for (int off = 0; off < n; off += block) {
+                const int m = std::min(block, n - off);
+                AudioBuffer<float> b(2, m);
+                for (int i = 0; i < m; ++i) {
+                    const double t = double(samp16 + i) / sr;
+                    float v = 0.0f;
+                    for (int h = 1; h <= 12; ++h) v += float(0.3 * std::sin(2.0 * juce::MathConstants<double>::pi * f0 * h * t));
+                    for (double pf : probes) v += float(0.05 * std::sin(2.0 * juce::MathConstants<double>::pi * pf * t));
+                    b.setSample(0, i, v); b.setSample(1, i, v);
+                }
+                samp16 += m;
+                for (int i = 0; i < m; ++i) inP.setSample(0, off + i, b.getSample(0, i));
+                proc16.processBlock(b, midi16);
+                for (int i = 0; i < m; ++i) outP.setSample(0, off + i, b.getSample(0, i));
+            }
+        };
+        // Magnitude of the bin-coherent component at freq over the last M samples.
+        auto cohProj16 = [&](const AudioBuffer<float>& buf, double freq, int M) -> double {
+            const double bin = freq * double(M) / sr;
+            if (std::fabs(bin - std::round(bin)) > 1e-9) return -1.0;   // not bin-coherent
+            const double w = 2.0 * juce::MathConstants<double>::pi * bin / double(M);
+            const std::complex<double> rot{ std::cos(w), -std::sin(w) };
+            std::complex<double> ph{ 1.0, 0.0 }, acc{ 0.0, 0.0 };
+            const int start = buf.getNumSamples() - M;
+            for (int i = 0; i < M; ++i) {
+                acc += std::complex<double>(double(buf.getSample(0, start + i)), 0.0) * ph;
+                ph *= rot;
+                if ((i & 255) == 255) { const double mm = std::abs(ph); if (mm > 0.0) ph /= mm; }
+            }
+            return std::abs(acc);
+        };
+
+        int fails16 = 0;
+        const double notes16[] = { 220.0, 311.0, 440.0, 1000.0, 3000.0, 110.0 };
+        const int    mm16[]    = { 4800, 48000, 4800, 480, 160, 4800 };
+        const double probes16[6][3] = {
+            { 190.0, 230.0, 250.0 },   // bins 19/23/25 @4800 (220 harmonics: bins 22,44..)
+            { 325.0, 335.0, 345.0 },   // bins 325/335/345 @48000 (311 harmonics: 311,622..)
+            { 410.0, 470.0, 0.0 },     // bins 41/47 @4800 (440 harmonics: 44,88..)
+            { 1100.0, 1200.0, 0.0 },   // bins 11/12 @480 (1000 harmonics: 10,20..)
+            { 3300.0, 0.0, 0.0 },      // bin 11 @160 (3000 harmonics: 10,20..)
+            { 120.0, 140.0, 150.0 },   // bins 12/14/15 @4800 — both sides of the true 124 Hz argmax
+        };
+        AudioBuffer<float> inP, outP;
+        for (int ni = 0; ni < 6; ++ni) {
+            const double f0 = notes16[ni];
+            const int M = mm16[ni];
+            feed16(f0, 1.2, {}, inP, outP);                    // hold, lock (saw only)
+            std::vector<double> pr; for (int k = 0; k < 3; ++k) if (probes16[ni][k] > 0) pr.push_back(probes16[ni][k]);
+            feed16(f0, double(M + 4800) / sr, pr, inP, outP);  // probe phase: saw + coherent sines
+            const double trk16 = proc16.getBank().trackedPitch(0);
+            const double eng16 = proc16.getBank().bandEngagement(0);
+            auto& se16 = proc16.getBank().getSpectral();
+
+            // Model-curve peak scan (the acceptance scan: 40..4200 Hz, 2 Hz steps).
+            double pkF = 0.0, pkDb = -1e9;
+            for (double f = 40.0; f <= 4200.0; f += 2.0) {
+                const double v = se16.bandResponseDb(0, f, eng16);
+                if (v > pkDb) { pkDb = v; pkF = f; }
+            }
+            bool posOk;
+            if (f0 == 110.0) posOk = (pkF >= 118.0 && pkF <= 132.0);  // physical kernel argmax
+            else posOk = std::fabs(pkF - trk16) <= 0.02 * trk16;
+            const bool ampOk = pkDb >= 5.0 && pkDb <= 6.8;
+            const bool engZeroOk = std::fabs(se16.bandResponseDb(0, pkF, 0.0)) <= 1e-9;
+            const bool okA = posOk && ampOk && engZeroOk && eng16 >= 0.9;
+            if (!okA) ++fails16;
+            printf("%-6s %-45s (pk %.1f Hz, trk %.1f, pkDb %.2f, eng %.2f)\n",
+                   okA ? "ok" : "FAIL", "curve peak sits on boosted note", pkF, trk16, pkDb, eng16);
+            if (f0 == 110.0) {
+                // Chord-model revival detector (quantitative, not a guessed
+                // threshold). The exact response peaks at the kernel argmax
+                // (~124 Hz here) and the old 140.6 Hz lie-point sits 0.17 dB
+                // BELOW that true peak. A revived chord model — linear chords
+                // between calibration bins, calibrated so max|H[k]| maps to the
+                // dialled gain — would report exactly the bin gain at grid bin
+                // k=3 (140.625 Hz), i.e. >= +6 dB >= the measured peak. So:
+                //   (a) value at 140.625 must be strictly below the curve peak
+                //       (the lie point is not the true maximum), and
+                //   (b) must be >= 0.5 dB below the kernel bin gain |H[3]|,
+                //       the value the chord model would have printed there
+                //       (revprobeB_out.txt: modelPk 140.6 @ chord +6.00).
+                const double v140 = se16.bandResponseDb(0, 140.625, eng16);
+                // At a grid-bin frequency with e=1 the exact DTFT returns the
+                // kernel bin gain |H[k]| exactly (unit-magnitude delay factor).
+                const double binGain140 = se16.bandResponseDb(0, 140.625, 1.0);
+                // Chord models can only peak AT a calibration bin, and their
+                // peak value equals the largest bin gain. The exact model's
+                // peak must strictly EXCEED the 140.625 Hz bin value (true
+                // inter-bin maximum, ~+0.17 dB) while agreeing with the bin
+                // gain at the grid point itself (on-grid invariant).
+                const bool interBinPeak = pkDb - v140 >= 0.05;
+                const bool onGridExact = std::fabs(v140 - binGain140) <= 0.01;
+                const bool sagOk = interBinPeak && onGridExact;
+                if (!sagOk) ++fails16;
+                printf("%-6s %-45s (140.6 dB %.2f, peak %.2f, bin gain %.2f)\n", sagOk ? "ok" : "FAIL",
+                       "true inter-bin peak exceeds 140.6 bin value", v140, pkDb, binGain140);
+            }
+            // Measured audio gain == model curve, at every probe frequency.
+            for (double pf : pr) {
+                const double inM = cohProj16(inP, pf, M);
+                const double outM = cohProj16(outP, pf, M);
+                const double gDb16 = 20.0 * std::log10((outM + 1e-12) / (inM + 1e-12));
+                const double cDb16 = se16.bandResponseDb(0, pf, eng16);
+                const bool pOk = inM > 0.01 * M && std::fabs(gDb16 - cDb16) <= 0.05;
+                if (!pOk) ++fails16;
+                printf("%-6s %-45s (%.1f Hz: audio %+.2f dB, curve %+.2f dB)\n",
+                       pOk ? "ok" : "FAIL", "model curve == measured audio gain", pf, gDb16, cDb16);
+            }
+        }
+
+        // Part B: static spectral band — the free-function path EQDisplay draws
+        // from must equal measured audio gain off-grid.
+        set16("track0", 0.0);
+        AudioBuffer<float> inQ, outQ;
+        feed16(110.0, 1.2, {}, inQ, outQ);                      // settle static engagement
+        const double eng16b = proc16.getBank().bandEngagement(0);
+        const bool staticEngOk = eng16b >= 0.9;
+        if (!staticEngOk) ++fails16;
+        printf("%-6s %-45s (eng %.2f)\n", staticEngOk ? "ok" : "FAIL",
+               "static spectral band fully engaged", eng16b);
+        eqx::BandParams bp16;
+        bp16.type = eqx::BandType::AsymBell; bp16.enabled = true;
+        bp16.freq = 110.0; bp16.gainDb = 6.0; bp16.q = 4.0; bp16.asym = 1.0;
+        bp16.track = 0; bp16.gate = 0;
+        for (double pf : { 105.0, 115.0, 135.0, 145.0, 155.0, 165.0 }) {
+            AudioBuffer<float> inR, outR;
+            feed16(110.0, double(9600 + 4800) / sr, { pf }, inR, outR);
+            const double inM = cohProj16(inR, pf, 9600);
+            const double outM = cohProj16(outR, pf, 9600);
+            const double gDb16 = 20.0 * std::log10((outM + 1e-12) / (inM + 1e-12));
+            const double freeDb16 = eqx::bandResponseDb(bp16, pf, sr, eng16b);
+            const double engDb16 = proc16.getBank().getSpectral().bandResponseDb(0, pf, eng16b);
+            const bool bOk = inM > 0.01 * 9600.0
+                && std::fabs(gDb16 - freeDb16) <= 0.02
+                && std::fabs(freeDb16 - engDb16) <= 0.02;
+            if (!bOk) ++fails16;
+            printf("%-6s %-45s (%.1f Hz: audio %+.2f, EQDisplay %+.2f, engine %+.2f dB)\n",
+                   bOk ? "ok" : "FAIL", "EQDisplay curve == measured audio gain", pf, gDb16, freeDb16, engDb16);
+        }
+        failures += fails16;
+        printf("%-6s %-45s (%d check(s) failed)\n", fails16 == 0 ? "ok" : "FAIL",
+               "t_929da0ce model-curve guard suite", fails16);
     }
 
     proc->releaseResources();

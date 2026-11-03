@@ -1,0 +1,4 @@
+bell taps  clamp160 subMean : peak 124.50 Hz (1.26 dB)
+bell taps  clamp160 NO mean : peak 93.50 Hz (0.00 dB)
+bell taps  sigma277 subMean : peak 124.75 Hz (1.28 dB)
+bell taps  sigma277 NO mean : peak 105.25 Hz (0.05 dB)

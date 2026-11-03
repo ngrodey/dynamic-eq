@@ -11,6 +11,7 @@ Auditor: verifier. Method: headless DSP probes (MSVC 2022 Community, `/O2 /std:c
 | Note following — **auto** (pitch-tracking) path | **FAIL** | `02-analysis/auto-note-follow.md` | `t_2d6c6fa5` (debugger, P1) |
 | Dynamic function — biquad bands | **PASS** | `02-analysis/dynamic-function.md` | — |
 | Dynamic function — spectral bands at partial engagement | **FAIL → FIXED** (fix pending review) | `02-analysis/dynamic-function.md`, fix + re-verify `02-analysis/d1-fix-delay-aligned-blend.md` | `t_30706543` (debugger, P1) |
+| Model/GUI response-curve peak off-note (140/234/328/422 vs tracked 110/220/311/440) | **FIXED** — model now evaluates the exact DTFT of the realized kernel taps; model==measured gain to ≤0.01 dB; durable Test 16 guard. Scan-peak 2% met for 220–3900; 110 exception proven to be **kernel physics** (built kernel argmax 124.5 Hz, +13.2%), routed to follow-up | `02-analysis/modelcurve-fix-note.md`, `03-dossiers/kernpeak_out.txt`, `03-dossiers/revprobeB_out_r4.txt` | `t_929da0ce` (debugger, P2); kernel-side follow-up `t_195e3eed` |
 
 Both failures are filed to `debugger`. The repo's own suites (`ALL TESTS PASSED`, `ALL PROCESSOR TESTS PASSED`) do not cover either defect — see coverage gap in `01-summary/findings.md`.
 

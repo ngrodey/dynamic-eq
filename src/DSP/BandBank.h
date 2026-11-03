@@ -226,11 +226,29 @@ inline void blendChains(const std::vector<BiquadCoeffs>& c0,
 // and identical to what the DSP runs (same cached extremes, same blend).
 inline double bandResponseDb(const BandParams& p, double f, double fs, double e) {
     if (p.type == BandType::AsymBell) {
-        // Spectral morphing bell: evaluate the exact kernel spectrum the DSP
-        // convolves with (built on demand; callers cache per-band).
+        // Spectral morphing bell: evaluate the exact kernel the DSP convolves
+        // with (t_929da0ce: exact DTFT of the kernel taps at continuous f).
+        // The kernel is rebuilt only when its fingerprint changes — the UI
+        // evaluates this per pixel per band, so the taps (which the exact DTFT
+        // needs) are memoised, not re-FFT'd per point.
+        struct KernelMemo {
+            double freq, asym, gainDb, q, fs;
+            std::vector<std::complex<double>> taps;
+        };
+        static thread_local std::array<KernelMemo, 8> memo{};
+        static thread_local int evict = 0;
+        for (auto& m : memo) {
+            if (!m.taps.empty() && m.freq == p.freq && m.asym == p.asym &&
+                m.gainDb == p.gainDb && m.q == p.q && m.fs == fs)
+                return evalBandResponseDbTaps(m.taps, f, fs, std::clamp(e, 0.0, 1.0));
+        }
         std::vector<std::complex<double>> H;
         buildBandSpectrum(p.freq, p.asym, p.gainDb, p.q, fs, H);
-        return evalBandResponseDb(H, f, fs, std::clamp(e, 0.0, 1.0));
+        auto taps = kernelTapsFromSpectrum(H);
+        const double v = evalBandResponseDbTaps(taps, f, fs, std::clamp(e, 0.0, 1.0));
+        memo[size_t(evict)] = KernelMemo{ p.freq, p.asym, p.gainDb, p.q, fs, std::move(taps) };
+        evict = (evict + 1) % int(memo.size());
+        return v;
     }
     std::vector<BiquadCoeffs> c0, c1, blended;
     addBandChainExtremes(c0, c1, p, fs);
@@ -397,9 +415,10 @@ public:
             if (specDirty_) {
                 buildBandSpectrum(params.freq, params.asym, params.gainDb,
                                   params.q, fs_, cachedSpec_);
+                cachedTaps_ = kernelTapsFromSpectrum(cachedSpec_);
                 specDirty_ = false;
             }
-            return evalBandResponseDb(cachedSpec_, f, fs_, lastEng_);
+            return evalBandResponseDbTaps(cachedTaps_, f, fs_, lastEng_);
         }
         if (isOutputBlendType(params.type)) {
             // Same math as the DSP: |dry + e*(wet - dry)| on the target chain.
@@ -464,6 +483,7 @@ private:
     double detEng_  = 1.0;
     mutable bool specDirty_ = true;
     mutable std::vector<std::complex<double>> cachedSpec_;
+    mutable std::vector<std::complex<double>> cachedTaps_;   // impulse taps of cachedSpec_ (exact curve eval)
     double lastLevelDb_ = -200.0;
 
     static inline void blendCoeffs(const BiquadCoeffs& c0, const BiquadCoeffs& c1,

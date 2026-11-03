@@ -1,0 +1,14 @@
+== band-level auto note-change acceptance (independent probe B) ==
+FAIL   first note 110 held 1 s            trk   110.01(+0.01%) modelPk   124.00(+12.73%) outPk   112.00(+1.82%) compG +6.51 dB enG +6.27 dB eng 1.000
+ok     note-change -> 220 held 1 s        trk   220.03(+0.01%) modelPk   218.00(-0.91%) outPk   220.00(+0.00%) compG +6.05 dB enG +5.75 dB eng 1.000
+ok     note-change -> 311 held 1 s        trk   310.95(-0.01%) modelPk   312.00(+0.32%) outPk   312.00(+0.32%) compG +6.05 dB enG +5.75 dB eng 1.000
+ok     note-change -> 440 held 1 s        trk   440.05(+0.01%) modelPk   440.00(+0.00%) outPk   440.00(+0.00%) compG +6.04 dB enG +5.74 dB eng 1.000
+ok     note-change -> 698 held 1 s        trk   698.52(+0.01%) modelPk   698.00(-0.07%) outPk   700.00(+0.22%) compG +6.00 dB enG +5.70 dB eng 1.000
+ok     note-change -> 739 held 1 s        trk   739.81(-0.02%) modelPk   740.00(+0.00%) outPk   740.00(+0.00%) compG +6.01 dB enG +5.70 dB eng 1.000
+ok     note-change -> 783 held 1 s        trk   783.92(-0.01%) modelPk   782.00(-0.25%) outPk   784.00(+0.00%) compG +6.01 dB enG +5.71 dB eng 1.000
+ok     note-change -> 1000 held 1 s       trk   999.77(-0.02%) modelPk  1000.00(+0.00%) outPk  1000.00(+0.00%) compG +6.01 dB enG +5.70 dB eng 1.000
+ok     note-change -> 3000 held 1 s       trk  2999.69(-0.01%) modelPk  3000.00(+0.00%) outPk  3000.00(+0.00%) compG +6.00 dB enG +5.70 dB eng 1.000
+-- top-of-range tones, tol 1% --
+ok     note-change -> 3520 held 1 s       trk  3519.52(-0.01%) modelPk  3514.00(-0.17%) outPk  3520.00(+0.00%) compG +6.00 dB enG +5.70 dB eng 1.000
+ok     note-change -> 3900 held 1 s       trk  3900.72(+0.02%) modelPk  3896.00(-0.10%) outPk  3900.00(+0.00%) compG +6.00 dB enG +5.70 dB eng 1.000
+PROBE-B-FAILS=1
