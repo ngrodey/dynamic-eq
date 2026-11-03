@@ -1,0 +1,104 @@
+== A0: control — shipped replica (mode0) must match reviewer ground truth 124.55/+6.65/@110 6.51; mode3 = shipped bell + exact-gain calib ==
+mode0  argmax   124.50 peak +6.650  gain@110 +6.506  DC +0.0000
+mode3  argmax   124.50 peak +6.136  gain@110 +6.000  DC +0.0000
+
+== A: 110 Hz SSB, mode1 (bin calib) vs mode2 (exact-gain calib) ==
+analytic-envelope sanity: sum |Re(Ea)-E| = 1.262e-12
+mode1 wp1  argmax   164.00 ( +49.09%) peak +8.399  gain@110 +6.969  DC +0.0000
+          max gain in [40..108) = +6.835 dB (mirror leakage)
+mode1 wp2  argmax   177.50 ( +61.36%) peak +9.077  gain@110 +7.059  DC +0.0000
+          max gain in [40..108) = +6.909 dB (mirror leakage)
+mode2 wp1  argmax   164.00 ( +49.09%) peak +7.303  gain@110 +6.000  DC +0.0000
+          max gain in [40..108) = +5.879 dB (mirror leakage)
+mode2 wp2  argmax   177.50 ( +61.36%) peak +7.830  gain@110 +6.000  DC +0.0000
+          max gain in [40..108) = +5.866 dB (mirror leakage)
+
+== B: SSB mode2 detail rows @110 (wp2) ==
+  f=  93.750  gain +5.057 dB
+  f= 100.000  gain +5.439 dB
+  f= 109.000  gain +5.947 dB
+  f= 110.000  gain +6.000 dB
+  f= 112.000  gain +6.104 dB
+  f= 120.000  gain +6.494 dB
+  f= 140.625  gain +7.276 dB
+  f= 150.000  gain +7.521 dB
+  f= 160.000  gain +7.705 dB
+  f= 170.000  gain +7.807 dB
+  f= 200.000  gain +7.632 dB
+  f= 300.000  gain +3.161 dB
+  f= 500.000  gain -0.060 dB
+  f=1000.000  gain +0.037 dB
+  cut -6: argmin   177.50 (+61.36%) at -11.481 dB  gain@110 -6.000
+  gain0 identity L1 dev = 8.13e-13
+  far-band |gain| max [200..4000] = 7.632 dB
+
+== C: clamped-regime bands (SSB applies) argmax comparison ==
+f0=  130.0  shipped   132.25 (  +1.73%) peak +6.036 @f0 +6.033 | SSB   200.75 ( +54.42%) peak +7.999 @f0 +6.000 DC +0.0000
+f0=  150.0  shipped   143.25 (  -4.50%) peak +6.003 @f0 +5.984 | SSB   220.00 ( +46.67%) peak +8.150 @f0 +6.000 DC +0.0000
+f0=  175.0  shipped   164.50 (  -6.00%) peak +6.144 @f0 +6.113 | SSB   242.25 ( +38.43%) peak +8.048 @f0 +6.000 DC -0.0000
+f0=  190.0  shipped   182.75 (  -3.82%) peak +6.006 @f0 +5.993 | SSB   256.75 ( +35.13%) peak +7.939 @f0 +6.000 DC -0.0000
+
+== D: gated bands must stay bit-identical (SSB NOT applied when raw sigma <= cap) ==
+f0=  220.0  shipped argmax   219.00 (  -0.45%) peak +6.052
+f0=  311.0  shipped argmax   311.25 (  +0.08%) peak +6.054
+f0=  440.0  shipped argmax   440.00 (  +0.00%) peak +6.042
+f0= 1000.0  shipped argmax  1000.00 (  +0.00%) peak +6.008
+f0= 3000.0  shipped argmax  2999.75 (  -0.01%) peak +6.000
+f0= 3520.0  shipped argmax  3520.00 (  +0.00%) peak +6.000
+f0= 3900.0  shipped argmax  3900.00 (  +0.00%) peak +6.000
+
+== E: blend-region tap continuity (raw sigma 135..175 at q=4 -> f0 175..227) ==
+raw= 130.0 f0=  235.1 beta=1.00  blended argmax   305.75 ( +30.07%) peak +8.053 gain@f0 +6.000
+  (raw jump 139->140 tapdiff next line)
+raw= 139.0 f0=  219.8 beta=1.00  blended argmax   289.50 ( +31.69%) peak +7.965 gain@f0 +6.000
+  (raw jump 140->141 tapdiff next line)
+raw= 140.0 f0=  218.3 beta=1.00  blended argmax   287.75 ( +31.83%) peak +7.957 gain@f0 +6.000
+raw= 145.0 f0=  210.7 beta=0.83  blended argmax   274.50 ( +30.25%) peak +7.514 gain@f0 +6.016
+raw= 155.0 f0=  197.1 beta=0.50  blended argmax   244.75 ( +24.15%) peak +6.655 gain@f0 +5.998
+raw= 165.0 f0=  185.2 beta=0.17  blended argmax   198.50 (  +7.18%) peak +6.049 gain@f0 +6.009
+raw= 170.0 f0=  179.8 beta=0.00  blended argmax   170.00 (  -5.42%) peak +6.080 gain@f0 +6.055
+raw= 175.0 f0=  174.6 beta=0.00  blended argmax   164.25 (  -5.94%) peak +6.150 gain@f0 +6.119
+
+== F: SSB robustness at 110: asym and q extremes (mode2 wp2) ==
+asym=0.25 argmax   186.75 ( +69.77%) peak +8.120 gain@110 +6.000 DC +0.0000
+asym=0.50 argmax   180.75 ( +64.32%) peak +7.935 gain@110 +6.000 DC +0.0000
+asym=2.00 argmax   180.50 ( +64.09%) peak +7.932 gain@110 +6.000 DC +0.0000
+asym=4.00 argmax   186.75 ( +69.77%) peak +8.114 gain@110 +6.000 DC +0.0000
+q=  1.0 argmax   192.00 ( +74.55%) peak +8.361 gain@110 +6.000 DC +0.0000
+q=  2.0 argmax   179.00 ( +62.73%) peak +7.884 gain@110 +6.000 DC +0.0000
+q=  4.0 argmax   177.50 ( +61.36%) peak +7.830 gain@110 +6.000 DC +0.0000
+q=  8.0 argmax   177.50 ( +61.36%) peak +7.830 gain@110 +6.000 DC +0.0000
+q= 16.0 argmax   177.50 ( +61.36%) peak +7.830 gain@110 +6.000 DC +0.0000
+gain=+3.0 argmax   177.50 peak +4.118 gain@110 +3.000 DC +0.0000
+gain=+12.0 argmax   177.50 peak +14.620 gain@110 +12.000 DC +0.0000
+
+== G: mode4 aligned-center (carr = fs/f0), exact-gain calib; wp1/wp2 ==
+f0= 110.0 wp1 argmax    71.25 ( -35.23%) peak +8.619 @f0 +6.000 DC +0.0000 leak[40,108) +8.619
+f0= 110.0 wp2 argmax   285.00 (+159.09%) peak +8.836 @f0 +6.000 DC +0.0000 leak[40,108) +8.807
+f0= 130.0 wp1 argmax    96.75 ( -25.58%) peak +7.155 @f0 +6.000 DC +0.0000 leak[40,128) +7.155
+f0= 130.0 wp2 argmax    96.75 ( -25.58%) peak +7.160 @f0 +6.000 DC +0.0000 leak[40,128) +7.160
+f0= 150.0 wp1 argmax   126.25 ( -15.83%) peak +6.372 @f0 +6.000 DC +0.0000 leak[40,148) +6.372
+f0= 150.0 wp2 argmax   124.25 ( -17.17%) peak +6.451 @f0 +6.000 DC +0.0000 leak[40,148) +6.451
+f0= 175.0 wp1 argmax   151.75 ( -13.29%) peak +6.190 @f0 +6.000 DC +0.0000 leak[40,173) +6.190
+f0= 175.0 wp2 argmax   138.00 ( -21.14%) peak +6.559 @f0 +6.000 DC +0.0000 leak[40,173) +6.559
+f0= 190.0 wp1 argmax   170.75 ( -10.13%) peak +6.103 @f0 +6.000 DC +0.0000 leak[40,188) +6.103
+f0= 190.0 wp2 argmax   144.00 ( -24.21%) peak +6.679 @f0 +6.000 DC +0.0000 leak[40,188) +6.679
+f0= 200.0 wp1 argmax   178.00 ( -11.00%) peak +6.139 @f0 +6.000 DC +0.0000 leak[40,198) +6.139
+f0= 200.0 wp2 argmax   149.00 ( -25.50%) peak +6.788 @f0 +6.000 DC +0.0000 leak[40,198) +6.788
+f0= 210.0 wp1 argmax   181.75 ( -13.45%) peak +6.194 @f0 +6.000 DC +0.0000 leak[40,208) +6.194
+f0= 210.0 wp2 argmax   148.25 ( -29.40%) peak +7.035 @f0 +6.000 DC +0.0000 leak[40,208) +7.035
+f0= 218.3 wp1 argmax   186.25 ( -14.68%) peak +6.168 @f0 +6.000 DC +0.0000 leak[40,216) +6.168
+f0= 218.3 wp2 argmax   140.00 ( -35.87%) peak +7.292 @f0 +6.000 DC +0.0000 leak[40,216) +7.292
+f0= 220.0 wp1 argmax   188.25 ( -14.43%) peak +6.147 @f0 +6.000 DC +0.0000 leak[40,218) +6.147
+f0= 220.0 wp2 argmax   137.75 ( -37.39%) peak +7.349 @f0 +6.000 DC +0.0000 leak[40,218) +7.349
+  asym/q extremes @110 wp2:
+  asym=0.25 argmax   273.25 (+148.41%) peak +9.543 @f0 +6.000
+  asym=0.50 argmax   274.00 (+149.09%) peak +9.187 @f0 +6.000
+  asym=2.00 argmax    68.25 ( -37.95%) peak +9.571 @f0 +6.000
+  asym=4.00 argmax   285.50 (+159.55%) peak +9.880 @f0 +6.000
+  q= 1.0  argmax   279.25 (+153.86%) peak +10.626 @f0 +6.000
+  q= 2.0  argmax   289.00 (+162.73%) peak +8.843 @f0 +6.000
+  q= 8.0  argmax   285.00 (+159.09%) peak +8.836 @f0 +6.000
+  q=16.0  argmax   285.00 (+159.09%) peak +8.836 @f0 +6.000
+  gain=+3.0 argmax   285.00 (+159.09%) peak +7.258 @f0 +3.000
+  gain=+12.0 argmax    73.75 ( -32.95%) peak +14.090 @f0 +12.000

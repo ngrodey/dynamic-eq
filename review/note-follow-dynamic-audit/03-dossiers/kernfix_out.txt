@@ -1,0 +1,50 @@
+== A. shipped replica (cap160 wp1) — harness validation ==
+f0=  110.0  argmax   124.50 ( +13.18%)  peak +6.65  gain@f0 +6.51  DC +0.000  tail>512 1.33e-14
+f0=  220.0  argmax   219.00 (  -0.45%)  peak +6.05  gain@f0 +6.05  DC +0.000  tail>512 1.33e-14
+f0=  311.0  argmax   311.25 (  +0.08%)  peak +6.05  gain@f0 +6.05  DC +0.000  tail>512 1.33e-14
+f0=  440.0  argmax   440.00 (  +0.00%)  peak +6.04  gain@f0 +6.04  DC +0.000  tail>512 1.33e-14
+f0= 1000.0  argmax  1000.00 (  +0.00%)  peak +6.01  gain@f0 +6.01  DC +0.000  tail>512 1.33e-14
+f0= 3000.0  argmax  2999.75 (  -0.01%)  peak +6.00  gain@f0 +6.00  DC +0.000  tail>512 1.33e-14
+
+== B. 110 Hz candidate sweep (q4 asym1 +6dB) ==
+cap160 wp2  argmax   124.00 ( +12.73%)  peak +6.623  gain@f0 +6.492  gain@112 +6.527  DC +0.000  edge-taps 2.1e-03
+cap200 wp1  argmax   124.75 ( +13.41%)  peak +6.656  gain@f0 +6.510  gain@112 +6.547  DC +0.000  edge-taps 1.9e-03
+cap200 wp2  argmax   124.00 ( +12.73%)  peak +6.626  gain@f0 +6.493  gain@112 +6.528  DC +0.000  edge-taps 2.1e-03
+cap200 wp3  argmax   124.00 ( +12.73%)  peak +6.619  gain@f0 +6.489  gain@112 +6.524  DC +0.000  edge-taps 2.1e-03
+cap230 wp2  argmax   124.00 ( +12.73%)  peak +6.627  gain@f0 +6.494  gain@112 +6.529  DC +0.000  edge-taps 2.1e-03
+cap250 wp1  argmax   124.75 ( +13.41%)  peak +6.660  gain@f0 +6.512  gain@112 +6.550  DC +0.000  edge-taps 1.9e-03
+cap250 wp2  argmax   124.00 ( +12.73%)  peak +6.627  gain@f0 +6.494  gain@112 +6.530  DC +0.000  edge-taps 2.0e-03
+cap250 wp3  argmax   124.00 ( +12.73%)  peak +6.618  gain@f0 +6.489  gain@112 +6.524  DC +0.000  edge-taps 2.1e-03
+
+== C. chosen-regime candidate on the 110..220 boundary band ==
+f0=  130.0 (raw  235.1)  NEW argmax   129.75 (  -0.19%) peak +6.062  | OLD argmax   132.25 (  +1.73%) peak +6.036 | gain@f0 new +6.062
+f0=  150.0 (raw  203.7)  NEW argmax   137.00 (  -8.67%) peak +6.006  | OLD argmax   143.25 (  -4.50%) peak +6.003 | gain@f0 new +5.934
+f0=  175.0 (raw  174.6)  NEW argmax   149.75 ( -14.43%) peak +6.375  | OLD argmax   164.50 (  -6.00%) peak +6.144 | gain@f0 new +6.191
+f0=  190.0 (raw  160.8)  NEW argmax   160.75 ( -15.39%) peak +6.141  | OLD argmax   182.75 (  -3.82%) peak +6.006 | gain@f0 new +5.976
+f0=  191.5 (raw  159.6)  NEW argmax   184.50 (  -3.66%) peak +6.002  | OLD argmax   184.50 (  -3.66%) peak +6.002 | gain@f0 new +5.991
+f0=  205.0 (raw  149.1)  NEW argmax   201.25 (  -1.83%) peak +6.042  | OLD argmax   201.25 (  -1.83%) peak +6.042 | gain@f0 new +6.039
+
+== D. gated variant on acceptance notes (raw<=160 -> bit-identical shipped) ==
+f0=  220.0  taps diff vs shipped 0.000000e+00  argmax   219.00 (  -0.45%)  gain@f0 +6.051  DC +0.000
+f0=  311.0  taps diff vs shipped 0.000000e+00  argmax   311.25 (  +0.08%)  gain@f0 +6.054  DC +0.000
+f0=  440.0  taps diff vs shipped 0.000000e+00  argmax   440.00 (  +0.00%)  gain@f0 +6.042  DC +0.000
+f0= 1000.0  taps diff vs shipped 0.000000e+00  argmax  1000.00 (  +0.00%)  gain@f0 +6.008  DC +0.000
+f0= 3000.0  taps diff vs shipped 0.000000e+00  argmax  2999.75 (  -0.01%)  gain@f0 +6.000  DC +0.000
+f0= 3520.0  taps diff vs shipped 0.000000e+00  argmax  3520.00 (  +0.00%)  gain@f0 +6.000  DC +0.000
+f0= 3900.0  taps diff vs shipped 0.000000e+00  argmax  3900.00 (  +0.00%)  gain@f0 +6.000  DC +0.000
+
+== E. gain 0 identity + cut + asym behaviour under gated variant ==
+gain0 identity L1 dev = 8.13e-13
+cut -6: argmin   124.00 (+12.73%) at -7.41 dB  gain@f0 -7.08
+asym=0.25  argmax   124.50 ( +13.18%) peak +6.636 gain@f0 +6.497
+asym=0.50  argmax   124.00 ( +12.73%) peak +6.626 gain@f0 +6.493
+asym=2.00  argmax   124.00 ( +12.73%) peak +6.626 gain@f0 +6.493
+asym=4.00  argmax   124.50 ( +13.18%) peak +6.637 gain@f0 +6.497
+low f0= 60.0  argmax   115.50 ( +92.50%) peak +11.517 gain@f0 +7.908
+low f0= 80.0  argmax   118.25 ( +47.81%) peak +6.455 gain@f0 +5.347
+low f0=100.0  argmax   121.75 ( +21.75%) peak +6.560 gain@f0 +6.223
+q=  1.0 (raw   69.4)  argmax   124.25 ( +12.95%) peak +6.625 gain@f0 +6.492
+q=  2.0 (raw  138.9)  argmax   124.50 ( +13.18%) peak +6.645 gain@f0 +6.504
+q=  4.0 (raw  277.8)  argmax   124.00 ( +12.73%) peak +6.627 gain@f0 +6.494
+q=  8.0 (raw  555.6)  argmax   124.00 ( +12.73%) peak +6.627 gain@f0 +6.494
+q= 12.0 (raw  833.4)  argmax   124.00 ( +12.73%) peak +6.627 gain@f0 +6.494

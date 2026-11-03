@@ -77,10 +77,58 @@ audio match) instead of a 2% argmax position, and the argmax-vs-note question is
 the board (see kernpeak evidence; candidate kernel-side fixes live in `buildBandSpectrum`,
 dsp-scope).
 
-## 4. Files
+## 4. Resolution of t_195e3eed — the 110 Hz argmax exception is PHYSICAL: every kernel-construction candidate falsified (2026-11-03)
+
+Three probe rounds swept the degrees of freedom of the real kernel construction
+(`buildBandSpectrum`/`kernelTapsFromSpectrum`, shipped K=512 bell slot, δ@256 delay-aligned
+blend, no-DC contract) against exact DTFT evaluation of candidate taps. Controls first:
+`kernfix3` mode0 replica reproduces the reviewer's independent naive-DFT ground truth
+(argmax 124.50 Hz, +6.650 dB peak, +6.506 dB @110 vs reviewer 124.55/+6.65/+6.51), and the
+analytic-envelope Hilbert transform checks at 1.3e-12 — the harness is exact.
+
+Falsification matrix (110 Hz, q=4, asym=1, +6 dB unless stated):
+
+| Candidate family | Measured outcome | Why it fails |
+|---|---|---|
+| σ clamp expansion 160→200/230/250 × Hann exponent 1/2/3 | argmax pinned **124.0–124.75 (+12.7–13.4%)** | peak position is interference-phase, not edge-sharpness |
+| Per-side σ caps (σ_hi≤160, σ_lo 200/250) | bit-identical to shipped argmax | widening the skirt below f0 changes nothing |
+| Sub-mean strength c = 0→1.1 | argmax slides monotonically 93.5→125.25 | closest approach c=0.25 is +2.50% (outside ±2%) **and leaves DC gain +4.54 dB — violates the no-DC-gain contract** (gain0 identity guard) |
+| Modulation-frequency offset −20..0 Hz | best +8.18% (off=−20) | monotone, never crosses on-note |
+| Combined cap×c×wp (E4 grid) | best +10.23% | |
+| **Analytic SSB** (card candidate #1: FFT-zeroed Hilbert envelope, 2·Re(Ea·e^{+iω₀x}), bin and exact-gain calibration, wp1/2/3) | argmax **164.0–177.5 (+49–61%)**; sub-f0 mirror leakage +5.9–6.9 dB; worse on *every* clamped band (130 +54%, 150 +47%, 175 +52%, 190 +35%) and on all asym 0.25–4.0 (+64–70%) and q 1–16 (+62–75%) | envelope spectrum of a 512-slot bell has Hann sidebands at ±fs/512 = ±93.75 Hz **fixed, independent of f0**; they dominate the bump at f0≈110 |
+| Calibration-only control (exact-gain quadratic \|e^{−iω256}+tC\|=G) | gain@110 = +6.000 exactly, argmax **unchanged 124.50** | calibration scales the bell; it does not move the interference peak |
+| Carrier-period-aligned center (bell at fs/f0, asym σ truncated to slot) | truncation sidebands **+8.6…+10.6 dB** at 71/96/140/285 Hz; argmax −35%…+159% | the truncation a slot-aligned bell needs injects spectral content at fs/(2·trunc-span) ≥ 94–320 Hz that outrides the bell bump |
+
+Why the wall is geometric: the blended response is `1 + t·C(f)`. The gain argmax sits on the
+note only where the bell term's arrival phase aligns with the δ@256 dry term — alignment
+centers are multiples of one carrier period `fs/f0` (436 samples at 110 Hz), while a
+full-tail bell (σ_t=160, required by the musical bandwidth at q=4: σ_f≈48 Hz) confines the
+center to [160, 351] inside the 512-tap slot. No admissible center is aligned; the peak
+lands at the phase-alignment crossing just above the note (124.5 Hz). A window long enough
+to suppress leakage below the bump (span ≫ σ_t, sidebands ≪ f0) does not fit either: the
+slot is already fully consumed (Hann span = ±256, sidebands fixed at ±93.75 Hz ≳ f0/2), and
+a full-frame (1024-tap) kernel time-aliases in the engine's OLA — the engine's own
+construction contract. The three requirements — musical bandwidth, leakage suppression,
+and phase alignment at 110 Hz inside the 512-tap real-tap slot — cannot be jointly
+satisfied. All shipped suites remain green; the card's own fallback branch applies:
+
+**Recommended board re-scope of the 110 Hz acceptance line:** replace "scan peaks within
+2% of trackedPitch at 110" with a *documented physical exception*: scan-peak-within-2%
+required for f0 ≥ 130 Hz; at 110 Hz the guard asserts (a) gain-at-note accuracy (Test 15,
++6.51 dB, within +5.7..+6.5) and (b) the realized argmax stays inside its measured physical
+window — Test 16's existing `[118,132] Hz` row already encodes exactly this and remains
+valid **unchanged** (124.5 ∈ [118,132]); no test edit is required because no kernel change
+landed. Note the exception zone is the σ-clamp regime, not only 110: as shipped today
+150/175/190 Hz peaks at −4.5/−6.0/−3.8% (130 passes at +1.73%); that behavior ships
+unchanged and every suite (Test 15/15b/16, band_probe, D1 blend semantics) stays green.
+
+## 5. Files
 
 - `03-dossiers/kernpeak.cpp` — per-note kernel DTFT peak table (table in §3).
 - `03-dossiers/kernpeak2.cpp` — mechanism decomposition (mean-subtraction / clamp).
 - `03-dossiers/tests_core_final.txt`, `tests_analyzer_final.txt`, `tests_processor_final.txt` — post-fix suite logs (all PASSED).
 - `03-dossiers/revprobeB_out_r4.txt` — verifier-pattern probe post-fix (only 110 modelPk row remains, +12.73%, = kernel argmax).
 - Scratch `band_probe_out_r4.txt` — 0 fails.
+- `03-dossiers/kernfix.cpp` + `kernfix_out.txt` — round 1: σ-cap expansion (160→250) × Hann exponent sweep; argmax pinned 124.0–124.75.
+- `03-dossiers/kernfix2.cpp` + `kernfix2_out.txt` — round 2: per-side σ caps, sub-mean strength c, modulation offset, combos; no crossing within ±2% without breaking the no-DC contract.
+- `03-dossiers/kernfix3.cpp` + `kernfix3_out.txt` — round 3: controls (shipped replica vs reviewer ground truth, analytic-envelope sanity 1.3e-12), analytic SSB modes 1/2, calibration-only control mode 3, carrier-period-aligned center mode 4; full falsification table (§4).

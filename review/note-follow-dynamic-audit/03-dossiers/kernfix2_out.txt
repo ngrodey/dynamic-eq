@@ -1,0 +1,92 @@
+== E1: capHi160 capLo sweep, wp1 c1 (110 Hz) ==
+E1                         f0=  110.0 cap 160/160 wp1 c=1.00 off= +0.0  argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506 DC +0.000
+E1                         f0=  110.0 cap 160/200 wp1 c=1.00 off= +0.0  argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506 DC +0.000
+E1                         f0=  110.0 cap 160/250 wp1 c=1.00 off= +0.0  argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506 DC +0.000
+
+== E2: sub-mean strength c, cap 160 wp1 (110 Hz) ==
+E2                         f0=  110.0 cap 160/160 wp1 c=0.00 off= +0.0  argmax    93.50 ( -15.00%) peak +6.000 gain@f0 +5.961 DC +5.648
+E2                         f0=  110.0 cap 160/160 wp1 c=0.25 off= +0.0  argmax   112.75 (  +2.50%) peak +6.103 gain@f0 +6.101 DC +4.542
+E2                         f0=  110.0 cap 160/160 wp1 c=0.50 off= +0.0  argmax   119.00 (  +8.18%) peak +6.274 gain@f0 +6.238 DC +3.275
+E2                         f0=  110.0 cap 160/160 wp1 c=0.75 off= +0.0  argmax   122.50 ( +11.36%) peak +6.460 gain@f0 +6.373 DC +1.791
+E2                         f0=  110.0 cap 160/160 wp1 c=0.90 off= +0.0  argmax   123.75 ( +12.50%) peak +6.574 gain@f0 +6.453 DC +0.761
+E2                         f0=  110.0 cap 160/160 wp1 c=1.00 off= +0.0  argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506 DC +0.000
+E2                         f0=  110.0 cap 160/160 wp1 c=1.10 off= +0.0  argmax   125.25 ( +13.86%) peak +6.726 gain@f0 +6.559 DC -0.834
+
+== E2b: c sweep at capLo250 ==
+E2b                        f0=  110.0 cap 160/250 wp1 c=0.50 off= +0.0  argmax   119.00 (  +8.18%) peak +6.274 gain@f0 +6.238 DC +3.275
+E2b                        f0=  110.0 cap 160/250 wp1 c=0.75 off= +0.0  argmax   122.50 ( +11.36%) peak +6.460 gain@f0 +6.373 DC +1.791
+E2b                        f0=  110.0 cap 160/250 wp1 c=1.00 off= +0.0  argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506 DC +0.000
+
+== E3: modulation offset scan at shipped caps (110 Hz) ==
+E3                         f0=  110.0 cap 160/160 wp1 c=1.00 off=-20.0  argmax   119.00 (  +8.18%) peak +6.478 gain@f0 +6.418 DC +0.000
+E3                         f0=  110.0 cap 160/160 wp1 c=1.00 off=-15.0  argmax   120.25 (  +9.32%) peak +6.515 gain@f0 +6.439 DC +0.000
+E3                         f0=  110.0 cap 160/160 wp1 c=1.00 off=-12.0  argmax   121.00 ( +10.00%) peak +6.539 gain@f0 +6.452 DC +0.000
+E3                         f0=  110.0 cap 160/160 wp1 c=1.00 off=-10.0  argmax   121.50 ( +10.45%) peak +6.556 gain@f0 +6.461 DC +0.000
+E3                         f0=  110.0 cap 160/160 wp1 c=1.00 off= -8.0  argmax   122.00 ( +10.91%) peak +6.574 gain@f0 +6.470 DC +0.000
+E3                         f0=  110.0 cap 160/160 wp1 c=1.00 off= -6.0  argmax   122.75 ( +11.59%) peak +6.592 gain@f0 +6.479 DC +0.000
+E3                         f0=  110.0 cap 160/160 wp1 c=1.00 off= -4.0  argmax   123.25 ( +12.05%) peak +6.610 gain@f0 +6.488 DC +0.000
+E3                         f0=  110.0 cap 160/160 wp1 c=1.00 off= +0.0  argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506 DC +0.000
+
+== E4 combos (110 Hz) ==
+E4                         f0=  110.0 cap 160/200 wp1 c=0.75 off= +0.0  argmax   122.50 ( +11.36%) peak +6.460 gain@f0 +6.373 DC +1.791
+E4                         f0=  110.0 cap 160/200 wp1 c=1.00 off= +0.0  argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506 DC +0.000
+E4                         f0=  110.0 cap 160/200 wp2 c=0.75 off= +0.0  argmax   121.25 ( +10.23%) peak +6.405 gain@f0 +6.337 DC +2.046
+E4                         f0=  110.0 cap 160/200 wp2 c=1.00 off= +0.0  argmax   124.00 ( +12.73%) peak +6.623 gain@f0 +6.492 DC +0.000
+E4                         f0=  110.0 cap 160/250 wp1 c=0.75 off= +0.0  argmax   122.50 ( +11.36%) peak +6.460 gain@f0 +6.373 DC +1.791
+E4                         f0=  110.0 cap 160/250 wp1 c=1.00 off= +0.0  argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506 DC +0.000
+E4                         f0=  110.0 cap 160/250 wp2 c=0.75 off= +0.0  argmax   121.25 ( +10.23%) peak +6.405 gain@f0 +6.337 DC +2.046
+E4                         f0=  110.0 cap 160/250 wp2 c=1.00 off= +0.0  argmax   124.00 ( +12.73%) peak +6.623 gain@f0 +6.492 DC +0.000
+
+== E5: best candidates — regression on gated bands (raw<=160 must be bit-identical shipped) ==
+cand lo200 wp1 c1.00  f0=  220.0  tapdiff 0.000000e+00  argmax   219.00 (-0.45%)
+cand lo200 wp1 c1.00  f0=  311.0  tapdiff 0.000000e+00  argmax   311.25 (+0.08%)
+cand lo200 wp1 c1.00  f0=  440.0  tapdiff 0.000000e+00  argmax   440.00 (+0.00%)
+cand lo200 wp1 c1.00  f0= 1000.0  tapdiff 0.000000e+00  argmax  1000.00 (+0.00%)
+cand lo200 wp1 c1.00  f0=  130.0  NEW argmax   132.25 (  +1.73%)  OLD   132.25 (  +1.73%)  gain@f0 new +6.033
+cand lo200 wp1 c1.00  f0=  150.0  NEW argmax   143.25 (  -4.50%)  OLD   143.25 (  -4.50%)  gain@f0 new +5.984
+cand lo200 wp1 c1.00  f0=  175.0  NEW argmax   164.50 (  -6.00%)  OLD   164.50 (  -6.00%)  gain@f0 new +6.113
+cand lo200 wp1 c1.00  f0=  190.0  NEW argmax   182.75 (  -3.82%)  OLD   182.75 (  -3.82%)  gain@f0 new +5.993
+cand lo250 wp1 c1.00  f0=  220.0  tapdiff 0.000000e+00  argmax   219.00 (-0.45%)
+cand lo250 wp1 c1.00  f0=  311.0  tapdiff 0.000000e+00  argmax   311.25 (+0.08%)
+cand lo250 wp1 c1.00  f0=  440.0  tapdiff 0.000000e+00  argmax   440.00 (+0.00%)
+cand lo250 wp1 c1.00  f0= 1000.0  tapdiff 0.000000e+00  argmax  1000.00 (+0.00%)
+cand lo250 wp1 c1.00  f0=  130.0  NEW argmax   132.25 (  +1.73%)  OLD   132.25 (  +1.73%)  gain@f0 new +6.033
+cand lo250 wp1 c1.00  f0=  150.0  NEW argmax   143.25 (  -4.50%)  OLD   143.25 (  -4.50%)  gain@f0 new +5.984
+cand lo250 wp1 c1.00  f0=  175.0  NEW argmax   164.50 (  -6.00%)  OLD   164.50 (  -6.00%)  gain@f0 new +6.113
+cand lo250 wp1 c1.00  f0=  190.0  NEW argmax   182.75 (  -3.82%)  OLD   182.75 (  -3.82%)  gain@f0 new +5.993
+cand lo250 wp2 c1.00  f0=  220.0  tapdiff 0.000000e+00  argmax   219.00 (-0.45%)
+cand lo250 wp2 c1.00  f0=  311.0  tapdiff 0.000000e+00  argmax   311.25 (+0.08%)
+cand lo250 wp2 c1.00  f0=  440.0  tapdiff 0.000000e+00  argmax   440.00 (+0.00%)
+cand lo250 wp2 c1.00  f0= 1000.0  tapdiff 0.000000e+00  argmax  1000.00 (+0.00%)
+cand lo250 wp2 c1.00  f0=  130.0  NEW argmax   129.00 (  -0.77%)  OLD   132.25 (  +1.73%)  gain@f0 new +6.070
+cand lo250 wp2 c1.00  f0=  150.0  NEW argmax   135.75 (  -9.50%)  OLD   143.25 (  -4.50%)  gain@f0 new +5.924
+cand lo250 wp2 c1.00  f0=  175.0  NEW argmax   148.75 ( -15.00%)  OLD   164.50 (  -6.00%)  gain@f0 new +6.198
+cand lo250 wp2 c1.00  f0=  190.0  NEW argmax   160.75 ( -15.39%)  OLD   182.75 (  -3.82%)  gain@f0 new +5.976
+cand lo160 wp1 c0.75  f0=  220.0  tapdiff 0.000000e+00  argmax   219.00 (-0.45%)
+cand lo160 wp1 c0.75  f0=  311.0  tapdiff 0.000000e+00  argmax   311.25 (+0.08%)
+cand lo160 wp1 c0.75  f0=  440.0  tapdiff 0.000000e+00  argmax   440.00 (+0.00%)
+cand lo160 wp1 c0.75  f0= 1000.0  tapdiff 0.000000e+00  argmax  1000.00 (+0.00%)
+cand lo160 wp1 c0.75  f0=  130.0  NEW argmax   132.00 (  +1.54%)  OLD   132.25 (  +1.73%)  gain@f0 new +6.032
+cand lo160 wp1 c0.75  f0=  150.0  NEW argmax   144.50 (  -3.67%)  OLD   143.25 (  -4.50%)  gain@f0 new +5.994
+cand lo160 wp1 c0.75  f0=  175.0  NEW argmax   167.00 (  -4.57%)  OLD   164.50 (  -6.00%)  gain@f0 new +6.095
+cand lo160 wp1 c0.75  f0=  190.0  NEW argmax   184.50 (  -2.89%)  OLD   182.75 (  -3.82%)  gain@f0 new +5.995
+cand lo160 wp1 c0.90  f0=  220.0  tapdiff 0.000000e+00  argmax   219.00 (-0.45%)
+cand lo160 wp1 c0.90  f0=  311.0  tapdiff 0.000000e+00  argmax   311.25 (+0.08%)
+cand lo160 wp1 c0.90  f0=  440.0  tapdiff 0.000000e+00  argmax   440.00 (+0.00%)
+cand lo160 wp1 c0.90  f0= 1000.0  tapdiff 0.000000e+00  argmax  1000.00 (+0.00%)
+cand lo160 wp1 c0.90  f0=  130.0  NEW argmax   132.25 (  +1.73%)  OLD   132.25 (  +1.73%)  gain@f0 new +6.033
+cand lo160 wp1 c0.90  f0=  150.0  NEW argmax   143.75 (  -4.17%)  OLD   143.25 (  -4.50%)  gain@f0 new +5.988
+cand lo160 wp1 c0.90  f0=  175.0  NEW argmax   165.50 (  -5.43%)  OLD   164.50 (  -6.00%)  gain@f0 new +6.106
+cand lo160 wp1 c0.90  f0=  190.0  NEW argmax   183.25 (  -3.55%)  OLD   182.75 (  -3.82%)  gain@f0 new +5.994
+
+== E6: cut + asym + q robustness for leading candidate (capLo250 wp1) ==
+cut -6 dB: argmin   124.50 (+13.18%) at -7.46 dB gain@f0 -7.11 DC -0.000
+asym=0.25  argmax   125.75 ( +14.32%) peak +6.673 gain@f0 +6.512
+asym=0.50  argmax   124.25 ( +12.95%) peak +6.637 gain@f0 +6.499
+asym=2.00  argmax   124.50 ( +13.18%) peak +6.641 gain@f0 +6.500
+asym=4.00  argmax   126.00 ( +14.55%) peak +6.683 gain@f0 +6.518
+q= 1.0 (raw   69.4) argmax   124.25 ( +12.95%) peak +6.625 gain@f0 +6.492
+q= 2.0 (raw  138.9) argmax   124.50 ( +13.18%) peak +6.645 gain@f0 +6.504
+q= 4.0 (raw  277.8) argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506
+q= 8.0 (raw  555.6) argmax   124.50 ( +13.18%) peak +6.650 gain@f0 +6.506
+gain0 identity L1 dev = 8.13e-13
