@@ -1,0 +1,31 @@
+iso_fixed.cpp
+== probe9 table: 1 s lock 220 -> new pitch, 4 s window, tol 2% ==
+  220 ->  233.1  locked 220.0  follow NEVER   after4s 169.0
+  220 ->  246.9  locked 220.0  follow NEVER   after4s 172.5
+  220 ->  277.2  locked 220.0  follow NEVER   after4s 200.5
+  220 ->  440.0  locked 220.0  follow NEVER   after4s 176.4
+  220 ->  659.3  locked 220.0  follow NEVER   after4s 176.6
+  220 ->  880.0  locked 220.0  follow NEVER   after4s 151.0
+
+== probe10 table: 220 held 1 s, silence G, then 440 for 2 s, tol 2% ==
+  gap 0.00 s  atGapEnd    220.0  440 acquired NEVER
+  gap 0.10 s  atGapEnd    220.0  440 acquired NEVER
+  gap 0.20 s  atGapEnd    202.4  440 acquired NEVER
+  gap 0.30 s  atGapEnd    186.2  440 acquired NEVER
+  gap 0.50 s  atGapEnd    157.6  440 acquired NEVER
+  gap 1.00 s  atGapEnd     95.6  440 acquired NEVER
+  gap 2.00 s  atGapEnd     38.2  440 acquired NEVER
+
+== held-note across short gaps (440 held, gap G, 440 resumes) ==
+  gap 0.10  base   440.15  gapEnd   440.15  after1s 440.15
+  gap 0.30  base   440.15  gapEnd   372.54  after1s 383.10
+  gap 0.60  base   440.15  gapEnd   290.10  after1s 313.52
+  gap 1.00  base   440.15  gapEnd   191.20  after1s 230.07
+
+== fresh first-note acquisition ==
+  440 fresh -> 440.153 Hz (clarity 0.961)
+  311 fresh -> 311.162 Hz
+  110 fresh -> 110.087 Hz
+
+== noisy single frame after lock (220 held, 0.19 s of 1500 Hz) ==
+  before 220.0 during 258.9 after 255.4

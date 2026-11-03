@@ -1,0 +1,74 @@
+trace_gap.cpp
+[ana] rms=0.1675 held=1
+[ana] -> peak=55(0.939) f=220.00 freq_=0.00
+[ana] rms=0.1687 held=1
+[ana] -> peak=55(0.940) f=220.01 freq_=220.00
+[ana] rms=0.1691 held=1
+[ana] -> peak=55(0.941) f=219.99 freq_=220.00
+[ana] rms=0.1687 held=1
+[ana] -> peak=55(0.940) f=220.01 freq_=220.00
+[ana] rms=0.1675 held=1
+[ana] -> peak=55(0.939) f=220.00 freq_=220.00
+[ana] rms=0.1675 held=1
+[ana] -> peak=55(0.939) f=220.00 freq_=220.00
+[ana] rms=0.1687 held=1
+[ana] -> peak=55(0.940) f=220.01 freq_=220.00
+[ana] rms=0.1691 held=1
+[ana] -> peak=55(0.941) f=219.99 freq_=220.00
+[ana] rms=0.1687 held=1
+[ana] -> peak=55(0.940) f=220.01 freq_=220.00
+[ana] rms=0.1675 held=1
+[ana] -> peak=55(0.939) f=220.00 freq_=220.00
+[ana] rms=0.1675 held=1
+[ana] -> peak=55(0.939) f=220.00 freq_=220.00
+locked 220.0 Hz (clarity 0.939)
+--- gap 0.10 s ---
+[ana] rms=0.0584 held=1
+[ana] -> peak=3(0.721) f=3550.88 freq_=220.00
+at gap end 271.0 Hz
+--- 440 resumes ---
+[ana] rms=0.1463 held=1
+[ana] -> peak=27(0.955) f=440.57 freq_=271.01
+[ana] rms=0.1671 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=273.61
+[ana] rms=0.1663 held=1
+[ana] -> peak=27(0.963) f=440.54 freq_=276.17
+[ana] rms=0.1662 held=1
+[ana] -> peak=27(0.963) f=440.54 freq_=278.68
+[ana] rms=0.1670 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=281.16
+[ana] rms=0.1657 held=1
+[ana] -> peak=27(0.963) f=440.65 freq_=283.60
+[ana] rms=0.1671 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=286.01
+[ana] rms=0.1663 held=1
+[ana] -> peak=27(0.963) f=440.54 freq_=288.38
+[ana] rms=0.1662 held=1
+[ana] -> peak=27(0.963) f=440.54 freq_=290.71
+[ana] rms=0.1670 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=293.00
+[ana] rms=0.1657 held=1
+[ana] -> peak=27(0.963) f=440.65 freq_=295.26
+[ana] rms=0.1671 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=297.49
+[ana] rms=0.1663 held=1
+[ana] -> peak=27(0.963) f=440.54 freq_=299.68
+[ana] rms=0.1662 held=1
+[ana] -> peak=27(0.963) f=440.54 freq_=301.84
+[ana] rms=0.1670 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=303.96
+[ana] rms=0.1657 held=1
+[ana] -> peak=27(0.963) f=440.65 freq_=306.05
+[ana] rms=0.1671 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=308.12
+[ana] rms=0.1663 held=1
+[ana] -> peak=27(0.963) f=440.54 freq_=310.14
+[ana] rms=0.1662 held=1
+[ana] -> peak=27(0.963) f=440.54 freq_=312.14
+[ana] rms=0.1670 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=314.11
+[ana] rms=0.1657 held=1
+[ana] -> peak=27(0.963) f=440.65 freq_=316.04
+[ana] rms=0.1671 held=1
+[ana] -> peak=27(0.963) f=440.62 freq_=317.95
+result: NEVER (freq 319.8)
