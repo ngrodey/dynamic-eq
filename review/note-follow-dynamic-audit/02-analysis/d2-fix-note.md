@@ -49,6 +49,19 @@ when `c.track == 1`).
 - Real suites rebuilt with the final header: `eqx-tests`, `eqx-analyzer-tests`,
   `eqx-processor-tests` — ALL PASSED (incl. `sc=1 tracked pitch follows bus 1 (440.1 Hz)`).
 
+## Band-level acceptance (probe11 exoneration respected: engine/kernel path untouched)
+
+- `03-dossiers/band_probe.cpp` drives the live `SpectralEngine` (auto band 0,
+  track=1, base 220, +6 dB, q 4): 1 s hold per note, then windowed-FFT of the
+  engine OUTPUT — the response peak must land on the new note. Result: all notes
+  220→311→440→1000→3000→110 re-centred within ±0.24%, 3520/3900 within ±0.02%.
+  `BAND-PROBE-FAILS=0` (`03-dossiers/band_probe_out.txt`).
+- Durable regression guard added to `tests/ProcessorTests.cpp` (Test 15): through
+  `EquinoxProcessor::processBlock` (param mapping + bus routing included), each of
+  220/311/440/1000/3000/110/3520/3900 held 1 s must satisfy BOTH trackedPitch ±1%
+  AND +6 dB ±1.5 measured at the target (kernel physically re-centred, not just a
+  tracker number). All 16 assertions ok; suite: ALL PROCESSOR TESTS PASSED.
+
 ## Perf note
 
 Refinement runs only for trusted frames with period < 12 samples at 24 kHz (≳2 kHz): ≤56 candidate

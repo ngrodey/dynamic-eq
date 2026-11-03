@@ -1,0 +1,12 @@
+band_probe.cpp
+== band-level auto note-change acceptance (probe4 T2/T3 pattern) ==
+ok     first note 220 held 1s                     tracked 219.999 (-0.000%) outPeak 219.726Hz (-0.124%) eng 1.000
+ok     note-change -> 311 held 1s                 tracked 311.192 (0.0618%) outPeak 310.546Hz (-0.145%) eng 1.000
+ok     note-change -> 440 held 1s                 tracked 440.169 (0.0386%) outPeak 439.453Hz (-0.124%) eng 1.000
+ok     note-change -> 1000 held 1s                tracked 999.770 (-0.022%) outPeak 1000.48Hz (0.0488%) eng 1.000
+ok     note-change -> 3000 held 1s                tracked 3007.20 (0.2403%) outPeak 3000.00Hz (0.0000%) eng 1.000
+ok     note-change -> 110 held 1s                 tracked 109.800 (-0.180%) outPeak 109.863Hz (-0.124%) eng 1.000
+-- top-of-range tones, tol 1% --
+ok     note-change -> 3520 held 1s                tracked 3519.57 (-0.012%) outPeak 3520.01Hz (0.0005%) eng 1.000
+ok     note-change -> 3900 held 1s                tracked 3900.72 (0.0185%) outPeak 3899.41Hz (-0.015%) eng 1.000
+BAND-PROBE-FAILS=0

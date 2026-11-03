@@ -716,6 +716,93 @@ int main() {
         }
     }
 
+    // ---- Test 15 (D2 / t_2d6c6fa5): auto note-follow through the processor.
+    // The shipped auto path must RE-LOCK a held band onto each new note within
+    // a 1 s hold. The broken tracker had a ~65 s smoothing time constant, a snap
+    // path that only fired at freq_ <= 0, and after heldFrames_ > bigHold_ every
+    // frame decayed without analysis, so the kernel never followed a note change.
+    // Guards the fix at wrapper level (param mapping + bus routing included):
+    // 4-partial harmonic material held 1 s per target; asserts trackedPitch
+    // within 1% AND the actually-centred kernel via measured gain at the target.
+    {
+        static EquinoxProcessor proc15;
+        proc15.setRateAndBufferSizeDetails(sr, block);
+        proc15.prepareToPlay(sr, block);
+        auto& a15 = proc15.getAPVTS();
+        auto set15 = [&](const juce::String& id, double v) {
+            auto* p = a15.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        set15("en0", 1.0); set15("freq0", 220.0); set15("gain0", 6.0);
+        set15("q0", 4.0);  set15("bellshape0", 1.0); set15("asym0", 1.0);
+        set15("track0", 1.0);   // auto tracking
+        set15("gate0", 0.0);    // gate off: engagement purely from tracking
+
+        auto toneAmp15 = [&](const AudioBuffer<float>& buf, double freq, int startSample, int n) {
+            double c = 0.0, s = 0.0;
+            for (int i = 0; i < n; ++i) {
+                const double t = double(startSample + i) / sr;
+                const double ph = 2.0 * juce::MathConstants<double>::pi * freq * t;
+                c += buf.getSample(0, i) * std::cos(ph);
+                s += buf.getSample(0, i) * std::sin(ph);
+            }
+            return 2.0 * std::sqrt(c * c + s * s) / double(n);
+        };
+
+        MidiBuffer midi15;
+        long samp15 = 0;
+        static const double targets15[] = { 220.0, 311.0, 440.0, 1000.0, 3000.0, 110.0, 3520.0, 3900.0 };
+        for (double f0 : targets15) {
+            // 1 s hold of 4-partial harmonic material (amp 0.3 * 0.3^(h-1));
+            // keep the last 4 blocks of input and output for the gain probe.
+            const int probe15 = 4;
+            AudioBuffer<float> inProbe(2, probe15 * block), outProbe(2, probe15 * block);
+            for (int k = 0; k < 94; ++k) {
+                AudioBuffer<float> b(2, block);
+                for (int i = 0; i < block; ++i) {
+                    const double t = double(samp15 + i) / sr;
+                    float v = 0.0f; double amp = 0.3;
+                    for (int h = 1; h <= 4; ++h) {
+                        v += float(amp * std::sin(2.0 * juce::MathConstants<double>::pi * f0 * h * t));
+                        amp *= 0.3;
+                    }
+                    b.setSample(0, i, v); b.setSample(1, i, v);
+                }
+                samp15 += block;
+                if (k >= 94 - probe15) {
+                    const int off = (k - (94 - probe15)) * block;
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int i = 0; i < block; ++i) {
+                            inProbe.setSample(ch, off + i, b.getSample(ch, i));
+                        }
+                    proc15.processBlock(b, midi15);
+                    for (int ch = 0; ch < 2; ++ch)
+                        for (int i = 0; i < block; ++i)
+                            outProbe.setSample(ch, off + i, b.getSample(ch, i));
+                } else {
+                    proc15.processBlock(b, midi15);
+                }
+            }
+            const double tp15 = proc15.getBank().trackedPitch(0);
+            const bool tpOk = std::fabs(tp15 - f0) <= 0.01 * f0;
+            printf("%-6s %-45s (%.1f Hz, want %.1f +/-1%%)\n",
+                   tpOk ? "ok" : "FAIL", "D2 note-follow tracked pitch", tp15, f0);
+            if (!tpOk) ++failures;
+
+            // Kernel must physically be centred on the new note: its +6 dB must
+            // land on the target partial (a kernel still parked at the old note
+            // gives ~0 dB here). 4-block Goertzel windows; steady material makes
+            // the OLA latency irrelevant.
+            const double inA = toneAmp15(inProbe, f0, int(samp15 - probe15 * block), probe15 * block);
+            const double outA = toneAmp15(outProbe, f0, int(samp15 - probe15 * block), probe15 * block);
+            const double gDb = 20.0 * std::log10((outA + 1e-12) / (inA + 1e-12));
+            const bool gOk = gDb >= 4.5 && gDb <= 7.5;
+            printf("%-6s %-45s (%+.2f dB, want +6 +/-1.5)\n",
+                   gOk ? "ok" : "FAIL", "D2 note-follow kernel gain at target", gDb);
+            if (!gOk) ++failures;
+        }
+    }
+
     proc->releaseResources();
 
     printf(failures == 0 ? "\nALL PROCESSOR TESTS PASSED\n" : "\n%d PROCESSOR TEST(S) FAILED\n", failures);
