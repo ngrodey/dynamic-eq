@@ -95,9 +95,9 @@ Falsification matrix (110 Hz, q=4, asym=1, +6 dB unless stated):
 | Sub-mean strength c = 0→1.1 | argmax slides monotonically 93.5→125.25 | closest approach c=0.25 is +2.50% (outside ±2%) **and leaves DC gain +4.54 dB — violates the no-DC-gain contract** (gain0 identity guard) |
 | Modulation-frequency offset −20..0 Hz | best +8.18% (off=−20) | monotone, never crosses on-note |
 | Combined cap×c×wp (E4 grid) | best +10.23% | |
-| **Analytic SSB** (card candidate #1: FFT-zeroed Hilbert envelope, 2·Re(Ea·e^{+iω₀x}), bin and exact-gain calibration, wp1/2/3) | argmax **164.0–177.5 (+49–61%)**; sub-f0 mirror leakage +5.9–6.9 dB; worse on *every* clamped band (130 +54%, 150 +47%, 175 +52%, 190 +35%) and on all asym 0.25–4.0 (+64–70%) and q 1–16 (+62–75%) | envelope spectrum of a 512-slot bell has Hann sidebands at ±fs/512 = ±93.75 Hz **fixed, independent of f0**; they dominate the bump at f0≈110 |
+| **Analytic SSB** (card candidate #1: FFT-zeroed Hilbert envelope, 2·Re(Ea·e^{+iω₀x}), bin and exact-gain calibration, wp1/2/3) | argmax **164.0–177.5 (+49–61%)**; sub-f0 mirror leakage +5.9–6.9 dB; worse on *every* clamped band (130 +54%, 150 +47%, 175 +38%, 190 +35%) and on all asym 0.25–4.0 (+64–70%) and q 1–16 (+61–75%) | envelope spectrum of a 512-slot bell has Hann sidebands at ±fs/512 = ±93.75 Hz **fixed, independent of f0**; they dominate the bump at f0≈110 |
 | Calibration-only control (exact-gain quadratic \|e^{−iω256}+tC\|=G) | gain@110 = +6.000 exactly, argmax **unchanged 124.50** | calibration scales the bell; it does not move the interference peak |
-| Carrier-period-aligned center (bell at fs/f0, asym σ truncated to slot) | truncation sidebands **+8.6…+10.6 dB** at 71/96/140/285 Hz; argmax −35%…+159% | the truncation a slot-aligned bell needs injects spectral content at fs/(2·trunc-span) ≥ 94–320 Hz that outrides the bell bump |
+| Carrier-period-aligned center (bell at fs/f0, asym σ truncated to slot) | truncation sidebands **+8.6…+10.6 dB** at 71/96/140/285 Hz; argmax −38%…+163% | the truncation a slot-aligned bell needs injects spectral content at fs/(2·trunc-span) ≥ 94–320 Hz that outrides the bell bump |
 
 Why the wall is geometric: the blended response is `1 + t·C(f)`. The gain argmax sits on the
 note only where the bell term's arrival phase aligns with the δ@256 dry term — alignment
