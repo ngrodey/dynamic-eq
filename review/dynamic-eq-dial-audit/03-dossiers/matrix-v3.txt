@@ -1,0 +1,92 @@
+type x dial sensitivity matrix (max |dB delta| over 96-pt log sweep, engaged e=1)
+TYPE          DIAL     MAXDELTA  UI(U4 group) VERDICT
+Bell          freq       5.8635  active       effective
+Bell          gain      32.7299  active       effective
+Bell          q          5.6511  active       effective
+Bell          slope      0.0000  veiled       NO EFFECT
+Bell          asym       0.0000  veiled       NO EFFECT
+Notch         freq      29.4522  active       effective
+Notch         gain       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Notch         q         27.2277  active       effective
+Notch         slope      0.0000  veiled       NO EFFECT
+Notch         asym       0.0000  veiled       NO EFFECT
+Low Shelf     freq       4.8944  active       effective
+Low Shelf     gain      35.7608  active       effective
+Low Shelf     q          0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Low Shelf     slope      2.9987  active       effective
+Low Shelf     asym       0.0000  veiled       NO EFFECT
+High Shelf    freq       4.8944  active       effective
+High Shelf    gain      35.9947  active       effective
+High Shelf    q          0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+High Shelf    slope      2.9983  active       effective
+High Shelf    asym       0.0000  veiled       NO EFFECT
+Low Cut       freq      39.9896  active       effective
+Low Cut       gain       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Low Cut       q          0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Low Cut       slope    510.5080  active       effective
+Low Cut       asym       0.0000  veiled       NO EFFECT
+High Cut      freq      40.0246  active       effective
+High Cut      gain       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+High Cut      q          0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+High Cut      slope    406.5737  active       effective
+High Cut      asym       0.0000  veiled       NO EFFECT
+Band Pass     freq      21.2368  active       effective
+Band Pass     gain       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Band Pass     q         31.1247  active       effective
+Band Pass     slope      0.0000  veiled       NO EFFECT
+Band Pass     asym       0.0000  veiled       NO EFFECT
+Tilt Shelf    freq       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Tilt Shelf    gain       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Tilt Shelf    q          0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Tilt Shelf    slope    189.3499  active       effective
+Tilt Shelf    asym       0.0000  veiled       NO EFFECT
+Flat Tilt     freq       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Flat Tilt     gain      35.4075  active       effective
+Flat Tilt     q          0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+Flat Tilt     slope      0.0000  veiled       NO EFFECT
+Flat Tilt     asym       0.0000  veiled       NO EFFECT
+All Pass      freq       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+All Pass      gain       0.0000  active       NO EFFECT   <-- UI/DSP MISMATCH
+All Pass      q          0.0000  active       PHASE-ONLY
+All Pass      slope      0.0000  veiled       NO EFFECT
+All Pass      asym       0.0000  veiled       NO EFFECT
+Spectral Bell freq       7.3419  active       effective
+Spectral Bell gain      55.9097  active       effective
+Spectral Bell q          7.3420  active       effective
+Spectral Bell slope      0.0000  veiled       NO EFFECT
+Spectral Bell asym       6.1912  active       effective
+
+[B] Q deep dive on cut/shelf types (High Cut = lowpass per Pro-Q semantics)
+  Low Shelf  Q sweep {0.05,0.5,1,4,12,36}: -3dB corner = { 1100 1100 1100 1100 1100 1100 } Hz   max response delta across Q sweep = 0.000000 dB
+  High Shelf Q sweep {0.05,0.5,1,4,12,36}: -3dB corner = { 900 900 900 900 900 900 } Hz   max response delta across Q sweep = 0.000000 dB
+  Low Cut    Q sweep {0.05,0.5,1,4,12,36}: -3dB corner = { 1100 1100 1100 1100 1100 1100 } Hz   max response delta across Q sweep = 0.000000 dB
+  High Cut   Q sweep {0.05,0.5,1,4,12,36}: -3dB corner = { 1000 1000 1000 1000 1000 1000 } Hz   max response delta across Q sweep = 0.000000 dB
+
+[C] Dynamics dials end-to-end (dynamic LowCut 1k 24 dB/oct, 100 Hz sine)
+  THR sweep {-70,-30,-1}: engagement = 1.000 -> 0.994 -> 0.000
+  output RMS at 100 Hz: engaged -96.8 dBFS vs disengaged -9.0 dBFS (delta 87.7 dB)
+  RANGE sweep {2,48} at thr -12: engagement 1.000 vs 0.027
+  ATTACK {0.1,500} ms: time to 50% engagement = 0.3 ms vs 297.1 ms
+  RELEASE {1,2000} ms: decay to 50% = 6.2 ms vs 11968.9 ms (theory: 6*tau*ln(plateau/target)/ln10)
+  PEAK/RMS blend (unit): levelDb(1.0)-levelDb(0.0) = 19.1 dB on envPeak=0.9 envSq=0.01
+  PEAK/RMS MIX {1.0,0.0} floor+spikes: levelDb(peak)=-20.3 thr=-25.1 | engagement 0.648 vs 0.649
+  FAIL mix not decisive
+  engagement e=0 vs e=1 max response delta per type:
+    Bell         6.00 dB
+    Notch        29.50 dB
+    Low Shelf    6.00 dB
+    High Shelf   6.00 dB
+    Low Cut      129.56 dB
+    High Cut     132.46 dB
+    Band Pass    35.03 dB
+    Tilt Shelf   203.05 dB
+    Flat Tilt    5.86 dB
+    All Pass     0.00 dB (documented: magnitude-flat by design)
+    Spectral Bell 7.34 dB
+
+[D] Spectral dials
+  gate normal: near=1.000 far=0.000 | reversed: near=0.000 far=1.000
+  gate range {1,36} semis @ +9 semitones off: engagement 0.000 vs 0.901
+  AsymBell max delta: q(0.5->20)=7.61 dB  asym(0.25->4)=2.98 dB  gain=18.00 dB  freq(1k->200)=6.03 dB
+
+SUMMARY: UI/DSP applicability mismatches = 15 | dynamics check failures = 1 | spectral check failures = 0

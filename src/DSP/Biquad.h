@@ -2,6 +2,7 @@
 // Equinox Dynamic EQ — pure-C++ biquad engine + filter design (RBJ cookbook family).
 // No JUCE dependency: shared by the plugin and the unit tests.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -43,6 +44,10 @@ struct Biquad {
         return (c.b0 + c.b1 * z1 + c.b2 * z2) / (1.0 + c.a1 * z1 + c.a2 * z2);
     }
 };
+
+// Forward decl (function defined at eqx scope further below): design::addCutSections
+// refines its fc against the digital cascade at design time.
+inline double chainMagDb(const std::vector<BiquadCoeffs>& chain, double f, double fs);
 
 // ---------------------------------------------------------------------------
 // Filter design (RBJ Audio EQ Cookbook family), all returning BiquadCoeffs
@@ -155,23 +160,93 @@ inline BiquadCoeffs allPass(double f0, double fs, double Q) {
              (-2.0 * cw) / a0, (1.0 - alpha) / a0 };
 }
 
-// Cuts: slope in dB/oct (6..96). 6 dB/oct = true first-order section (-3 dB at
-// fc); >=12 dB/oct = N identical Butterworth biquads with fc pre-warped so the
-// cascade -3 dB point lands exactly at f0. 96 dB/oct = 8 sections = "brickwall"
-// cascade.
+// Cuts: slope in dB/oct (6..96), Pro-Q semantics. 6 dB/oct = true first-order
+// section (-3 dB at fc) -- Q has no degree of freedom there and is ignored
+// (the UI veils the dial for slope 6). >=12 dB/oct = N identical biquads whose
+// corner resonance is shaped by the Q dial:
+//   Q = 1 : maximally flat (Butterworth) cascade, -3.01 dB at f0, no bump.
+//   Q > 1 : corner resonance; chain peak height ~= 20*log10(Q) dB while the
+//           -3.01 dB corner stays exactly at f0.
+//   Q < 1 : damped sections -> gentler, first-order-like transition; corner
+//           still lands at f0.
+// fc is solved per-section (closed form, then refined against the digital
+// cascade to cancel bilinear droop) so the cascade -3 dB point lands at f0
+// for every Q. 96 dB/oct = 8 sections = "brickwall" cascade.
 inline void addCutSections(std::vector<BiquadCoeffs>& out, double f0, double fs,
-                           double slopeDbOct, bool isLow) {
+                           double slopeDbOct, bool isLow, double Q = 1.0) {
     if (slopeDbOct <= 6.0) {
         out.push_back(isLow ? lowPass1(f0, fs) : highPass1(f0, fs));
         return;
     }
     const int n = static_cast<int>(std::ceil(slopeDbOct / 12.0));
-    // Cascade of n identical Butterworth biquads: raise fc so the combined
-    // -3 dB point lands exactly at f0. Each section must contribute 3/n dB at
-    // f0: 10log10(1+(f0/fc)^4) = 3/n  =>  fc = f0 / (2^(1/n) - 1)^(1/4).
-    const double fc = f0 / std::pow(std::pow(2.0, 1.0 / n) - 1.0, 0.25);
+    Q = std::clamp(Q, 0.05, 36.0);
+
+    // Per-section Q. n identical second-order sections peak at
+    //   prod_i Qp_i / sqrt(1 - 1/(4 Qp_i^2))  (each needs Qp_i > 1/2 to ring),
+    // so for Q > 1 solve Qp/sqrt(1-1/(4Qp^2)) = Q^(1/n): 1/Qp^2 = 2 - 1/h^2
+    // with h = Q^(1/n) the per-section peak height. For Q <= 1, scale the
+    // Butterworth value 1/sqrt(2) down by Q^(1/n): Qp <= 1/sqrt(2) is purely
+    // damped (no resonance) and monotonically softens the transition.
+    const double kFlatQ = 0.7071067811865475;  // 1/sqrt(2)
+    const double Qr = std::pow(Q, 1.0 / n);
+    const double Qp = (Q <= 1.0)
+        ? kFlatQ * Qr
+        : std::sqrt(0.5 * (Qr * Qr + std::sqrt(std::max(Qr*Qr*Qr*Qr - Qr*Qr, 0.0))));
+
+    // Closed-form fc so the analog cascade magnitude at f0 is exactly 1/2.
+    // Low-pass section |H|^2 = 1/den with r = (f0/fc)^2, den = (1-r)^2 + r/Qp^2;
+    // target den^chain = 2 => den = c = 2^(1/n) => r^2 - b r + (1 - c) = 0,
+    // b = 2 - 1/Qp^2 (single positive root). High-pass section |H|^2 = x^2/den,
+    // x = (f0/fc)^2 => (c-1) x^2 + b x - 1 = 0 (single positive root).
+    const double c = std::pow(2.0, 1.0 / n);
+    const double b = 2.0 - 1.0 / (Qp * Qp);
+    double fc;
+    if (isLow) {
+        const double r = 0.5 * (b + std::sqrt(b * b + 4.0 * (c - 1.0)));
+        fc = f0 / std::sqrt(r);
+    } else {
+        const double A = c - 1.0;
+        const double x = (-b + std::sqrt(b * b + 4.0 * A)) / (2.0 * A);
+        fc = f0 / std::sqrt(x);
+    }
+    fc = std::clamp(fc, 1.0, fs * 0.499);
+
+    // Refine fc against the *digital* cascade so the -3.01 dB point lands at
+    // f0 exactly for every Q and slope (bilinear mapping droops the analog
+    // solution; the legacy fixed Butterworth prewarp only worked for
+    // Q = 1/sqrt(2), and only for the low-pass side).
+    {
+        const double kM3 = -3.010299956639812;  // 20*log10(1/sqrt(2))
+        auto magAtF0 = [&](double f) {
+            std::vector<BiquadCoeffs> trial;
+            trial.reserve(static_cast<std::size_t>(n));
+            for (int i = 0; i < n; ++i)
+                trial.push_back(isLow ? lowPass(f, fs, Qp) : highPass(f, fs, Qp));
+            return chainMagDb(trial, f0, fs) - kM3;
+        };
+        double lo = std::max(1.0, fc / 8.0), hi = std::min(fs * 0.499, fc * 8.0);
+        double glo = magAtF0(lo), ghi = magAtF0(hi);
+        if (glo * ghi > 0.0) {  // widen once (deep damping pushes fc far away)
+            lo = std::max(1.0, fc / 64.0);
+            hi = std::min(fs * 0.499, fc * 64.0);
+            glo = magAtF0(lo); ghi = magAtF0(hi);
+        }
+        if (glo * ghi <= 0.0) {
+            for (int it = 0; it < 60; ++it) {
+                const double mid = 0.5 * (lo + hi);
+                const double gm = magAtF0(mid);
+                if (gm == 0.0) { lo = hi = mid; break; }
+                if ((gm > 0.0) == (glo > 0.0)) { lo = mid; glo = gm; }
+                else { hi = mid; ghi = gm; }
+            }
+            fc = 0.5 * (lo + hi);
+        }
+        // If unbracketable (fc clamped at DC/Nyquist extremes) keep the
+        // closed-form analog value rather than refine against a bad bracket.
+    }
+
     for (int i = 0; i < n; ++i)
-        out.push_back(isLow ? lowPass(fc, fs) : highPass(fc, fs));
+        out.push_back(isLow ? lowPass(fc, fs, Qp) : highPass(fc, fs, Qp));
 }
 
 // Tilt shelf: straight-line tilt (slopeDbOct per octave over log-frequency),

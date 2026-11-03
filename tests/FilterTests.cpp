@@ -1,6 +1,7 @@
 // Equinox Dynamic EQ — DSP unit tests (no JUCE, no framework: assert + exit code).
 // Reference values computed analytically from the RBJ cookbook definitions.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -477,6 +478,113 @@ int main() {
             check(std::fabs(q) < 1.5, "dyn bandpass: quiet leaves LF alone", q, 0.0);
             check(l < -2.0, "dyn bandpass: loud engages, LF removed", l, -3.0);
         }
+    }
+
+    // ---- 16. Cut Q regression (t_07089206: Q dial was dead on Low/High Cut) ----
+    // Fix contract: the UI Q dial scales the cut cascade's corner resonance.
+    //   Q = 1 (default): maximally flat Butterworth cascade, -3.01 dB point exactly
+    //                    at the dial frequency (any topology, any slope).
+    //   Q > 1: corner resonance; peak height ~ 20*log10(Q) dB (Pro-Q semantics),
+    //          the -3.01 dB corner stays at the dial frequency.
+    //   Q < 1: damped sections -> gentler transition, corner invariant.
+    // Slope 6 dB/oct is 1-pole: no Q degree of freedom exists (Q inert by
+    // construction; the UI must veil it there).
+    {
+        auto fullCut = [&](BandType t, double slope, double q) {
+            BandParams p;
+            p.type = t; p.freq = 1000.0; p.slopeDbOct = slope; p.q = q; p.gainDb = 0.0;
+            std::vector<BiquadCoeffs> ch;
+            designFullChain(ch, p, fs);
+            return ch;
+        };
+        auto peakDb = [&](const std::vector<BiquadCoeffs>& ch) {
+            double pk = -1e9;
+            for (int i = 0; i <= 600; ++i) {
+                double f = 20.0 * std::pow(fs * 0.499 / 20.0, i / 600.0);
+                pk = std::max(pk, chainMagDb(ch, f, fs));
+            }
+            return pk;
+        };
+        auto maxDelta = [&](const std::vector<BiquadCoeffs>& a,
+                            const std::vector<BiquadCoeffs>& b) {
+            double d = 0.0;
+            for (int i = 0; i <= 256; ++i) {
+                double f = 20.0 * std::pow(fs * 0.499 / 20.0, i / 256.0);
+                d = std::max(d, std::fabs(chainMagDb(a, f, fs) - chainMagDb(b, f, fs)));
+            }
+            return d;
+        };
+
+        const double kM3 = -3.010299956639812;   // 20*log10(1/sqrt(2))
+        const BandType cuts[] = { BandType::LowCut, BandType::HighCut };
+        const double slopes[] = { 12.0, 24.0, 48.0, 96.0 };
+        double worstCorner1 = 0.0, worstCornerQ = 0.0, maxFlatBump = -1e9;
+        double worstSens4 = 1e9, worstSensHalf = 1e9, worstPeakErr = 0.0;
+        double minGrow = 1e9, maxPeak36 = -1e9, maxStop36 = -1e9;
+        for (BandType t : cuts) {
+            for (double s : slopes) {
+                auto c1 = fullCut(t, s, 1.0);
+                auto c2 = fullCut(t, s, 2.0);
+                auto c4 = fullCut(t, s, 4.0);
+                auto c36 = fullCut(t, s, 36.0);
+                auto ch = fullCut(t, s, 0.5);
+                worstCorner1 = std::max(worstCorner1,
+                                        std::fabs(chainMagDb(c1, 1000.0, fs) - kM3));
+                for (const auto* cq : { &c2, &c4, &c36, &ch })
+                    worstCornerQ = std::max(worstCornerQ,
+                                            std::fabs(chainMagDb(*cq, 1000.0, fs) - kM3));
+                maxFlatBump = std::max(maxFlatBump, peakDb(c1));
+                worstSens4 = std::min(worstSens4, maxDelta(c1, c4));
+                worstSensHalf = std::min(worstSensHalf, maxDelta(c1, ch));
+                worstPeakErr = std::max(worstPeakErr,
+                                        std::fabs(peakDb(c4) - 20.0 * std::log10(4.0)));
+                minGrow = std::min(minGrow,
+                                   std::min(peakDb(c4) - peakDb(c2),
+                                            peakDb(c36) - peakDb(c4)));
+                maxPeak36 = std::max(maxPeak36, peakDb(c36));
+                if (t == BandType::HighCut && s >= 24.0)
+                    maxStop36 = std::max(maxStop36, chainMagDb(c36, 10000.0, fs));
+            }
+        }
+        check(worstCorner1 < 0.3,  "cut Q: -3.01 dB at dial freq at Q=1",       worstCorner1, 0.3);
+        check(maxFlatBump <= 0.05, "cut Q: Q=1 cascade maximally flat",         maxFlatBump, 0.0);
+        check(worstCornerQ < 0.4,  "cut Q: -3.01 dB corner invariant across Q", worstCornerQ, 0.4);
+        check(worstSens4 > 3.0,    "cut Q: dial live (max |dB| Q=1 vs 4)",      worstSens4, 3.0);
+        check(worstSensHalf > 2.0, "cut Q: dial live (max |dB| Q=1 vs 0.5)",    worstSensHalf, 2.0);
+        check(worstPeakErr < 1.0,  "cut Q: peak height ~ 20log10(Q)",           worstPeakErr, 1.0);
+        check(minGrow > 1.0,       "cut Q: peak grows monotonically 2->4->36",  minGrow, 1.0);
+        check(maxPeak36 <= 33.5,   "cut Q: resonance bounded (Q=36 peak)",      maxPeak36, 33.5);
+        check(maxStop36 < -60.0,   "cut Q: deep HF stop preserved at Q=36",     maxStop36, -60.0);
+
+        check(maxDelta(fullCut(BandType::HighCut, 6.0, 1.0),
+                       fullCut(BandType::HighCut, 6.0, 36.0)) < 1e-9,
+              "cut 6/oct: 1-pole Q-invariant (UI veils Q there)", 0.0);
+
+        // End-to-end audio path: production BandBank static band, engagement 1.
+        static BandBank bank;
+        bank.init(fs);
+        BandParams p;
+        p.type = BandType::HighCut; p.freq = 1000.0; p.slopeDbOct = 24.0;
+        auto measure = [&](double freq, double q) {
+            p.q = q;
+            bank.setBandParams(0, p);
+            const int n = 1 << 13;
+            std::vector<double> L(n, 0.0), R(n, 0.0);
+            double ph = 0.0;
+            for (int i = 0; i < n; ++i) {
+                ph += 2.0 * kPi * freq / fs;
+                L[i] = R[i] = 0.5 * std::sin(ph);
+            }
+            bank.processStereo(L.data(), R.data(), n, nullptr, nullptr);
+            double x = 0.0;
+            for (int i = n - 1600; i < n; ++i) x += L[i] * L[i];
+            double rms = std::sqrt(x / 1600.0);
+            return rms < 1e-12 ? -300.0 : 20.0 * std::log10(rms / 0.3535534);
+        };
+        double l1 = measure(1200.0, 1.0), l36 = measure(1200.0, 36.0);
+        double b1 = measure(800.0, 1.0),  b36 = measure(800.0, 36.0);
+        check(l36 - l1 < -1.0, "cut Q: audio responds below corner", l36 - l1, -1.0);
+        check(b36 - b1 > 5.0,  "cut Q: audio resonates at corner",   b36 - b1, 5.0);
     }
 
     std::printf("\n%s\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED");

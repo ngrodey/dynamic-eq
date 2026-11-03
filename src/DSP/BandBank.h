@@ -63,7 +63,9 @@ struct BandParams {
     BandMode mode   = BandMode::Stereo;
     double freq     = 1000.0;
     double gainDb   = 0.0;
-    double q        = 1.0;      // bell / notch / bandpass / allpass
+    double q        = 1.0;      // bell / notch / bandpass / allpass / spectral bell,
+                                // + Low/High Cut above 6 dB/oct (resonant-cut Q,
+                                // card t_07089206; 6 dB/oct = 1-pole → q ignored)
     double slopeDbOct = 12.0;   // shelf / cut / tilt (6..96)
     bool   dynamic  = false;
     double thresholdDb = -30.0;
@@ -136,12 +138,14 @@ inline void designFullChain(std::vector<BiquadCoeffs>& chain, const BandParams& 
             chain.push_back(design::bandPass(f, fs, Q));
             break;
         case BandType::LowCut:
-            // Pro-Q semantics: Low Cut = high-pass (removes content BELOW fc)
-            design::addCutSections(chain, f, fs, slope, false);
+            // Pro-Q semantics: Low Cut = high-pass (removes content BELOW fc);
+            // Q shapes the corner resonance (slope 6 = 1-pole: Q inert).
+            design::addCutSections(chain, f, fs, slope, false, Q);
             break;
         case BandType::HighCut:
-            // Pro-Q semantics: High Cut = low-pass (removes content ABOVE fc)
-            design::addCutSections(chain, f, fs, slope, true);
+            // Pro-Q semantics: High Cut = low-pass (removes content ABOVE fc);
+            // Q shapes the corner resonance (slope 6 = 1-pole: Q inert).
+            design::addCutSections(chain, f, fs, slope, true, Q);
             break;
         case BandType::TiltShelf:
             design::addTiltSections(chain, f, fs, slope);
