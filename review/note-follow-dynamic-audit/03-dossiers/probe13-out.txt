@@ -1,0 +1,58 @@
+
+===== SPECTRAL dynamic, +6 dB Q4 asym 1.0 centre 1000.00 Hz, thr -40 range 24 =====
+  level  -30.0 dBFS  e=0.315  pred -0.63  gui -0.63 | hann -3.62  energy -3.62  sinefit -10.85
+      other components > -40 dB:  975 Hz -35.93  1025 Hz -35.93
+  level  -20.0 dBFS  e=0.887  pred +4.98  gui +4.98 | hann +4.70  energy +4.70  sinefit +4.68
+      other components > -40 dB:  975 Hz -27.61  1025 Hz -27.61
+  level  -15.0 dBFS  e=1.000  pred +6.00  gui +6.00 | hann +6.01  energy +6.01  sinefit +6.01
+      other components > -40 dB:  975 Hz -26.30  1025 Hz -26.30
+
+===== BIQUAD dynamic, +6 dB Q4 asym 1.0 centre 1000.00 Hz, thr -40 range 24 =====
+  level  -30.0 dBFS  e=0.315  pred +2.37  gui +2.37 | hann +2.37  energy +2.37  sinefit +2.37
+      other components > -40 dB:  975 Hz -29.94  1025 Hz -29.94
+  level  -20.0 dBFS  e=0.887  pred +5.50  gui +5.50 | hann +5.50  energy +5.50  sinefit +5.50
+      other components > -40 dB:  975 Hz -26.81  1025 Hz -26.81
+  level  -15.0 dBFS  e=1.000  pred +6.00  gui +6.00 | hann +6.00  energy +6.00  sinefit +6.00
+      other components > -40 dB:  975 Hz -26.30  1025 Hz -26.31
+
+===== SPECTRAL dynamic, +6 dB Q4 asym 1.0 centre 1031.25 Hz, thr -40 range 24 =====
+  level  -30.0 dBFS  e=0.314  pred -24.68  gui -24.68 | hann -24.69  energy -24.70  sinefit -24.70
+  level  -20.0 dBFS  e=0.886  pred +4.38  gui +4.38 | hann +4.38  energy +4.38  sinefit +4.38
+  level  -15.0 dBFS  e=1.000  pred +6.00  gui +6.00 | hann +6.00  energy +6.00  sinefit +6.00
+
+===== BIQUAD dynamic, +6 dB Q4 asym 1.0 centre 1031.25 Hz, thr -40 range 24 =====
+  level  -30.0 dBFS  e=0.315  pred +2.37  gui +2.37 | hann +2.37  energy +2.37  sinefit +2.37
+  level  -20.0 dBFS  e=0.887  pred +5.50  gui +5.50 | hann +5.50  energy +5.50  sinefit +5.50
+  level  -15.0 dBFS  e=1.000  pred +6.00  gui +6.00 | hann +6.00  energy +6.00  sinefit +6.00
+
+===== SPECTRAL dynamic, +6 dB Q4 asym 1.0 centre 1125.00 Hz, thr -40 range 24 =====
+  level  -30.0 dBFS  e=0.315  pred +2.37  gui +2.37 | hann +2.37  energy +2.37  sinefit +2.37
+      other components > -40 dB:  1100 Hz -29.94  1150 Hz -29.94
+  level  -20.0 dBFS  e=0.887  pred +5.50  gui +5.50 | hann +5.50  energy +5.50  sinefit +5.50
+      other components > -40 dB:  1100 Hz -26.81  1150 Hz -26.81
+  level  -15.0 dBFS  e=1.000  pred +6.00  gui +6.00 | hann +6.00  energy +6.00  sinefit +6.00
+      other components > -40 dB:  1100 Hz -26.30  1150 Hz -26.31
+
+===== BIQUAD dynamic, +6 dB Q4 asym 1.0 centre 1125.00 Hz, thr -40 range 24 =====
+  level  -30.0 dBFS  e=0.315  pred +2.37  gui +2.37 | hann +2.37  energy +2.37  sinefit +2.37
+      other components > -40 dB:  1100 Hz -29.94  1150 Hz -29.94
+  level  -20.0 dBFS  e=0.887  pred +5.50  gui +5.50 | hann +5.50  energy +5.50  sinefit +5.50
+      other components > -40 dB:  1100 Hz -26.81  1150 Hz -26.81
+  level  -15.0 dBFS  e=1.000  pred +6.00  gui +6.00 | hann +6.00  energy +6.00  sinefit +6.00
+      other components > -40 dB:  1100 Hz -26.30  1150 Hz -26.31
+
+===== SPECTRAL dynamic, +6 dB Q4 asym 1.0 centre 3000.00 Hz, thr -40 range 24 =====
+  level  -30.0 dBFS  e=0.315  pred +2.37  gui +2.37 | hann +2.37  energy +2.37  sinefit +2.37
+      other components > -40 dB:  2975 Hz -29.94  3025 Hz -29.94
+  level  -20.0 dBFS  e=0.887  pred +5.49  gui +5.49 | hann +5.49  energy +5.49  sinefit +5.49
+      other components > -40 dB:  2975 Hz -26.81  3025 Hz -26.81
+  level  -15.0 dBFS  e=1.000  pred +6.00  gui +6.00 | hann +6.00  energy +6.00  sinefit +6.00
+      other components > -40 dB:  2975 Hz -26.31  3025 Hz -26.31
+
+===== BIQUAD dynamic, +6 dB Q4 asym 1.0 centre 3000.00 Hz, thr -40 range 24 =====
+  level  -30.0 dBFS  e=0.315  pred +2.37  gui +2.37 | hann +2.37  energy +2.37  sinefit +2.37
+      other components > -40 dB:  2975 Hz -29.94  3025 Hz -29.94
+  level  -20.0 dBFS  e=0.887  pred +5.49  gui +5.49 | hann +5.49  energy +5.49  sinefit +5.49
+      other components > -40 dB:  2975 Hz -26.81  3025 Hz -26.81
+  level  -15.0 dBFS  e=1.000  pred +6.00  gui +6.00 | hann +6.00  energy +6.00  sinefit +6.00
+      other components > -40 dB:  2975 Hz -26.31  3025 Hz -26.31

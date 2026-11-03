@@ -1,0 +1,36 @@
+== note-follow + dynamic probe v3 (fs=48000, continuous-phase material) ==
+A1 auto-track 110 Hz                             PASS   tracked 110.0 Hz (0.0% err); response peak 117.7 Hz at 6.48 dB
+A1 kernel centred on 110 Hz                      FAIL   tracked 110.0 Hz (0.0% err); response peak 117.7 Hz at 6.48 dB
+A2 auto-track 220 Hz                             PASS   tracked 220.0 Hz (0.0% err); response peak 211.6 Hz at 6.00 dB
+A2 kernel centred on 220 Hz                      FAIL   tracked 220.0 Hz (0.0% err); response peak 211.6 Hz at 6.00 dB
+A3 auto-track 440 Hz                             PASS   tracked 440.1 Hz (0.0% err); response peak 400.1 Hz at 6.00 dB
+A3 kernel centred on 440 Hz                      FAIL   tracked 440.1 Hz (0.0% err); response peak 400.1 Hz at 6.00 dB
+A4 auto-track 880 Hz                             PASS   tracked 878.6 Hz (0.2% err); response peak 869.4 Hz at 6.00 dB
+A4 kernel centred on 880 Hz                      PASS   tracked 878.6 Hz (0.2% err); response peak 869.4 Hz at 6.00 dB
+A5 auto-track 1760 Hz                            PASS   tracked 1757.1 Hz (0.2% err); response peak 1727.3 Hz at 6.00 dB
+A5 kernel centred on 1760 Hz                     PASS   tracked 1757.1 Hz (0.2% err); response peak 1727.3 Hz at 6.00 dB
+A6 auto-track 3520 Hz                            FAIL   tracked 1747.3 Hz (50.4% err); response peak 1727.3 Hz at 6.00 dB
+A6 kernel centred on 3520 Hz                     FAIL   tracked 1747.3 Hz (50.4% err); response peak 1727.3 Hz at 6.00 dB
+G glide                                          INFO   220->440 (octave up): first 400 ms trace [220 220 220 221 221 221 221 221 ] final 223.3 Hz, peak 211.6 Hz (6.00 dB), followed NEVER
+G glide                                          INFO   440->220 (octave down): first 400 ms trace [440 440 440 440 440 439 439 439 ] final 437.0 Hz, peak 400.1 Hz (6.00 dB), followed NEVER
+G glide                                          INFO   220->311 (minor third): first 400 ms trace [220 220 220 220 220 220 220 220 ] final 221.3 Hz, peak 211.6 Hz (6.00 dB), followed NEVER
+G glide                                          INFO   440->466 (semitone up): first 400 ms trace [440 440 440 440 440 440 440 440 ] final 440.7 Hz, peak 400.1 Hz (6.00 dB), followed NEVER
+G glide                                          INFO   220->110 (octave down 2): first 400 ms trace [220 220 220 220 220 220 220 219 ] final 218.3 Hz, peak 211.6 Hz (6.00 dB), followed NEVER
+B1 MIDI note-on moves kernel to note             PASS   tracked 261.6 Hz (want 261.6), peak 258.2 Hz @6.00 dB, resp@1000=-0.01 dB, engaged by block 0
+B2 MIDI boost audible at note freq               FAIL   tone in 18.18 dBFS -> out -6.78 dBFS (boost -24.96 dB, want ~+6)
+B3 next note takes over                          FAIL   tracked 523.3 Hz (want 523.3), peak 493.0 Hz @6.00 dB
+B4 out-of-range note rejected                    PASS   after a 10 Hz note-on, tracked still 523.3 Hz
+B5 MIDI high note follows                        PASS   MIDI follows 4186.0 Hz (auto mode tops out near 4 kHz)
+C1 gate normal: near f0 on, away off             PASS   normal near=1.00 far=0.00 | reversed near=0.00 far=1.00
+C2 gate reversed flips                           PASS   normal near=1.00 far=0.00 | reversed near=0.00 far=1.00
+D1 dynamic Spectral Bell (level-gated)           FAIL   quiet -11.36 dB (eng 0.00) | loud 6.01 dB (eng 1.00)
+D2 dynamic Bell via BandBank (level-gated)       FAIL   quiet -0.00 dB (eng 0.00) | loud 6.00 dB (eng 0.00)
+E1 Track applicability                           INFO   0/5 types follow on auto, 2/5 on MIDI (1 are Spectral types)
+Bell           AUTO tracked=   0.0  resp@220=   0.04 resp@1000=   6.00 | MIDI tracked= 440.0 resp@440=   0.23
+Low Shelf      AUTO tracked=   0.0  resp@220=   5.76 resp@1000=   3.26 | MIDI tracked= 440.0 resp@440=   5.16
+High Cut       AUTO tracked=   0.0  resp@220=   1.45 resp@1000=  -3.01 | MIDI tracked= 440.0 resp@440=   6.19
+Band Pass      AUTO tracked=   0.0  resp@220= -24.79 resp@1000=   0.00 | MIDI tracked= 440.0 resp@440= -17.40
+Spectral Bell  AUTO tracked= 220.0  resp@220=   0.11 resp@1000=   6.00 | MIDI tracked= 220.0 resp@440=   0.68
+F1 latency tracks spectral activity              PASS   no-spectral=0 spectral-on=768 midi-into-bell=0 disabled=0
+
+PROBE-FAILS=9

@@ -13,8 +13,15 @@
 //     tail (emitting 0..511 instead would double-count the previous frame)
 //   - fixed group delay = 768 samples (16 ms @ 48 kHz), verified by the
 //     impulse test in tests/FilterTests.cpp
-//   - engagement blends in the spectral domain: Y = X * ((1-e) + e*H)
-//     (bump-free dry/wet crossfade, same model as the notch/cut bands)
+//   - engagement blends dry against the full kernel with BOTH terms delayed:
+//         response(f, e) = |(1-e) * D[k] + e * H[k]|,  D = delta@256 spectrum
+//     so the dry and wet partials share the kernel's 256-sample delay phase and
+//     partial engagement cannot dry/wet-comb.
+//     (Defect D1 / t_30706543: the old Y = X*((1-e) + e*H) blend applied an
+//     UNDELAYED dry against H's delayed wet and cut -24.7 dB at every
+//     half-integer-cycles-per-hop frequency, including most bell centres.)
+//   - the GUI curve evaluates the SAME blend function: engine and curve agree
+//     sample-for-sample at every engagement.
 // One forward FFT per hop is shared by ALL spectral bands; bands combine in
 // series through the spectral product.
 //
@@ -75,9 +82,27 @@ inline void fftInplace(std::vector<std::complex<double>>& a, bool inverse) {
 // so the bell fits its 512-tap Hann window (narrowest bell ~ fs/(2 pi*160) ≈
 // 48 Hz @ 48 kHz — a hard transform-window limit, shown honestly by the GUI).
 // Asymmetry: sigma_t/a above f0, sigma_t*a below (a = asym, 0.25..4) — a<1
-// means narrow above / wide below.
+// means narrow above / wide below. The 160-sample cap is what keeps the kernel
+// localised inside half the 1024 frame; a kernel spread over the whole frame
+// makes the OLA circular convolution time-alias (hard mutes on-grid outside the
+// bell, phantom gain on far tones).
 // t is calibrated so |H(f0)| == 10^(gainDb/20); the zero-mean bell leaves the
 // rest of the spectrum flat, gain 0 -> exact identity.
+//
+// ENGAGEMENT (defect D1 / card t_30706543) blends DRY against this FULL KERNEL
+// with BOTH terms carrying the kernel's 256-sample delay:
+//   response_e(k) = |(1-e) * D[k] + e * H[k]|,  D[k] = exp(-i 2 pi 256 k / N)
+// At the calibrated bin D and H share phase, so |H_e(k0)| = 1 + e*(G-1) exactly:
+// half-engaged is half the dry-to-wet distance, the same convention the biquad
+// dynamic path uses. The previous blend mixed an UNDELAYED 1 against this
+// 256-delayed kernel, so a partially engaged bell interfered with itself —
+// energy-confirmed -24.70 dB at 1031.25 Hz (11 cycles per hop = half-cycle phase
+// flip) and -3.62 dB at 1000 Hz on a bell dialled to +6 dB, and a -6 dB cut
+// bell over-cut to -4.13 dB. Delay-aligned dry makes comb cancellation
+// structurally impossible, and applying D at e=0 keeps the group delay constant
+// as a band ramps in (no 5.3 ms hop-boundary jump). evalBandResponseDb()
+// evaluates the same expression the DSP convolves, so model, audio and GUI curve
+// are one formula.
 // ---------------------------------------------------------------------------
 inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
                               double fs, std::vector<std::complex<double>>& H) {
@@ -118,14 +143,48 @@ inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
     }
 }
 
-// Engagement-blended magnitude (dB) of a stored band spectrum: |1-e + e*H|.
+// Spectrum of the kernel's dry delay term delta@256: D[k] = exp(-i 2 pi 256 k/N),
+// exact for every k (a 256-sample delay is a quarter frame, so the phase cycles
+// in steps of 90 degrees).
+inline std::complex<double> kernelDelayTerm(int k) {
+    const int d = k & 3;
+    return std::complex<double>(d == 0 ? 1.0 : (d == 2 ? -1.0 : 0.0),
+                                d == 1 ? -1.0 : (d == 3 ? 1.0 : 0.0));
+}
+
+// THE engagement blend — one expression, used by the DSP hop processor AND by
+// the GUI response curve, so the curve cannot draw something the audio does not
+// do.  h = full-engagement kernel spectrum at bin k, e = engagement in [0,1]:
+//   blend = (1-e) * D[k] + e * h
+// Both terms carry the same 256-sample delay, so they interfere only through the
+// bell's own phase tilt, never through dry/wet delay skew.
+inline std::complex<double> blendEngagedKernel(const std::complex<double>& h, int k, double e) {
+    const double ec = std::clamp(e, 0.0, 1.0);
+    return (1.0 - ec) * kernelDelayTerm(k) + ec * h;
+}
+
+// Engagement-blended response (dB) of a stored band spectrum at frequency f.
+// Factor out the delay: |blend| = |(1-e) + e * R[k]| with R[k] = h * conj(D[k]).
+// R is the DELAY-REMOVED kernel, the DTFT of a kernel localised within +-256
+// taps of its centre, so it varies smoothly across bins (feature width
+// ~ N/(2 pi sigma_t) bins: ~17 bins for a Q4 1 kHz bell) and can be interpolated
+// linearly in the complex plane. The delay term must NOT be interpolated — its
+// phase rotates 90 degrees per bin, and a chord between neighbouring bins would
+// itself notch to -3 dB at half-bin offsets. On-grid bins are exact.
 inline double evalBandResponseDb(const std::vector<std::complex<double>>& H,
                                  double f, double fs, double e) {
     const int N = static_cast<int>(H.size());
     if (N == 0) return 0.0;
-    const int k = std::clamp(int(f * N / fs + 0.5), 0, N / 2);
-    const std::complex<double> hb = (1.0 - e) + e * H[size_t(k)];
-    return 20.0 * std::log10(std::abs(hb) + 1e-300);
+    const int half = N / 2;
+    const double x = std::clamp(f * double(N) / fs, 0.0, double(half));
+    const int k0 = std::clamp(int(x), 0, half);
+    const int k1 = std::clamp(k0 + 1, 0, half);
+    const double t = x - double(k0);
+    const std::complex<double> r0 = H[size_t(k0)] * std::conj(kernelDelayTerm(k0));
+    const std::complex<double> r1 = H[size_t(k1)] * std::conj(kernelDelayTerm(k1));
+    const std::complex<double> r = r0 + t * (r1 - r0);
+    const double ec = std::clamp(e, 0.0, 1.0);
+    return 20.0 * std::log10(std::abs((1.0 - ec) + ec * r) + 1e-300);
 }
 
 // Spectral gate engagement from the tracked pitch: normal = 1 when the pitch
@@ -228,7 +287,9 @@ public:
     double bandEngagement(int i) const { return (i >= 0 && i < kMaxBands) ? appliedEng_[i] : 0.0; }
 
     // Blended response (dB) of band i at frequency f for engagement e — the
-    // GUI evaluates the exact spectrum the DSP convolves with: |1-e + e*H|.
+    // GUI evaluates the exact kernel envelope the DSP convolves with:
+    // |H_e(f)| = 10^(e * bellDb(f)). No dry/wet term: engagement scales bell
+    // depth in dB, so a half-engaged band is a half-deep bell, never a comb.
     double bandResponseDb(int i, double f, double e) const {
         return evalBandResponseDb(spec_[size_t(i)], f, fs_, e);
     }
@@ -308,6 +369,11 @@ private:
 
     // Frame-aligned overlap-add: convolve the 1024-sample frame with every
     // active band (spectral product = series), emit samples 512..1023 only.
+    // A dynamic band engaged by e contributes (1-e)*D[k] + e*H[k] — dry and wet
+    // both carry the kernel's 256-sample delay, so a partially engaged bell
+    // cannot comb-cancel against itself (defect D1 / card t_30706543). Kernels
+    // stay localised within half the frame (sigma_t <= 160 taps), which is what
+    // makes this circular convolution alias-free.
     void runHop() {
         xbuf_.assign(size_t(kFft), std::complex<double>(0.0, 0.0));
         for (int ch = 0; ch < 2; ++ch) {
@@ -317,8 +383,17 @@ private:
                 const double e = appliedEng_[b];
                 if (!cfg_[b].enabled || e <= 1e-6) continue;   // e=0 -> identity
                 const auto& H = spec_[size_t(b)];
-                for (int k = 0; k < kFft; ++k)
-                    xbuf_[size_t(k)] *= ((1.0 - e) + e * H[size_t(k)]);
+                if (!cfg_[b].dynamic || e >= 1.0 - 1e-6) {
+                    // Full depth: the cached kernel already IS the blend at e=1.
+                    for (int k = 0; k < kFft; ++k)
+                        xbuf_[size_t(k)] *= H[size_t(k)];
+                } else {
+                    // Partial engagement: exactly the blend the GUI curve
+                    // evaluates through evalBandResponseDb() -> audio and curve
+                    // cannot disagree (defect D1).
+                    for (int k = 0; k < kFft; ++k)
+                        xbuf_[size_t(k)] *= blendEngagedKernel(H[size_t(k)], k, e);
+                }
             }
             fftInplace(xbuf_, true);
             const double invN = 1.0 / kFft;

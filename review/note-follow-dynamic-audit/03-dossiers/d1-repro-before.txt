@@ -1,0 +1,57 @@
+== probe5 analogue: dynamic spectral bell +6dB Q4 asym1 @1000, thr -40 range 24 ==
+      dBFS        eng       gain   gainDb*e
+     -45.0      0.000       0.03       0.00
+     -40.0      0.000       0.03       0.00
+     -35.0      0.112      -1.92       0.67
+     -30.0      0.376      -3.17       2.26
+     -25.0      0.684       1.84       4.10
+     -20.0      0.926       5.16       5.56
+     -15.0      1.000       6.00       6.00
+
+== probe7 analogue: forced e=0.315, centre sweep (+6dB Q4 asym1) ==
+   centre Hz cycles/hop    e=0.315      e=1.0
+     984.375     10.500      -0.63       0.00
+    1000.000     10.667      -3.64       0.03
+    1031.250     11.000     -24.96      -0.00
+    1078.125     11.500      -0.63      -0.00
+    1125.000     12.000       2.37       0.00
+    1250.000     13.333      -3.61      -0.01
+    1406.250     15.000     -24.96      -0.00
+    2000.000     21.333      -3.62      -0.01
+    2953.125     31.500      -0.63       0.00
+    3000.000     32.000       2.37       0.00
+
+== probe8 analogue: swept tone 200..2900, bell 1000Hz Q0.5 +6dB, forced e=0.31 ==
+  f=  200.000 gain=    2.35 dB eng=0.310
+  f=  215.625 gain=    1.54 dB eng=0.310
+  f=  231.250 gain=   -0.15 dB eng=0.310
+  f=  246.875 gain=   -2.85 dB eng=0.310
+  f=  262.500 gain=   -7.68 dB eng=0.310
+  f=  278.125 gain=  -22.53 dB eng=0.310
+  f=  293.750 gain=  -10.90 dB eng=0.310
+  f=  309.375 gain=   -4.13 dB eng=0.310
+  f=  325.000 gain=   -0.67 dB eng=0.310
+  f=  340.625 gain=    1.30 dB eng=0.310
+  f=  356.250 gain=    2.33 dB eng=0.310
+  f=  371.875 gain=    2.68 dB eng=0.310
+  f=  387.500 gain=    2.38 dB eng=0.310
+  f=  903.125 gain=    0.99 dB eng=0.310
+  f=  918.750 gain=    2.06 dB eng=0.310
+  f=  934.375 gain=    2.44 dB eng=0.310
+  f=  950.000 gain=    2.21 dB eng=0.310
+  f=  965.625 gain=    1.39 dB eng=0.310
+  f=  981.250 gain=   -0.22 dB eng=0.310
+  f=  996.875 gain=   -2.92 dB eng=0.310
+  f= 1012.500 gain=   -7.76 dB eng=0.310
+  f= 1028.125 gain=  -20.47 dB eng=0.310
+  f= 1043.750 gain=  -11.05 dB eng=0.310
+  f= 1059.375 gain=   -4.44 dB eng=0.310
+  f= 1075.000 gain=   -1.08 dB eng=0.310
+  f= 1090.625 gain=    0.88 dB eng=0.310
+  f= 1106.250 gain=    1.94 dB eng=0.310
+ripple: min -22.53 dB  max 2.68 dB  peak-to-peak 25.21 dB
+
+== GUI curve vs audio ==
+audio -3.64 dB  GUI@centre(e=0.315) -0.63 dB
+full-eng: audio 6.00  GUI 6.00
+probe done

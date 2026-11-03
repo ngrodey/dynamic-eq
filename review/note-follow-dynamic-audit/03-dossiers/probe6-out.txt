@@ -1,0 +1,51 @@
+
+-- Spectral Bell (AsymBell), asym=1.0, centre 1000 Hz --
+     dBFS    eng   measured   predicted  UI curve measured-predicted
+    -45.0  0.000      -0.00        0.00      0.00 
+    -40.0  0.000      -0.00        0.00      0.00 NON-MONOTONIC (cut as it engages)
+    -35.0  0.073      -1.28       -0.55     -0.55 NON-MONOTONIC (cut as it engages)
+    -30.0  0.315      -3.62       -0.63     -0.63 NON-MONOTONIC (cut as it engages)
+    -25.0  0.622       0.86        2.27      2.27 
+    -20.0  0.887       4.70        4.98      4.98 
+    -15.0  1.000       6.01        6.00      6.00 
+     -8.0  1.000       6.01        6.00      6.00 
+   monotonic engagement->gain: NO
+
+-- Spectral Bell, asym=0.5 --
+     dBFS    eng   measured   predicted  UI curve measured-predicted
+    -45.0  0.000      -0.00        0.00      0.00 
+    -40.0  0.000      -0.00        0.00      0.00 NON-MONOTONIC (cut as it engages)
+    -35.0  0.073      -1.28       -0.51     -0.51 NON-MONOTONIC (cut as it engages)
+    -30.0  0.315      -3.61       -0.50     -0.50 NON-MONOTONIC (cut as it engages)
+    -25.0  0.622       0.87        2.34      2.34 
+    -20.0  0.887       4.70        4.99      4.99 
+    -15.0  1.000       6.01        6.00      6.00 
+     -8.0  1.000       6.01        6.00      6.00 
+   monotonic engagement->gain: NO
+
+-- Spectral Bell, centre 3000 Hz --
+     dBFS    eng   measured   predicted  UI curve measured-predicted
+    -45.0  0.000      -0.00        0.00      0.00 
+    -40.0  0.000      -0.00        0.00      0.00 
+    -35.0  0.073       0.61        0.61      0.61 
+    -30.0  0.315       2.37        2.37      2.37 
+    -25.0  0.622       4.19        4.19      4.19 
+    -20.0  0.887       5.49        5.49      5.49 
+    -15.0  1.000       6.00        6.00      6.00 
+     -8.0  1.000       6.00        6.00      6.00 
+   monotonic engagement->gain: YES
+
+-- Bell (biquad path) for reference --
+     dBFS    eng   measured   predicted  UI curve measured-predicted
+    -45.0  0.000       0.00        0.00      0.00 
+    -40.0  0.000       0.00        0.00      0.00 NON-MONOTONIC (cut as it engages)
+    -35.0  0.073       0.61        0.61      0.61 
+    -30.0  0.315       2.37        2.37      2.37 
+    -25.0  0.622       4.19        4.19      4.19 
+    -20.0  0.887       5.50        5.50      5.50 
+    -15.0  1.000       6.00        6.00      6.00 
+     -8.0  1.000       6.00        6.00      6.00 
+   monotonic engagement->gain: YES
+
+-- -6 dB dynamic Spectral Bell at -30 dBFS --
+   eng=0.315 measured=-4.13 dB predicted=-3.06 dB UI=-3.06 dB (want ~ -1.5 dB partial cut)

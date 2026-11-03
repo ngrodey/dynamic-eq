@@ -26,6 +26,63 @@ static void check(bool cond, const char* name, double got = 0.0, double want = 0
 
 static bool near(double a, double b, double tol) { return std::fabs(a - b) <= tol; }
 
+// ---- spectral engagement measurement (card t_30706543) --------------------
+// Level loss is measured two independent ways: total steady-state block energy
+// and a Hann-windowed DFT component of the tone. Both must agree. A naive
+// single-frequency least-squares sine fit is NOT used for acceptance — the
+// verifier (probe13) showed it overstates loss on a kernel that carries delay
+// with hop-boundary phase discontinuity (fit said -10.85 dB for a tone that is
+// really -3.62 dB).
+static double hannCompDb(const std::vector<double>& x, int n, int i0,
+                         double f, double fs) {
+    const double w = 2.0 * kPi * f / fs;
+    double re = 0.0, im = 0.0, wsum = 0.0;
+    for (int i = i0; i < n; ++i) {
+        const double t = double(i - i0) / double(n - i0 - 1);
+        const double win = 0.5 - 0.5 * std::cos(2.0 * kPi * t);
+        re   += x[size_t(i)] * win * std::cos(w * i);
+        im   -= x[size_t(i)] * win * std::sin(w * i);
+        wsum += win;
+    }
+    return 20.0 * std::log10(2.0 * std::sqrt(re * re + im * im) / (wsum + 1e-300) + 1e-300);
+}
+
+// Run a steady -20 dBFS sine through one forced-engagement dynamic spectral
+// band; report energy gain, Hann gain and the engine/GUI model prediction.
+static void spectralEngagementGain(double centre, double toneHz, double gainDb,
+                                   double q, double asym, double e, double fs,
+                                   int seconds,
+                                   double& energyDb, double& hannDb, double& modelDb) {
+    SpectralEngine eng;
+    eng.setSampleRate(fs);
+    SpectralEngine::BandCfg c;
+    c.enabled = true; c.dynamic = true;
+    c.baseFreq = centre; c.gainDb = gainDb; c.q = q; c.asym = asym;
+    eng.setBandConfig(0, c);
+    eng.setDynamicEngagement(0, e);
+    const int n = int(fs * seconds);
+    std::vector<double> in, out;
+    in.assign(size_t(n), 0.0); out.assign(size_t(n), 0.0);
+    const double amp = std::pow(10.0, -20.0 / 20.0);
+    const double w = 2.0 * kPi * toneHz / fs;
+    double ph = 0.0;
+    for (int i = 0; i < n; ++i) { ph += w; in[size_t(i)] = amp * std::sin(ph); }
+    for (int off = 0; off < n; off += 512) {
+        const int len = std::min(512, n - off);
+        eng.process(in.data() + off, in.data() + off,
+                    out.data() + off, out.data() + off, len, nullptr, nullptr);
+    }
+    const int i0 = n - int(fs * 0.5);              // last 0.5 s = steady state
+    auto rmsDb = [&](const std::vector<double>& x) {
+        double s = 0.0;
+        for (int i = i0; i < n; ++i) s += x[size_t(i)] * x[size_t(i)];
+        return 10.0 * std::log10(s / double(n - i0) + 1e-300);
+    };
+    energyDb = rmsDb(out) - rmsDb(in);
+    hannDb   = hannCompDb(out, n, i0, toneHz, fs) - hannCompDb(in, n, i0, toneHz, fs);
+    modelDb  = eng.bandResponseDb(0, toneHz, e);   // == GUI curve source
+}
+
 int main() {
     setvbuf(stdout, nullptr, _IONBF, 0);
     std::printf("T0: main entered\n");
@@ -640,6 +697,141 @@ int main() {
               worstSub, 0.5);
         check(worstHigh < 0.5, "HighCut 20 kHz corner drift < 0.5 dB mirror (fs 96k)", worstHigh, 0.5);
         check(worstPole < 1.0, "sub-bass deep-damp chain poles strictly inside unit circle", worstPole, 1.0);
+    }
+
+    // ================= spectral dynamic band: partial engagement (D1) ========
+    // Card t_30706543. The old blend Y = X*((1-e) + e*H) mixed an UNDELAYED dry
+    // path against the 256-sample-delayed kernel, so a partially engaged bell
+    // comb-cancelled instead of fading in: energy-confirmed -3.62 dB at 1000 Hz
+    // and -24.70 dB at 1031.25 Hz (11 cycles per hop = odd half-cycle phase) on
+    // a bell dialled to +6 dB. Engine model, DSP kernel and GUI curve now share
+    // one truth: response_e(k) = |(1-e) * D[k] + e * H[k]| with D = spectrum of
+    // the kernel's own delta@256 — dry and wet both carry the 256-sample delay,
+    // so the blend is a straight dry/wet crossfade and comb is impossible.
+    {
+        const double fs = 48000.0, dial = 6.0;
+        const double ctrs[] = { 1000.0, 1031.25, 1125.0, 1406.25, 3000.0 };
+        const double engs[] = { 0.073, 0.315, 0.622, 0.887 };
+        double worstDev = 0.0;      // audio vs engine model vs GUI curve
+        double worstTrack = 0.0;    // hann vs the exact blend law 1 + e*(G-1)
+        double deepest = 1e9, highest = -1e9, worstME = 0.0;
+        double prevByCtr[5]; for (int i = 0; i < 5; ++i) prevByCtr[i] = -1e9;
+        double minMonotone = 1e9;
+        const double wet = std::pow(10.0, dial / 20.0) - 1.0;   // full dry->wet distance
+        for (int ci = 0; ci < 5; ++ci) {
+            const double fc = ctrs[ci];
+            for (double e : engs) {
+                double en, ha, mo;
+                spectralEngagementGain(fc, fc, dial, 4.0, 1.0, e, fs, 2, en, ha, mo);
+                worstDev   = std::max(worstDev, std::max(std::fabs(en - mo), std::fabs(ha - mo)));
+                worstME    = std::max(worstME, std::fabs(en - ha));
+                worstTrack = std::max(worstTrack,
+                                      std::fabs(ha - 20.0 * std::log10(1.0 + e * wet)));
+                deepest    = std::min(deepest, ha);
+                highest    = std::max(highest, ha);
+                if (e > 0.2) minMonotone = std::min(minMonotone, ha - prevByCtr[ci]);
+                prevByCtr[ci] = ha;
+            }
+        }
+        check(worstME < 0.5, "spectral partial: energy and Hann measures agree", worstME, 0.5);
+        check(worstDev < 0.5, "spectral partial: audio == engine model == GUI < 0.5 dB", worstDev, 0.5);
+        check(worstTrack < 0.5, "spectral partial: gain follows (1-e)*dry + e*wet", worstTrack, 0.5);
+        check(deepest > -0.5, "spectral partial: no null deeper than 0.5 dB at any centre", deepest, -0.5);
+        check(highest < dial + 0.5, "spectral partial: no peak above dialled gain", highest, dial);
+        check(minMonotone > 0.0, "spectral partial: engagement -> gain monotonic", minMonotone, 0.0);
+
+        // Swept-tone ripple at partial engagement: the old comb showed 23.7 dB
+        // peak-to-peak with nulls every 187.5 Hz (fs/256 = odd cycles per hop) on
+        // a +6 dB bell. Sweep the whole octave around the bell, off-grid steps.
+        {
+            double swMin = 1e9, swMax = -1e9;
+            for (double f = 900.0; f <= 2900.0; f += 31.25) {
+                double en, ha, mo;
+                spectralEngagementGain(1000.0, f, dial, 4.0, 1.0, 0.315, fs, 1, en, ha, mo);
+                swMin = std::min(swMin, ha);
+                swMax = std::max(swMax, ha);
+            }
+            check(swMin > -0.5 && swMax < dial + 0.5,
+                  "spectral partial: swept ripple inside [0, dialled] (was -21.2 dB nulls)",
+                  swMax - swMin, dial);
+        }
+
+        // The exact D1 repro point: 1031.25 Hz at e=0.315 measured -24.70 dB
+        // before the fix (analytic dry/wet comb said -25.1 dB).
+        {
+            double en, ha, mo;
+            spectralEngagementGain(1031.25, 1031.25, dial, 4.0, 1.0, 0.315, fs, 2, en, ha, mo);
+            check(std::fabs(ha - 20.0 * std::log10(1.0 + 0.315 * wet)) < 0.5,
+                  "D1 @1031.25 Hz e=0.315 (was -24.70 dB comb null)", ha, 20.0 * std::log10(1.0 + 0.315 * wet));
+        }
+
+        // Asymmetric bells (asym 0.5 / 2.0) behaved identically to asym 1.0 in
+        // the defect, and an asymmetric envelope makes the delay-removed response
+        // complex, so the crossfade law is checked against the engine/GUI model
+        // (the same blend) rather than a closed form.
+        {
+            double aDev = 0.0, aDeep = 1e9, aHigh = -1e9, aMono = 1e9, aME = 0.0;
+            const double asyms[] = { 0.5, 2.0 };
+            for (double a : asyms) {
+                double prev = -1e9;
+                for (double e : engs) {
+                    double en, ha, mo;
+                    spectralEngagementGain(1000.0, 1000.0, dial, 4.0, a, e, fs, 2, en, ha, mo);
+                    aDev = std::max(aDev, std::max(std::fabs(ha - mo), std::fabs(en - mo)));
+                    aME  = std::max(aME, std::fabs(en - ha));
+                    aDeep = std::min(aDeep, ha);
+                    aHigh = std::max(aHigh, ha);
+                    if (e > 0.2) aMono = std::min(aMono, ha - prev);
+                    prev = ha;
+                }
+            }
+            check(aME < 0.5 && aDev < 0.5, "spectral partial: asym 0.5/2.0 audio == model == GUI", aDev, 0.5);
+            check(aDeep > -0.5 && aHigh < dial + 0.5, "spectral partial: asym bells stay in [0, dialled]", aDeep, -0.5);
+            check(aMono > 0.0, "spectral partial: asym engagement -> gain monotonic", aMono, 0.0);
+        }
+
+        // Kernel localisation: a dynamic bell engaged at e contributes a kernel
+        // that is (1-e) * delta@256 + e * (delta@256 + t*bell) — always localised
+        // within half the 1024-sample frame (the builder caps sigma_t at 160
+        // samples inside a 512-tap Hann window). If the kernel ever spread over
+        // the whole frame the OLA circular convolution would time-alias: hard
+        // mutes on-grid outside the bell and phantom gain on far tones (measured
+        // +4.9 dB at 200 Hz behind a 1 kHz bell in a failed variant).
+        {
+            double worstOff = 0.0;
+            const double offs[] = { 11.71875, 23.4375, 35.15625 };
+            for (double off : offs) {
+                const double fc = 1000.0 + off;
+                double en, ha, mo;
+                spectralEngagementGain(1000.0, fc, dial, 4.0, 1.0, 0.315, fs, 1, en, ha, mo);
+                worstOff = std::max(worstOff, std::fabs(ha - mo));
+            }
+            check(worstOff < 0.5, "spectral partial: off-grid tones follow the model", worstOff, 0.5);
+
+            double en, ha, mo;
+            spectralEngagementGain(1000.0, 200.0, dial, 4.0, 1.0, 0.315, fs, 2, en, ha, mo);
+            check(std::fabs(ha - mo) < 0.5 && ha < 0.5,
+                  "spectral partial: 200 Hz far tone not aliased (was +4.9 dB)", ha, 0.0);
+        }
+
+        // Sign discipline: a cut bell must never boost at partial engagement
+        // (the old engine measured -4.13 dB where the curve said -3.06 dB).
+        {
+            double en, ha, mo;
+            spectralEngagementGain(1000.0, 1000.0, -6.0, 4.0, 1.0, 0.315, fs, 2, en, ha, mo);
+            check(ha < 0.5, "spectral partial: -6 dB bell never boosts", ha, 0.0);
+            check(std::fabs(ha - mo) < 0.5, "spectral partial: -6 dB bell audio == curve", ha, mo);
+        }
+
+        // Engagement endpoints: e=0 is exact passthrough, e=1 is the full bell.
+        {
+            double en, ha, mo;
+            spectralEngagementGain(1000.0, 1000.0, dial, 4.0, 1.0, 0.0, fs, 2, en, ha, mo);
+            check(std::fabs(ha) < 0.1 && std::fabs(en) < 0.1,
+                  "spectral idle (e=0) is exact passthrough", ha, 0.0);
+            spectralEngagementGain(1000.0, 1000.0, dial, 4.0, 1.0, 1.0, fs, 2, en, ha, mo);
+            check(std::fabs(ha - dial) < 0.5, "spectral full engagement = dialled gain", ha, dial);
+        }
     }
 
     std::printf("\n%s\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED");

@@ -1,0 +1,33 @@
+== partially engaged spectral band: response ripple vs probe frequency ==
+(band: centre 1000 Hz, +6 dB, Q=0.5, engagement ~0.3)
+  f= 200.000  gain=   0.02 dB  eng=0.002
+  f= 215.625  gain=   0.01 dB  eng=0.007
+  f= 231.250  gain=  -0.11 dB  eng=0.016
+  f= 246.875  gain=  -0.42 dB  eng=0.026
+  f= 262.500  gain=  -0.92 dB  eng=0.038
+  f= 278.125  gain=  -1.49 dB  eng=0.050
+  f= 293.750  gain=  -1.79 dB  eng=0.062
+  f= 309.375  gain=  -1.51 dB  eng=0.073
+  f= 325.000  gain=  -0.78 dB  eng=0.085
+  f= 340.625  gain=   0.10 dB  eng=0.098
+  f= 356.250  gain=   0.80 dB  eng=0.111
+  f= 371.875  gain=   1.16 dB  eng=0.124
+  f= 387.500  gain=   1.08 dB  eng=0.136
+  f= 903.125  gain=   1.01 dB  eng=0.312
+  f= 918.750  gain=   2.07 dB  eng=0.312
+  f= 934.375  gain=   2.45 dB  eng=0.313
+  f= 950.000  gain=   2.23 dB  eng=0.314
+  f= 965.625  gain=   1.39 dB  eng=0.315
+  f= 981.250  gain=  -0.20 dB  eng=0.316
+  f= 996.875  gain=  -2.90 dB  eng=0.316
+  f=1012.500  gain=  -7.76 dB  eng=0.315
+  f=1028.125  gain= -21.23 dB  eng=0.314
+  f=1043.750  gain= -11.09 dB  eng=0.314
+  f=1059.375  gain=  -4.40 dB  eng=0.314
+  f=1075.000  gain=  -1.04 dB  eng=0.314
+  f=1090.625  gain=   0.90 dB  eng=0.314
+
+ripple: min -21.23 dB  max 2.45 dB  peak-to-peak 23.69 dB at engagement 0.091
+nulls detected (Hz): 293.8 465.6 653.1 840.6 1028.1 1215.6 1403.1 1590.6 1778.1 1965.6 2153.1 2340.6 2528.1 2715.6 2903.1
+null spacings (Hz): 171.88 187.50 187.50 187.50 187.50 187.50 187.50 187.50 187.50 187.50 187.50 187.50 187.50 187.50
+reference spacings: fs/512=93.75  fs/768=62.50  fs/1024=46.88

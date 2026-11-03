@@ -1,0 +1,24 @@
+== note-follow diagnostic probe (fs=48000) ==
+M1 level fit on bin-aligned tone                   PASS   1000 Hz amp0.3: fit(win2400)=-10.46 fit(win4800)=-10.46 dBFS (want -10.46)
+M2 level fit on non-bin-aligned tone               PASS   261.63 Hz amp0.3: fit=-10.46 dBFS (want -10.46)
+M3 level fit at low level                          PASS   amp1e-3: fit=-60.00 dBFS (want -60.0)
+T1 detection works from scratch                    PASS   fresh tracker on 311 Hz finds 310.9 Hz in 500 ms
+T2 auto tracker follows a note change (target <=300 ms) FAIL   locked 220.0 -> 311 Hz; every 100 ms: 220 220 220 220 221 221 221 221 221 221 221 222 222 222 222 222 222 222 223 223 223 223 223 223 223 224 224 224 224 224 224 224 224 225 225 225 225 225 225 225 | followed at -1 ms
+T3 semitone change followed (target <=300 ms)      FAIL   locked 440.4 -> 466 Hz; every 100 ms: 440 440 440 440 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 441 442 442 442 442 442 442 442 442 442 442 | followed at -1 ms
+T4 smoothing arithmetic                            INFO   alpha/frame=0.00139 -> tau=64.8 s (intended 0.06 s; alpha per frame would be 0.777 -> tau 0.12 s)
+R3 auto range pure tone                            PASS   pure 1000 Hz -> tracked 1000.0 Hz (ok)
+R3 auto range pure tone                            PASS   pure 2000 Hz -> tracked 1999.9 Hz (ok)
+R3 auto range pure tone                            PASS   pure 2500 Hz -> tracked 2486.6 Hz (ok)
+R3 auto range pure tone                            PASS   pure 3000 Hz -> tracked 2999.7 Hz (ok)
+R3 auto range pure tone                            FAIL   pure 3520 Hz -> tracked 1747.3 Hz (OCTAVE DOWN)
+R3 auto range pure tone                            FAIL   pure 3900 Hz -> tracked 1967.2 Hz (OCTAVE DOWN)
+R4 harmonic material                               INFO   4-partial 2500 Hz -> tracked 2465.8 Hz
+R4 harmonic material                               INFO   4-partial 3000 Hz -> tracked 2999.5 Hz
+R4 harmonic material                               INFO   4-partial 3520 Hz -> tracked 1740.8 Hz
+D1 dynamic AsymBell: no boost when quiet, full boost when loud PASS   quiet -0.00 dB (eng 0.00, in -60.0 out -60.0) | mid -3.63 dB (eng 0.31) | loud 6.01 dB (eng 1.00)
+D2 mid-level engagement                            INFO   mid-level (-30 dBFS == threshold) gain -3.63 dB eng 0.31 — partial engagement expected
+D3 static reference is level-independent           PASS   static band: quiet 6.01 dB, loud 6.01 dB (want +6 both)
+D4 dynamic Bell (biquad path) level-gated          PASS   quiet 0.00 dB | loud 6.00 dB (want 0 / +6)
+B1 processStereo buffer contract                   INFO   input buffer modified in place: max|L-fed - original| = 0.2986
+
+PROBE-FAILS=4

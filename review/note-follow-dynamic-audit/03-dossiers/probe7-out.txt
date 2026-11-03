@@ -1,0 +1,25 @@
+== hop-phase comb confirmation (kHop=512 -> integer-cycle spacing 93.75 Hz) ==
+   centre Hz     cycles/hop    e=0.073    e=0.315      e=1.0
+     984.375         10.500      -0.00      -0.64       6.00   HALF-integer (worst case)
+    1000.000         10.667      -0.00      -3.62       6.01   fractional cycles/hop
+    1031.250         11.000      -0.00     -24.70       6.00   integer cycles/hop
+    1078.125         11.500      -0.00      -0.64       6.00   HALF-integer (worst case)
+    1125.000         12.000       0.00       2.37       6.00   integer cycles/hop
+    1250.000         13.333      -0.00      -3.63       6.01   fractional cycles/hop
+    1406.250         15.000      -0.00     -24.78       6.00   integer cycles/hop
+    2000.000         21.333      -0.00      -3.63       6.00   fractional cycles/hop
+    2953.125         31.500      -0.00      -0.63       6.00   HALF-integer (worst case)
+    3000.000         32.000      -0.00       2.37       6.00   integer cycles/hop
+
+== full engagement is correct everywhere; partial engagement is the problem ==
+   centre Hz     cycles/hop    e=0.315  predicted
+     984.375         10.500      -0.64       0.00
+    1000.000         10.667      -3.62       0.00
+    1031.250         11.000     -24.70       0.00
+    1078.125         11.500      -0.64       0.00
+    1125.000         12.000       2.37       0.00
+    1250.000         13.333      -3.63       0.00
+    1406.250         15.000     -24.78       0.00
+    2000.000         21.333      -3.63       0.00
+    2953.125         31.500      -0.63       0.00
+    3000.000         32.000       2.37       0.00

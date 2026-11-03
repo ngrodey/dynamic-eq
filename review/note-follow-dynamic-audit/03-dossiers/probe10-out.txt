@@ -1,0 +1,11 @@
+== gap-to-re-acquire (220 Hz held 1 s, then silence of length G, then 440 Hz) ==
+  gap 0.00 s: locked 220.0 Hz -> at gap end    220.0 Hz -> after 440 resumes: NEVER (parked)
+  gap 0.10 s: locked 220.0 Hz -> at gap end    224.6 Hz -> after 440 resumes: NEVER (parked)
+  gap 0.20 s: locked 220.0 Hz -> at gap end    206.7 Hz -> after 440 resumes: NEVER (parked)
+  gap 0.30 s: locked 220.0 Hz -> at gap end    190.1 Hz -> after 440 resumes: NEVER (parked)
+  gap 0.40 s: locked 220.0 Hz -> at gap end    174.9 Hz -> after 440 resumes: NEVER (parked)
+  gap 0.50 s: locked 220.0 Hz -> at gap end    160.9 Hz -> after 440 resumes: NEVER (parked)
+  gap 0.75 s: locked 220.0 Hz -> at gap end    125.3 Hz -> after 440 resumes: NEVER (parked)
+  gap 1.00 s: locked 220.0 Hz -> at gap end     97.6 Hz -> after 440 resumes: NEVER (parked)
+  gap 1.50 s: locked 220.0 Hz -> at gap end     64.3 Hz -> after 440 resumes: NEVER (parked)
+  gap 2.00 s: locked 220.0 Hz -> at gap end     39.0 Hz -> after 440 resumes: NEVER (parked)

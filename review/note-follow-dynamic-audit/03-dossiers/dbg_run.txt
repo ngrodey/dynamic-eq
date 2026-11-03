@@ -1,0 +1,414 @@
+nf_probe.cpp
+nf_probe.cpp(445): warning C4834: discarding return value of function with 'nodiscard' attribute
+== t_2d6c6fa5 note-follow probe (fs=48000) ==
+
+      [feed] i=0 s=0.0000
+      [feed] i=1 s=0.0341
+      [feed] i=2 s=0.0678
+      [feed] i=3 s=0.1006
+      [feed] i=4 s=0.1322
+      [feed] i=5 s=0.1622
+      [feed] i=6 s=0.1902
+      [feed] i=7 s=0.2160
+      [env] N=1080 sr=48000 ds=12000 minHz=40 maxHz=4000 gate=0.0040 hold=12
+      [buf] 0.0506 0.1751 0.2679 0.3187 0.3308 0.3161 0.2875 0.2536 0.2168 0.1772 0.1348 0.0916 0.0499 0.0102 -0.0289 -0.0695 -0.1122 -0.1553 -0.1965 -0.2347 -0.2702 -0.3022 -0.3256 -0.3292 -0.2998 -0.2286 -0.1185 0.0139 0.1436 0.2466 0.3090 0.3307 0.3219 0.2961 0.2631 0.2271 0.1883 0.1465 0.1033 0.0610 0.0209 -0.0182 -0.0582 -0.1004 -0.1436 -0.1855 -0.2246 -0.2608 -0.2940 -0.3206 -0.3309 -0.3117 -0.2522 -0.1517 -0.0231 0.1100 0.2222 0.2963 0.3284 0.3266
+      [zero-cross count=79 over 1080 samples -> ~438.9 Hz]
+      [ana] minLag=3 maxLag=300 best=27(0.972) peak=27(0.972) f=440.05
+      [env] N=1080 sr=48000 ds=12000 minHz=40 maxHz=4000 gate=0.0040 hold=12
+      [buf] -0.1279 -0.1706 -0.2107 -0.2479 -0.2824 -0.3122 -0.3299 -0.3230 -0.2788 -0.1924 -0.0718 0.0627 0.1851 0.2743 0.3212 0.3303 0.3139 0.2846 0.2503 0.2134 0.1734 0.1309 0.0877 0.0462 0.0066 -0.0325 -0.0733 -0.1161 -0.1591 -0.2001 -0.2380 -0.2733 -0.3048 -0.3269 -0.3281 -0.2951 -0.2200 -0.1071 0.0262 0.1543 0.2540 0.3126 0.3310 0.3201 0.2933 0.2600 0.2237 0.1846 0.1426 0.0994 0.0573 0.0173 -0.0218 -0.0620 -0.1043 -0.1475 -0.1892 -0.2280 -0.2639 -0.2968
+      [zero-cross count=79 over 1080 samples -> ~438.9 Hz]
+      [ana] minLag=3 maxLag=300 best=27(0.973) peak=27(0.973) f=440.28
+      [ana] minLag=3 maxLag=300 best=27(0.973) peak=27(0.973) f=440.48
+      [ana] minLag=3 maxLag=300 best=27(0.973) peak=27(0.973) f=440.28
+      [ana] minLag=3 maxLag=300 best=27(0.972) peak=27(0.972) f=440.05
+      [ana] minLag=3 maxLag=300 best=27(0.972) peak=27(0.972) f=440.05
+      [ana] minLag=3 maxLag=300 best=27(0.973) peak=27(0.973) f=440.28
+      [ana] minLag=3 maxLag=300 best=27(0.973) peak=27(0.973) f=440.48
+      [ana] minLag=3 maxLag=300 best=27(0.973) peak=27(0.973) f=440.28
+      [ana] minLag=3 maxLag=300 best=27(0.972) peak=27(0.972) f=440.05
+-- Z: clone default-cfg 4-part 220 Hz -> 440.05 (expect ~220.2)
+
+-- A: reproduce probe9 (current semantics, naive 60-harmonic saw amp .3) --
+      [feed] i=0 s=0.3293
+      [feed] i=1 s=0.3274
+      [feed] i=2 s=0.3240
+      [feed] i=3 s=0.3194
+      [feed] i=4 s=0.3138
+      [feed] i=5 s=0.3072
+      [feed] i=6 s=0.2998
+      [feed] i=7 s=0.2918
+   220 ->   233.1 ( 1.0 semis): locked 440.1 follow NEVER(4s) after4s 441.6
+   220 ->   246.9 ( 2.0 semis): locked 440.1 follow NEVER(4s) after4s 443.3
+   220 ->   277.2 ( 4.0 semis): locked 440.1 follow NEVER(4s) after4s 446.8
+   220 ->   440.0 (12.0 semis): locked 440.1 follow 0 ms after4s 465.5
+   220 ->   659.3 (19.0 semis): locked 440.1 follow NEVER(4s) after4s 491.0
+   220 ->   880.0 (24.0 semis): locked 440.1 follow NEVER(4s) after4s 518.0
+
+-- B: candidate sweep, follow from 220 (4-partial saw, window 4 s) --
+  [alpha-only f4]
+      [feed] i=0 s=-0.1355
+      [feed] i=1 s=-0.1470
+      [feed] i=2 s=-0.1583
+      [feed] i=3 s=-0.1694
+      [feed] i=4 s=-0.1804
+      [feed] i=5 s=-0.1912
+      [feed] i=6 s=-0.2017
+      [feed] i=7 s=-0.2120
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+  [alpha+relock f4 m0]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+  [alpha+relock f2 m1]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+  [alpha+relock f2 m1 fft]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+  [alpha+relock f2 m0]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+
+-- C: gap re-acquire (220 held 1 s, silence G, then 440; tol 2%) --
+  [alpha+relock f4 m0]
+      [feed] i=0 s=0.1622
+     gap 0.00 s: freq at gap end    440.1 -> follow 0 ms
+      [feed] i=0 s=0.1903
+     gap 0.10 s: freq at gap end    440.5 -> follow 0 ms
+      [feed] i=0 s=0.2161
+      [feed] i=1 s=0.2602
+      [feed] i=2 s=0.2937
+      [feed] i=3 s=0.3163
+      [feed] i=4 s=0.3286
+      [feed] i=5 s=0.3321
+     gap 0.20 s: freq at gap end    405.3 -> follow NEVER
+     gap 0.30 s: freq at gap end    372.9 -> follow NEVER
+     gap 0.50 s: freq at gap end    315.6 -> follow NEVER
+     gap 0.75 s: freq at gap end    245.8 -> follow NEVER
+     gap 1.00 s: freq at gap end    191.4 -> follow NEVER
+     gap 1.50 s: freq at gap end    126.1 -> follow NEVER
+     gap 2.00 s: freq at gap end     76.5 -> follow NEVER
+FAIL   C gap re-acquire >=0.2 s <=300 ms                worst NEVER
+  [alpha+relock f2 m1]
+     gap 0.00 s: freq at gap end    440.1 -> follow 0 ms
+     gap 0.10 s: freq at gap end    404.9 -> follow NEVER
+     gap 0.20 s: freq at gap end    372.5 -> follow NEVER
+     gap 0.30 s: freq at gap end    342.7 -> follow NEVER
+     gap 0.50 s: freq at gap end    290.0 -> follow NEVER
+     gap 0.75 s: freq at gap end    225.9 -> follow NEVER
+     gap 1.00 s: freq at gap end    175.9 -> follow NEVER
+     gap 1.50 s: freq at gap end    115.9 -> follow NEVER
+     gap 2.00 s: freq at gap end     70.3 -> follow NEVER
+FAIL   C gap re-acquire >=0.2 s <=300 ms                worst NEVER
+  [alpha+relock f2 m1 fft]
+     gap 0.00 s: freq at gap end    440.1 -> follow 0 ms
+     gap 0.10 s: freq at gap end    404.9 -> follow NEVER
+     gap 0.20 s: freq at gap end    372.5 -> follow NEVER
+     gap 0.30 s: freq at gap end    342.7 -> follow NEVER
+     gap 0.50 s: freq at gap end    290.1 -> follow NEVER
+     gap 0.75 s: freq at gap end    225.9 -> follow NEVER
+     gap 1.00 s: freq at gap end    175.9 -> follow NEVER
+     gap 1.50 s: freq at gap end    115.9 -> follow NEVER
+     gap 2.00 s: freq at gap end     70.3 -> follow NEVER
+FAIL   C gap re-acquire >=0.2 s <=300 ms                worst NEVER
+  [alpha+relock f2 m0]
+     gap 0.00 s: freq at gap end    440.1 -> follow 0 ms
+     gap 0.10 s: freq at gap end    440.9 -> follow 0 ms
+     gap 0.20 s: freq at gap end    405.8 -> follow NEVER
+     gap 0.30 s: freq at gap end    373.3 -> follow NEVER
+     gap 0.50 s: freq at gap end    316.0 -> follow NEVER
+     gap 0.75 s: freq at gap end    246.0 -> follow NEVER
+     gap 1.00 s: freq at gap end    191.6 -> follow NEVER
+     gap 1.50 s: freq at gap end    126.3 -> follow NEVER
+     gap 2.00 s: freq at gap end     76.6 -> follow NEVER
+FAIL   C gap re-acquire >=0.2 s <=300 ms                worst NEVER
+
+-- D: no regression (alpha+relock f2 m1) --
+      [feed] i=0 s=0.0306
+      [feed] i=1 s=0.0167
+      [feed] i=2 s=0.0030
+      [feed] i=3 s=-0.0108
+      [feed] i=4 s=-0.0246
+      [feed] i=5 s=-0.0386
+      [feed] i=6 s=-0.0529
+      [feed] i=7 s=-0.0674
+FAIL   D1 fresh tracker acquires 311 <= 500 ms          NEVER
+     gap 0.30 s held: no (base 880.4, end 811.8)
+     gap 0.60 s held: no (base 880.4, end 811.8)
+     gap 0.90 s held: no (base 880.4, end 811.8)
+FAIL   D2 held through unvoiced gaps <=0.9 s (3%)       
+FAIL   D3 sustained 440 pure within 0.5%                880.346695 Hz
+
+-- E: range accuracy, fresh tracker, pure tones, 1.2 s hold (tol 1%) --
+FAIL   f4 m0 (current)                                  worst 100.2% err: 110:220.244 220:440.216 311:622.408 1000:2000.42 2500:999.961 3200:924.735 3400:1719.83 3520:2430.21 3700:1516.21 3900:702.464 4000:1999.99
+FAIL   f4 m1                                            worst 100.0% err: 110:0.00000 220:440.216 311:622.096 1000:2000.42 2000:3999.58 2500:999.961 3200:924.735 3400:1719.83 3520:2430.21 3700:1516.21 3900:0.00000
+FAIL   f2 m0                                            worst 100.2% err: 110:220.243 220:440.205 311:622.061 1000:2000.50 2500:1251.64 3200:2142.79 3700:1848.72 3900:2621.22 4000:2666.66
+FAIL   f2 m1                                            worst 100.1% err: 110:0.00000 220:440.205 311:622.384 1000:2000.50 2000:3999.99 2500:1251.64 3200:2142.79 3700:1848.72
+FAIL   f2 m1 fft                                        worst 100.1% err: 110:0.00000 220:440.205 311:622.565 1000:2000.50 2000:3999.99 2500:1251.64 3200:2142.79 3700:1848.72
+FAIL   f3 m1                                            worst 100.1% err: 110:0.00000 220:440.209 311:622.332 1000:2000.46 2000:3999.82 2500:1243.97 3000:1999.96 3400:2279.52 3520:1772.94 3700:1231.21 3900:3993.58
+FAIL   f2 m1 logpar                                     worst 100.0% err: 110:0.00000 220:440.206 311:622.056 1000:2000.53 2000:3999.99 2500:1251.64 3200:2142.79 3700:1848.72
+   harmonic materials (f2 m1):
+       220 Hz 6-partial ->      440.1 (+100.05%)  <-- >1%
+       440 Hz 6-partial ->      880.3 (+100.08%)  <-- >1%
+      1000 Hz 4-partial ->     2000.4 (+100.04%)  <-- >1%
+      2500 Hz 3-partial ->     1252.5 (-49.90%)  <-- >1%
+      3000 Hz 3-partial ->     3000.0 (+0.00%)
+      3520 Hz 3-partial ->     3488.7 (-0.89%)
+      3900 Hz 3-partial ->     3940.2 (+1.03%)  <-- >1%
+      3520 Hz 4-partial ->     3488.7 (-0.89%)
+      3900 Hz 5-partial ->     3940.1 (+1.03%)  <-- >1%
+
+-- F: relock confirmation resists a single noisy frame --
+FAIL   F single noisy frame does not snap kernel        before 440.20 during 3000.4 after 440.42
+
+-- G: cost per tracker-second (220 Hz saw, 10 s) --
+     f4 m0 direct      51.01 ms / 10 s audio (5.101 ms/s)
+     f2 m1 direct     122.08 ms / 10 s audio (12.208 ms/s)
+     f2 m1 fft         75.33 ms / 10 s audio (7.533 ms/s)
+
+-- H: band-level SpectralEngine note-change (kernel DTFT peak tol 2%) --
+FAIL   H1 first note 220 kernel at 220                  tracked 3501.3 kernelPeak 165.000Hz (-25.00%) gain@target 0.008 gain@1.15x 0.008 (half-bin 23.43 Hz)
+FAIL   H note-change -> 311 held 1 s                    tracked 3454.3 kernelPeak 233.250Hz (-25.00%) gain@target 0.013 gain@1.15x 0.016 (half-bin 23.43 Hz)
+FAIL   H note-change -> 440 held 1 s                    tracked 3409.2 kernelPeak 330.000Hz (-25.00%) gain@target 0.019 gain@1.15x 0.028 (half-bin 23.43 Hz)
+FAIL   H note-change -> 1000 held 1 s                   tracked 3371.9 kernelPeak 750.000Hz (-25.00%) gain@target 0.158 gain@1.15x 0.286 (half-bin 23.43 Hz)
+FAIL   H note-change -> 3000 held 1 s                   tracked 3363.5 kernelPeak 2250.00Hz (-25.00%) gain@target 5.603 gain@1.15x 5.967 (half-bin 23.43 Hz)
+FAIL   H note-change -> 110 held 1 s                    tracked 3364.2 kernelPeak 82.5000Hz (-25.00%) gain@target 0.006 gain@1.15x 0.008 (half-bin 23.43 Hz)
+
+PROBE-FAILS=26
+== t_2d6c6fa5 note-follow probe (fs=48000) ==
+
+-- A: reproduce probe9 (current semantics, naive 60-harmonic saw amp .3) --
+   220 ->   233.1 ( 1.0 semis): locked 440.1 follow NEVER(4s) after4s 441.6
+   220 ->   246.9 ( 2.0 semis): locked 440.1 follow NEVER(4s) after4s 443.3
+   220 ->   277.2 ( 4.0 semis): locked 440.1 follow NEVER(4s) after4s 446.8
+   220 ->   440.0 (12.0 semis): locked 440.1 follow 0 ms after4s 465.5
+   220 ->   659.3 (19.0 semis): locked 440.1 follow NEVER(4s) after4s 491.1
+   220 ->   880.0 (24.0 semis): locked 440.1 follow NEVER(4s) after4s 518.0
+
+-- B: candidate sweep, follow from 220 (4-partial saw, window 4 s) --
+  [alpha-only f4]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+  [alpha+relock f4 m0]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+  [alpha+relock f2 m1]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+  [alpha+relock f2 m1 fft]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+  [alpha+relock f2 m0]
+      1.0 semis -> NEVER
+      2.0 semis -> NEVER
+      3.0 semis -> NEVER
+      4.0 semis -> NEVER
+      6.0 semis -> NEVER
+      8.0 semis -> NEVER
+     12.0 semis ->     0 ms
+     16.0 semis -> NEVER
+     19.0 semis -> NEVER
+     24.0 semis -> NEVER
+     -1.0 semis (down) -> NEVER
+     -4.0 semis (down) -> NEVER
+     -12.0 semis (down) -> NEVER
+FAIL   B follow table                                   all followed, worst n/a
+
+-- C: gap re-acquire (220 held 1 s, silence G, then 440; tol 2%) --
+  [alpha+relock f4 m0]
+     gap 0.00 s: freq at gap end    440.1 -> follow 0 ms
+     gap 0.10 s: freq at gap end    440.5 -> follow 0 ms
+     gap 0.20 s: freq at gap end    405.3 -> follow NEVER
+     gap 0.30 s: freq at gap end    372.9 -> follow NEVER
+     gap 0.50 s: freq at gap end    315.6 -> follow NEVER
+     gap 0.75 s: freq at gap end    245.8 -> follow NEVER
+     gap 1.00 s: freq at gap end    191.4 -> follow NEVER
+     gap 1.50 s: freq at gap end    126.1 -> follow NEVER
+     gap 2.00 s: freq at gap end     76.5 -> follow NEVER
+FAIL   C gap re-acquire >=0.2 s <=300 ms                worst NEVER
+  [alpha+relock f2 m1]
+     gap 0.00 s: freq at gap end    440.1 -> follow 0 ms
+     gap 0.10 s: freq at gap end    404.9 -> follow NEVER
+     gap 0.20 s: freq at gap end    372.5 -> follow NEVER
+     gap 0.30 s: freq at gap end    342.7 -> follow NEVER
+     gap 0.50 s: freq at gap end    290.0 -> follow NEVER
+     gap 0.75 s: freq at gap end    225.9 -> follow NEVER
+     gap 1.00 s: freq at gap end    175.9 -> follow NEVER
+     gap 1.50 s: freq at gap end    115.9 -> follow NEVER
+     gap 2.00 s: freq at gap end     70.3 -> follow NEVER
+FAIL   C gap re-acquire >=0.2 s <=300 ms                worst NEVER
+  [alpha+relock f2 m1 fft]
+     gap 0.00 s: freq at gap end    440.1 -> follow 0 ms
+     gap 0.10 s: freq at gap end    404.9 -> follow NEVER
+     gap 0.20 s: freq at gap end    372.5 -> follow NEVER
+     gap 0.30 s: freq at gap end    342.7 -> follow NEVER
+     gap 0.50 s: freq at gap end    290.1 -> follow NEVER
+     gap 0.75 s: freq at gap end    225.9 -> follow NEVER
+     gap 1.00 s: freq at gap end    175.9 -> follow NEVER
+     gap 1.50 s: freq at gap end    115.9 -> follow NEVER
+     gap 2.00 s: freq at gap end     70.3 -> follow NEVER
+FAIL   C gap re-acquire >=0.2 s <=300 ms                worst NEVER
+  [alpha+relock f2 m0]
+     gap 0.00 s: freq at gap end    440.1 -> follow 0 ms
+     gap 0.10 s: freq at gap end    440.9 -> follow 0 ms
+     gap 0.20 s: freq at gap end    405.8 -> follow NEVER
+     gap 0.30 s: freq at gap end    373.3 -> follow NEVER
+     gap 0.50 s: freq at gap end    316.0 -> follow NEVER
+     gap 0.75 s: freq at gap end    246.0 -> follow NEVER
+     gap 1.00 s: freq at gap end    191.6 -> follow NEVER
+     gap 1.50 s: freq at gap end    126.3 -> follow NEVER
+     gap 2.00 s: freq at gap end     76.6 -> follow NEVER
+FAIL   C gap re-acquire >=0.2 s <=300 ms                worst NEVER
+
+-- D: no regression (alpha+relock f2 m1) --
+FAIL   D1 fresh tracker acquires 311 <= 500 ms          NEVER
+     gap 0.30 s held: no (base 880.4, end 811.8)
+     gap 0.60 s held: no (base 880.4, end 811.8)
+     gap 0.90 s held: no (base 880.4, end 811.8)
+FAIL   D2 held through unvoiced gaps <=0.9 s (3%)       
+FAIL   D3 sustained 440 pure within 0.5%                880.346694 Hz
+
+-- E: range accuracy, fresh tracker, pure tones, 1.2 s hold (tol 1%) --
+FAIL   f4 m0 (current)                                  worst 100.2% err: 110:220.244 220:440.216 311:622.408 1000:2000.42 2500:999.961 3200:924.735 3400:1719.83 3520:2430.21 3700:1516.21 3900:702.464 4000:1999.99
+FAIL   f4 m1                                            worst 100.0% err: 110:0.00000 220:440.216 311:622.096 1000:2000.42 2000:3999.58 2500:999.961 3200:924.735 3400:1719.83 3520:2430.21 3700:1516.21 3900:0.00000
+FAIL   f2 m0                                            worst 100.2% err: 110:220.243 220:440.205 311:622.061 1000:2000.50 2500:1251.64 3200:2142.79 3700:1848.72 3900:2621.22 4000:2666.66
+FAIL   f2 m1                                            worst 100.1% err: 110:0.00000 220:440.205 311:622.384 1000:2000.50 2000:3999.99 2500:1251.64 3200:2142.79 3700:1848.72
+FAIL   f2 m1 fft                                        worst 100.1% err: 110:0.00000 220:440.205 311:622.565 1000:2000.50 2000:3999.99 2500:1251.64 3200:2142.79 3700:1848.72
+FAIL   f3 m1                                            worst 100.1% err: 110:0.00000 220:440.209 311:622.332 1000:2000.46 2000:3999.82 2500:1243.97 3000:1999.96 3400:2279.52 3520:1772.94 3700:1231.21 3900:3993.58
+FAIL   f2 m1 logpar                                     worst 100.0% err: 110:0.00000 220:440.206 311:622.056 1000:2000.53 2000:3999.99 2500:1251.64 3200:2142.79 3700:1848.72
+   harmonic materials (f2 m1):
+       220 Hz 6-partial ->      440.1 (+100.05%)  <-- >1%
+       440 Hz 6-partial ->      880.3 (+100.08%)  <-- >1%
+      1000 Hz 4-partial ->     2000.4 (+100.04%)  <-- >1%
+      2500 Hz 3-partial ->     1252.5 (-49.90%)  <-- >1%
+      3000 Hz 3-partial ->     3000.0 (+0.00%)
+      3520 Hz 3-partial ->     3488.7 (-0.89%)
+      3900 Hz 3-partial ->     3940.2 (+1.03%)  <-- >1%
+      3520 Hz 4-partial ->     3488.7 (-0.89%)
+      3900 Hz 5-partial ->     3940.1 (+1.03%)  <-- >1%
+
+-- F: relock confirmation resists a single noisy frame --
+FAIL   F single noisy frame does not snap kernel        before 440.20 during 3000.4 after 440.42
+
+-- G: cost per tracker-second (220 Hz saw, 10 s) --
+     f4 m0 direct      57.89 ms / 10 s audio (5.789 ms/s)
+     f2 m1 direct     128.28 ms / 10 s audio (12.828 ms/s)
+     f2 m1 fft         77.38 ms / 10 s audio (7.738 ms/s)
+
+-- H: band-level SpectralEngine note-change (kernel DTFT peak tol 2%) --
+FAIL   H1 first note 220 kernel at 220                  tracked 3501.3 kernelPeak 165.000Hz (-25.00%) gain@target 0.008 gain@1.15x 0.008 (half-bin 23.43 Hz)
+FAIL   H note-change -> 311 held 1 s                    tracked 3454.3 kernelPeak 233.250Hz (-25.00%) gain@target 0.013 gain@1.15x 0.016 (half-bin 23.43 Hz)
+FAIL   H note-change -> 440 held 1 s                    tracked 3409.2 kernelPeak 330.000Hz (-25.00%) gain@target 0.019 gain@1.15x 0.028 (half-bin 23.43 Hz)
+FAIL   H note-change -> 1000 held 1 s                   tracked 3371.9 kernelPeak 750.000Hz (-25.00%) gain@target 0.158 gain@1.15x 0.286 (half-bin 23.43 Hz)
+FAIL   H note-change -> 3000 held 1 s                   tracked 3363.5 kernelPeak 2250.00Hz (-25.00%) gain@target 5.603 gain@1.15x 5.967 (half-bin 23.43 Hz)
+FAIL   H note-change -> 110 held 1 s                    tracked 3364.2 kernelPeak 82.5000Hz (-25.00%) gain@target 0.006 gain@1.15x 0.008 (half-bin 23.43 Hz)
+
+PROBE-FAILS=26

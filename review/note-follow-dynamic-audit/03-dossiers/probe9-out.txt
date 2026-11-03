@@ -1,0 +1,16 @@
+== auto note-change follow by interval (PitchTracker in isolation, fs=48000) ==
+   from Hz        to Hz     interval      follow ms    f after 4 s
+     220.0        233.1          1.0      NEVER(4s)          220.1  (locked 219.9)
+     220.0        246.9          2.0      NEVER(4s)          220.3  (locked 219.9)
+     220.0        277.2          4.0      NEVER(4s)          220.7  (locked 219.9)
+     220.0        440.0         12.0      NEVER(4s)          223.2  (locked 219.9)
+     220.0        659.3         19.0      NEVER(4s)          226.6  (locked 219.9)
+     220.0        880.0         24.0      NEVER(4s)          229.8  (locked 219.9)
+
+== same test with smoothing explicitly set to 60 ms ==
+     220.0        233.1          1.0      NEVER(4s)          220.1
+     220.0        246.9          2.0      NEVER(4s)          220.3
+     220.0        277.2          4.0      NEVER(4s)          220.7
+     220.0        440.0         12.0      NEVER(4s)          223.2
+     220.0        659.3         19.0      NEVER(4s)          226.6
+     220.0        880.0         24.0      NEVER(4s)          229.8
