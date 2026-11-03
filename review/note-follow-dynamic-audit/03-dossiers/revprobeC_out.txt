@@ -1,0 +1,54 @@
+== C1 sampled-sequence periodicity proof (SAW12 naive, 48 kHz synthesis) ==
+ok     C1 3520 naive saw samples are exactly 320.000000 Hz periodic x[i]==x[i+150] maxdiff 5.97e-11 (= 320.00 Hz exact); nearest-int true-period lag 14 maxdiff 3.58
+    spectrum (Goertzel mag) of the fed block at residue multiples of 320 Hz:
+         320 Hz    0.000000
+         640 Hz    0.000000
+         960 Hz    0.000000
+        1280 Hz    0.000000
+        1600 Hz    0.000000
+        1920 Hz    0.000000
+        2240 Hz    0.000000
+        2560 Hz    0.000000
+        2880 Hz    0.000000
+        3200 Hz    0.000000
+        3520 Hz    0.300000   <- comb line present
+        3840 Hz    0.000000
+        4160 Hz    0.000000
+ok     C1 fed-block spectrum is supported exactly on the residue comb and contains the target as one line off-comb energy max 8.18e-14; comb occupied k=11..73 (res 320 Hz); energy AT 3520 Hz: 0.3000
+ok     C1 3900 naive saw samples are exactly 300.000000 Hz periodic x[i]==x[i+160] maxdiff 7.43e-11 (= 300.00 Hz exact); nearest-int true-period lag 12 maxdiff 3.39
+    spectrum (Goertzel mag) of the fed block at residue multiples of 300 Hz:
+         300 Hz    0.000000
+         600 Hz    0.000000
+         900 Hz    0.000000
+        1200 Hz    0.300000   <- comb line present
+        1500 Hz    0.000000
+        1800 Hz    0.000000
+        2100 Hz    0.000000
+        2400 Hz    0.000000
+        2700 Hz    0.000000
+        3000 Hz    0.000000
+        3300 Hz    0.000000
+        3600 Hz    0.000000
+        3900 Hz    0.300000   <- comb line present
+ok     C1 fed-block spectrum is supported exactly on the residue comb and contains the target as one line off-comb energy max 1.18e-13; comb occupied k=4..78 (res 300 Hz); energy AT 3900 Hz: 0.3000
+
+== C2 fresh acquisition, BAND-LIMITED saw (partials capped < 20 kHz) ==
+ok     C2 acquire 110 Hz <=1%                           follow 100 ms (<=300), settled 110.04 Hz (<=1% tol on 110)
+ok     C2 acquire 220 Hz <=1%                           follow 100 ms (<=300), settled 220.01 Hz (<=1% tol on 220)
+ok     C2 acquire 311 Hz <=1%                           follow 100 ms (<=300), settled 311.03 Hz (<=1% tol on 311)
+ok     C2 acquire 440 Hz <=1%                           follow 100 ms (<=300), settled 439.97 Hz (<=1% tol on 440)
+ok     C2 acquire 1000 Hz <=1%                          follow 100 ms (<=300), settled 999.93 Hz (<=1% tol on 1000)
+ok     C2 acquire 3000 Hz <=1%                          follow 100 ms (<=300), settled 2999.74 Hz (<=1% tol on 3000)
+ok     C2 acquire 3520 Hz <=1%                          follow 100 ms (<=300), settled 3540.49 Hz (<=1% tol on 3520)
+ok     C2 acquire 3900 Hz <=1%                          follow 100 ms (<=300), settled 3914.85 Hz (<=1% tol on 3900)
+
+== C3 note-change follow 220 -> 698.46 / 739.99 / 783.99 (band-limited saw) ==
+ok     C3 20 sem 220 -> 698.46 (band-limited)           pre 220.0 -> follow 80 ms, @4s 698.25 Hz
+ok     C3 21 sem 220 -> 739.99 (band-limited)           pre 220.0 -> follow 80 ms, @4s 739.37 Hz
+ok     C3 22 sem 220 -> 783.99 (band-limited)           pre 220.0 -> follow 80 ms, @4s 784.01 Hz
+
+== C4 tracker behavior on the aliased naive material (documents revprobeA A1/A6 3520/3900 rows) ==
+ok     C4 3520 naive saw -> tracker locks its exact comb residue settled 320.06 Hz = residue 320 Hz of the fed comb (expected for post-alias material)
+ok     C4 3900 naive saw -> tracker locks its exact comb residue settled 299.93 Hz = residue 300 Hz of the fed comb (expected for post-alias material)
+
+PROBE-C-FAILS=0

@@ -1,17 +1,16 @@
-iso_fixed2.cpp
 == probe9 table: 1 s lock 220 -> new pitch, 4 s window, tol 2% ==
-  220 ->  233.1  locked 220.0  follow 80 ms  after4s 230.1
+  220 ->  233.1  locked 220.0  follow 80 ms  after4s 230.2
   220 ->  246.9  locked 220.0  follow 170 ms  after4s 245.7
-  220 ->  277.2  locked 220.0  follow 170 ms  after4s 274.3
-  220 ->  440.0  locked 220.0  follow 170 ms  after4s 439.7
-  220 ->  659.3  locked 220.0  follow 170 ms  after4s 659.6
-  220 ->  880.0  locked 220.0  follow 80 ms  after4s 882.4
-  220 -> 2750.0  locked 220.0  follow 260 ms  after4s 2762.3
-  220 -> 3520.0  locked 220.0  follow 260 ms  after4s 3466.4
-  220 -> 3900.0  locked 220.0  follow 260 ms  after4s 3974.8
+  220 ->  277.2  locked 220.0  follow 170 ms  after4s 274.5
+  220 ->  440.0  locked 220.0  follow 80 ms  after4s 439.8
+  220 ->  659.3  locked 220.0  follow 80 ms  after4s 658.3
+  220 ->  880.0  locked 220.0  follow 80 ms  after4s 881.8
+  220 -> 2750.0  locked 220.0  follow 80 ms  after4s 2765.0
+  220 -> 3520.0  locked 220.0  follow 170 ms  after4s 3559.0
+  220 -> 3900.0  locked 220.0  follow 80 ms  after4s 3934.4
 
 == probe10 table: 220 held 1 s, silence G, then 440 for 2 s, tol 2% ==
-  gap 0.00 s  atGapEnd    220.0  440 acquired 170 ms
+  gap 0.00 s  atGapEnd    220.0  440 acquired 80 ms
   gap 0.10 s  atGapEnd    202.4  440 acquired 70 ms
   gap 0.20 s  atGapEnd    186.2  440 acquired 60 ms
   gap 0.30 s  atGapEnd    171.3  440 acquired 50 ms
@@ -20,22 +19,22 @@ iso_fixed2.cpp
   gap 2.00 s  atGapEnd     35.1  440 acquired 60 ms
 
 == held-note across short gaps (440 held, gap G, 440 resumes) ==
-  gap 0.10  base   439.92  gapEnd   404.72  after1s 439.97
-  gap 0.30  base   439.92  gapEnd   342.56  after1s 439.92
-  gap 0.60  base   439.92  gapEnd   266.75  after1s 439.97
-  gap 1.00  base   439.92  gapEnd   175.81  after1s 439.97
+  gap 0.10  base   439.96  gapEnd   404.76  after1s 440.01
+  gap 0.30  base   439.96  gapEnd   342.59  after1s 439.97
+  gap 0.60  base   439.96  gapEnd   266.77  after1s 440.01
+  gap 1.00  base   439.96  gapEnd   175.83  after1s 440.01
 
 == fresh first-note acquisition ==
-  440 fresh -> 439.918 Hz (clarity 0.990)
-  311 fresh -> 310.990 Hz
-  110 fresh -> 109.962 Hz
+  440 fresh -> 439.962 Hz (clarity 1.000)
+  311 fresh -> 310.989 Hz
+  110 fresh -> 110.003 Hz
 
 == noisy single frame after lock (220 held, 0.19 s of 1500 Hz) ==
   before 220.0 during 1499.8 after 220.1
 
 == high-frequency pure tones, fresh + note-change, tol 1% ==
-  220 ->  1046.5 fresh-change follow 80 ms  after3s   1051.1
-  220 ->  2093.0 fresh-change follow 170 ms  after3s   2093.5
-  220 ->  2750.0 fresh-change follow 170 ms  after3s   2753.3
-  220 ->  3520.0 fresh-change follow 170 ms  after3s   3514.1
-  220 ->  3900.0 fresh-change follow 260 ms  after3s   3907.6
+  220 ->  1046.5 fresh-change follow 80 ms  after3s   1046.5
+  220 ->  2093.0 fresh-change follow 80 ms  after3s   2094.2
+  220 ->  2750.0 fresh-change follow 80 ms  after3s   2752.3
+  220 ->  3520.0 fresh-change follow 80 ms  after3s   3519.1
+  220 ->  3900.0 fresh-change follow 260 ms  after3s   3886.0

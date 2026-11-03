@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include <vector>
 #ifdef PT_DEBUG
 #include <cstdio>
@@ -79,6 +80,12 @@ public:
     bool voiced() const { return freq_ > 0.0; }
 
 private:
+#ifdef PT_DEBUG
+    static int debugLevel() {
+        static int lvl = [] { const char* d = getenv("PT_DEBUG"); return d ? d[0] : 0; }();
+        return lvl;
+    }
+#endif
     void analyseFrame() {
         // newest frame at history index (writePos_-1), oldest at writePos_
         const int N = frameSize_;
@@ -147,6 +154,10 @@ private:
         // against the raw lag-1 value would reject legitimate peaks: the ACF is
         // always descending near lag 1, and lag 1 is never a local maximum.)
         int peak = -1; double peakVal = 0.0, bestPeak = 0.0;
+        auto interiorMax = [&](int lag) {
+            double a = ac_[static_cast<size_t>(lag - 1)], b = ac_[static_cast<size_t>(lag)], c = ac_[static_cast<size_t>(lag + 1)];
+            return b > a && b >= c;
+        };
         // The first scanned lag is a peak candidate too. A quasi-periodic tone
         // whose period lands on minLag (top of range, e.g. 3900 Hz) has its first
         // maximum there and no interior one. The ascent test (rising from the
@@ -155,87 +166,225 @@ private:
         // through minLag..true-period and is not selected; a 3900 tone rises
         // into lag 6 and is.
         bool ascMin = ac_[static_cast<size_t>(minLag)] > ac_[static_cast<size_t>(minLag + 1)];
-        if (ascMin && ac_[static_cast<size_t>(minLag)] > ac_[static_cast<size_t>(minLag - 1)]) {
-            peak = minLag; peakVal = ac_[static_cast<size_t>(minLag)]; bestPeak = peakVal;
+        bool boundaryPeak = ascMin && ac_[static_cast<size_t>(minLag)] > ac_[static_cast<size_t>(minLag - 1)];
+        // Octave-safe peak pick — TWO passes. The pick rule is relative to the
+        // best local maximum, but the old single-pass form pre-committed a
+        // boundary peak (and its bestPeak) before the interior scan ran: a tiny
+        // boundary wiggle hijacked the pick — a fresh 1000 Hz saw frame reads
+        // ac[6] = -0.03 (technically a boundary local max) while the true
+        // period at lag 24 correlates at 1.000 — every frame then decayed on
+        // the -0.03 peak and the tracker never acquired. Pass 1 finds the
+        // global best local maximum (boundary candidate included); pass 2 takes
+        // the FIRST candidate within 90% of it, which is the true period.
+        // (First-peak-above-threshold would snap to a pure sine's half-period
+        // maxima; best-relative-peak would land on an arbitrary multiple.)
+        if (boundaryPeak) bestPeak = ac_[static_cast<size_t>(minLag)];
+        for (int lag = minLag + 1; lag < maxLag; ++lag)
+            if (interiorMax(lag) && ac_[static_cast<size_t>(lag)] > bestPeak)
+                bestPeak = ac_[static_cast<size_t>(lag)];
+        if (boundaryPeak && ac_[static_cast<size_t>(minLag)] > 0.5 &&
+            ac_[static_cast<size_t>(minLag)] >= 0.9 * bestPeak) {
+            peak = minLag; peakVal = ac_[static_cast<size_t>(minLag)];
         }
-        for (int lag = minLag + 1; lag < maxLag; ++lag) {
-            double a = ac_[static_cast<size_t>(lag - 1)], b = ac_[static_cast<size_t>(lag)], c = ac_[static_cast<size_t>(lag + 1)];
-            if (b > a && b >= c) {
-                if (b > bestPeak) bestPeak = b;
-                if (peak < 0 && b > 0.5 && b >= 0.9 * bestPeak) { peak = lag; peakVal = b; }
+        for (int lag = minLag + 1; peak < 0 && lag < maxLag; ++lag) {
+            if (interiorMax(lag) && ac_[static_cast<size_t>(lag)] > 0.5 &&
+                ac_[static_cast<size_t>(lag)] >= 0.9 * bestPeak) {
+                peak = lag; peakVal = ac_[static_cast<size_t>(lag)];
             }
         }
         // Boundary case: the true period sits at or below the very first lag
         // (highest pitch in range) so no interior local maximum exists. The lag
         // sequence is then monotonically descending; adopt the oldest scanned lag.
-        if (peak < 0 && maxLag > minLag && ac_[static_cast<size_t>(minLag)] > ac_[static_cast<size_t>(minLag + 1)]) {
+        if (peak < 0 && maxLag > minLag && ascMin) {
             peak = minLag; peakVal = ac_[static_cast<size_t>(minLag)];
         }
-        if (peak < 0) { decayTo(0.0); return; }
-        // Reliability floor. With fast per-frame smoothing, a single low-confidence
-        // frame — e.g. the boundary frame half-filled with the previous note and half
-        // with silence, whose autocorrelation reports a spurious high frequency —
-        // would drag the held pitch hundreds of Hz before the next note even starts.
-        // Frames below the floor keep the held value (decay holds it at ×0.92/frame)
-        // and must not reset the hold counter; trusted frames below still decay.
-        if (peakVal < reliabilityFloor_) { decayTo(0.0); return; }
+#ifdef PT_DEBUG
+        if (debugLevel() >= '3') {
+            printf("[cand] win %d..%d%s", minLag, maxLag, trackMode ? " track" : "");
+            if (ascMin && ac_[static_cast<size_t>(minLag)] > ac_[static_cast<size_t>(minLag - 1)])
+                printf(" L%d(%.3f*)", minLag, ac_[static_cast<size_t>(minLag)]);
+            double bp = 0.0; int shown = 0;
+            for (int lag = minLag + 1; lag < maxLag; ++lag) {
+                double a = ac_[static_cast<size_t>(lag - 1)], b = ac_[static_cast<size_t>(lag)], c = ac_[static_cast<size_t>(lag + 1)];
+                if (b > a && b >= c) {
+                    if (b > bp) bp = b;
+                    if (b > 0.25 && shown < 12) { printf(" L%d(%.3f)", lag, b); ++shown; }
+                }
+            }
+            printf(" best=%.3f pick=%d(%.3f)\n", bp, peak, peakVal);
+        }
+#endif
+        if (peak < 0) {
+#ifdef PT_DEBUG
+            if (debugLevel() >= '3') printf("[ana] -> DECAY peak<0\n");
+#endif
+            decayTo(0.0); return;
+        }
+        // Reliability floor is enforced AFTER the raw refinement below. At the
+        // top of the pitch range the coarse 24 kHz lag grid cannot self-correlate
+        // a fractional-sample period across 12 harmonics (a perfect 740 Hz saw
+        // frame reads <= 0.86 there), so coarse peakVal alone is not the trust
+        // test — the raw-stream correlation at the exact fractional period is.
+        // Frames that fail BOTH measures keep the held value (decayTo holds it
+        // at ×0.92/frame) and must not reset the hold counter.
 
         // parabolic interpolation around the peak
         double a = ac_[static_cast<size_t>(peak - 1)], b = ac_[static_cast<size_t>(peak)], c = ac_[static_cast<size_t>(peak + 1)];
         double denom = (a - 2.0 * b + c);
         double shift = std::fabs(denom) > 1e-12 ? 0.5 * (a - c) / denom : 0.0;
         shift = std::clamp(shift, -1.0, 1.0);
-        double f = downsampleRate_ / (peak + shift);
-        // Fractional-period refinement by correlating the RAW stream directly
-        // (short periods, trusted frames only). The 24 kHz ACF grid carries only
-        // 6-12 samples per period at the top of the range; any interpolation of
-        // ac_ (parabolic or fold) biases toward integer lags — a 3900 Hz sine
-        // (period 6.15 at 24k) reads best at exactly lag 6 and lands at 4000 Hz,
-        // a 2.6% error. At the raw rate the same tone has 12.3 samples per period,
-        // and 4-point Lagrange interpolation is accurate to ~0.1%, so scanning
-        // fractional lags in a +-1-sample window around 2*(peak+shift) and taking
-        // the raw correlation maximum recovers the true period without grid
-        // quantisation. The window is too narrow to reach the half-period octave
-        // trap, and the scan includes the anchor itself, so it can only refine.
-        if (peak < 12 && peakVal >= reliabilityFloor_ && rawSize_ > 64) {
-            const int W = std::min(rawSize_, static_cast<int>(40.0 * 2.0 * (peak + 1)));
-            const int base = (rawPos_ - W + 2 * rawSize_) % rawSize_;
-            const double anchor = 2.0 * (peak + shift);
-            double bestScore = -1e30, bestTau = anchor;
-            for (int k = 0; k <= 55; ++k) {
-                const double tau = anchor + (k - 27) * 0.04;
-                if (tau < 2.5) continue;
-                double score = 0.0;
-                for (int i = 1; i + tau < W - 2; ++i) {
-                    const int n = static_cast<int>(tau) + i;
-                    const double t = (tau + i) - n;
-                    const double a0 = raw_[static_cast<size_t>((base + n - 1) % rawSize_)];
-                    const double a1 = raw_[static_cast<size_t>((base + n    ) % rawSize_)];
-                    const double a2 = raw_[static_cast<size_t>((base + n + 1) % rawSize_)];
-                    const double a3 = raw_[static_cast<size_t>((base + n + 2) % rawSize_)];
-                    const double v = a0 * (-t * (t - 1.0) * (t - 2.0) / 6.0)
-                                   + a1 * ((t + 1.0) * (t - 1.0) * (t - 2.0) / 2.0)
-                                   + a2 * (-t * (t + 1.0) * (t - 2.0) / 2.0)
-                                   + a3 * (t * (t + 1.0) * (t - 1.0) / 6.0);
-                    score += raw_[static_cast<size_t>((base + i) % rawSize_)] * v;
+        const double fCoarse = downsampleRate_ / (peak + shift);
+        // Trust AND refinement via correlation of the RAW stream at the exact
+        // fractional period. Two reasons this replaces the coarse-ACF gate:
+        //  (1) Resolution. The 24 kHz lag grid carries only 6-12 samples per
+        //      period at the top of the range; integer lags cannot align a
+        //      fractional-sample period across 12 harmonics, so a perfect
+        //      740 Hz saw frame (raw period 64.8656 samples) reads at most
+        //      0.86 there — under the floor forever, and the tracker parks on
+        //      the previous note or decays to 0. At the raw 48 kHz rate,
+        //      4-point Lagrange interpolation aligns the true tau and the same
+        //      frame reads ~1.0. The scan is +-1 raw sample around the anchor,
+        //      so it can only refine, never jump an octave.
+        //  (2) Octave disambiguation. Raw correlation is ~1.0 at EVERY integer
+        //      multiple of the true period (740 Hz: tau 64.87, 129.7, 194.6…),
+        //      so a trusted peak at lag 65 must descend through its sub-harmonic
+        //      divisors (peak/k and peak/k+1 for k = 2..8, gated by a coarse-ACF
+        //      sniff >= 0.55 to keep cost near zero on held notes) and adopt the
+        //      SMALLEST lag whose raw correlation is trusted. That is the true
+        //      period: a stale harmonic remnant (698 Hz note read as 3x220 =
+        //      660 at lag 109) or an octave-doubled pick (784 read at lag 61)
+        //      collapses to its real fundamental instead of being adopted.
+        double fRefined = 0.0, rawTrust = -1.0;
+        if (rawSize_ > 64) {
+            auto rawScan = [&](int lag, double coarseShift, bool fast) -> std::pair<double, double> {
+                const double anchor = 2.0 * (lag + coarseShift);
+                int W = fast ? static_cast<int>(16.0 * anchor + 64.0)
+                             : (lag < 12 ? static_cast<int>(40.0 * 2.0 * (lag + 1))
+                                         : std::max(640, static_cast<int>(12.0 * anchor + 128.0)));
+                W = std::min(rawSize_, W);
+                if (anchor + 1.5 >= W - 3) return { 0.0, -1.0 };
+                const int base = (rawPos_ - W + 2 * rawSize_) % rawSize_;
+                double energy = 0.0;
+                for (int i = 0; i < W; ++i) { const double v = raw_[static_cast<size_t>((base + i) % rawSize_)]; energy += v * v; }
+                if (energy <= 1e-12) return { 0.0, -1.0 };
+                if (anchor + 6.0 >= W) return { 0.0, -1.0 };
+                // Interpolate BOTH correlation arms at a common sub-grid phase.
+                // Interpolating only the lagged arm smears the sawtooth's single
+                // discontinuity asymmetrically; the score's argmax lands up to a
+                // quarter sample off the true period (~+2% at the top of the
+                // range: 3900 Hz read as 3979.8). With identical 4-point kernels
+                // on both arms the kernel distortion is common-mode: the score
+                // becomes the ACF of one consistent reconstruction of the stream
+                // and peaks exactly at that reconstruction's period, with the
+                // normalized peak at 1.0. Arm A (phase phi) is tau-independent:
+                // precompute it, along with its energy for trust normalization.
+                const double phi = 0.25;
+                const double wa0 = -phi * (phi - 1.0) * (phi - 2.0) / 6.0;
+                const double wa1 = (phi + 1.0) * (phi - 1.0) * (phi - 2.0) / 2.0;
+                const double wa2 = -phi * (phi + 1.0) * (phi - 2.0) / 2.0;
+                const double wa3 = phi * (phi + 1.0) * (phi - 1.0) / 6.0;
+                const int hiA = W - 3;                 // last i where arm A fits
+                std::vector<double> armA(static_cast<size_t>(hiA));
+                std::vector<double> armPSq(static_cast<size_t>(hiA));  // prefix sums of A^2
+                double armEnergy = 0.0;
+                for (int i = 1; i < hiA; ++i) {
+                    const double a = wa0 * raw_[static_cast<size_t>((base + i - 1) % rawSize_)]
+                                   + wa1 * raw_[static_cast<size_t>((base + i    ) % rawSize_)]
+                                   + wa2 * raw_[static_cast<size_t>((base + i + 1) % rawSize_)]
+                                   + wa3 * raw_[static_cast<size_t>((base + i + 2) % rawSize_)];
+                    armA[static_cast<size_t>(i)] = a;
+                    armEnergy += a * a;
+                    armPSq[static_cast<size_t>(i)] = armEnergy;
                 }
-                if (score > bestScore) { bestScore = score; bestTau = tau; }
+                if (armEnergy <= 1e-12) return { 0.0, -1.0 };
+                const double step = fast ? 0.27 : std::max(0.04, 0.0007 * anchor);
+                const int npts = static_cast<int>(std::round(2.16 / step));
+                double bestScore = -1e30, bestTau = anchor;
+                for (int k = 0; k <= npts; ++k) {
+                    const double tau = anchor - 1.08 + k * step;
+                    if (tau < 2.5) continue;
+                    const double off = phi + tau;
+                    const int m0 = static_cast<int>(off);
+                    const double u = off - m0;
+                    const double wb0 = -u * (u - 1.0) * (u - 2.0) / 6.0;
+                    const double wb1 = (u + 1.0) * (u - 1.0) * (u - 2.0) / 2.0;
+                    const double wb2 = -u * (u + 1.0) * (u - 2.0) / 2.0;
+                    const double wb3 = u * (u + 1.0) * (u - 1.0) / 6.0;
+                    const int hi = std::min(hiA, W - 2 - m0);
+                    if (hi <= 2) continue;
+                    const double aE = armPSq[static_cast<size_t>(hi - 1)];
+                    if (aE <= 1e-12) continue;
+                    double score = 0.0, bE = 0.0;
+                    for (int i = 1; i < hi; ++i) {
+                        const double b = wb0 * raw_[static_cast<size_t>((base + i + m0 - 1) % rawSize_)]
+                                       + wb1 * raw_[static_cast<size_t>((base + i + m0    ) % rawSize_)]
+                                       + wb2 * raw_[static_cast<size_t>((base + i + m0 + 1) % rawSize_)]
+                                       + wb3 * raw_[static_cast<size_t>((base + i + m0 + 2) % rawSize_)];
+                        score += armA[static_cast<size_t>(i)] * b;
+                        bE += b * b;
+                    }
+                    if (bE <= 1e-12) continue;
+                    // Correlation coefficient over the EXACT overlap window.
+                    // Un-normalized scores let edge-phase luck beat the true
+                    // period by up to ~14% of one period's energy (3000 Hz was
+                    // read as 3045). The normalized score is <=1 with equality
+                    // only when the two arms are the same reconstruction
+                    // shifted by a true period multiple, so the argmax is the
+                    // grid point nearest the real period, and the trust peak
+                    // reads exactly 1.0 at that point.
+                    const double norm = score / std::sqrt(aE * bE);
+                    if (norm > bestScore) { bestScore = norm; bestTau = tau; }
+                }
+                return { sampleRate_ / bestTau, bestScore };
+            };
+            auto scan = rawScan(peak, shift, false);
+            fRefined = scan.first; rawTrust = scan.second;
+            if (peak >= 12 && rawTrust >= reliabilityFloor_) {
+                int chosen = peak; double fChosen = fRefined, rChosen = rawTrust;
+                for (int k = 2; k <= 8; ++k) {
+                    const int baseLag = peak / k;
+                    if (baseLag < 6) break;
+                    for (const int cand : { baseLag, baseLag + 1 }) {
+                        if (cand < 6 || ac_[static_cast<size_t>(cand)] < 0.55) continue;
+                        auto probe = rawScan(cand, 0.0, true);
+                        if (probe.second < reliabilityFloor_) continue;
+                        auto full = rawScan(cand, 0.0, false);
+                        if (full.second < reliabilityFloor_) continue;
+                        chosen = cand; fChosen = full.first; rChosen = full.second;
+#ifdef PT_DEBUG
+                        if (debugLevel() >= '3') printf("[descend] k=%d lag=%d r=%.3f\n", k, cand, full.second);
+#endif
+                    }
+                }
+                peak = chosen; fRefined = fChosen; rawTrust = rChosen;
             }
-            f = sampleRate_ / bestTau;
         }
-        if (f < minHz_ || f > maxHz_) { decayTo(0.0); return; }
+        if (peakVal < reliabilityFloor_ && rawTrust < reliabilityFloor_) {
+#ifdef PT_DEBUG
+            if (debugLevel() >= '3') printf("[ana] -> DECAY untrusted coarse=%.3f raw=%.3f\n", peakVal, rawTrust);
+#endif
+            decayTo(0.0); return;
+        }
+        double f = (rawTrust >= reliabilityFloor_) ? fRefined : fCoarse;
+        if (f < minHz_ || f > maxHz_) {
+#ifdef PT_DEBUG
+            if (debugLevel() >= '3') printf("[ana] -> DECAY fringe f=%.1f\n", f);
+#endif
+            decayTo(0.0); return;
+        }
 
         heldFrames_ = 0;
-        clarity_ = peakVal;
+        clarity_ = std::max(peakVal, rawTrust);
 #ifdef PT_DEBUG
         printf("[ana] -> peak=%d(%.3f) f=%.2f freq_=%.2f\n", peak, peakVal, f, freq_);
 #endif
         if (freq_ <= 0.0) { freq_ = f; return; }
-        // Relock snap. A trusted frame (peakVal >= reliabilityFloor_, enforced above)
-        // that disagrees with the held pitch by more than half an octave is a note
-        // change, not vibrato: adopt it outright. Low-confidence frames are already
-        // diverted to decay, so a single noisy mixed-content frame cannot jump the
-        // kernel through this path.
+        // Relock snap. A trusted frame (peakVal or the raw-correlation trust
+        // >= reliabilityFloor_, enforced above) that disagrees with the held
+        // pitch by more than half an octave is a note change, not vibrato:
+        // adopt it outright. Untrusted frames are already diverted to decay,
+        // so a single noisy mixed-content frame cannot jump the kernel through
+        // this path.
         if (std::fabs(std::log2(f / freq_)) > 0.5) { freq_ = f; return; }
         // `smoothing_` is a TIME CONSTANT in seconds, applied per analysis frame:
         // alpha = 1 - exp(-frameDuration / smoothing_) where a frame spans

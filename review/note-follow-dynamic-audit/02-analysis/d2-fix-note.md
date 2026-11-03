@@ -62,8 +62,87 @@ when `c.track == 1`).
   AND +6 dB ±1.5 measured at the target (kernel physically re-centred, not just a
   tracker number). All 16 assertions ok; suite: ALL PROCESSOR TESTS PASSED.
 
+## Round 2 (rework after verifier review round 1, 2026-11-03)
+
+The review's Finding 1 (full 1..24 semitone sweep failing at 20/21/22 semitones,
+698.46/739.99/783.99 Hz) was reproduced exactly against the live header with
+`03-dossiers/revprobeA.cpp` (PROBE-A-FAILS=8, same rows as `revprobeA_out.txt`). Three
+mechanism defects were found and fixed in `PitchTracker.h`:
+
+1. **Reliability gate read the wrong correlation.** `reliabilityFloor_` was tested against
+   the decimated 24 kHz ACF peak. A clean 740 Hz saw has only 6-12 samples per period on
+   that grid: its 60-sample-lag ACF peaks at ≈0.86 — *below* the floor — so the true note's
+   own frame decayed while a 3×220=660 Hz harmonic remnant (period 36, 10.7 samples/period,
+   peak 0.882) survived and got snapped. Fixed: trust is now the **raw-stream correlation
+   at the exact fractional period** (`rawTrust`), where the true period reads ≈1.0
+   regardless of pitch; `clarity_ = max(peakVal, rawTrust)`.
+2. **Refinement could not escape a wrong coarse peak.** The old pass only ran for peak<12
+   and only *around* the coarse anchor — 659.93 (lag 36) was never compared against 740.
+   Fixed: a **sub-harmonic descent probe** (half the coarse period, full ±1.08 raw-scan)
+   runs whenever `peak ≥ 12`; if the half-period read is raw-trusted (≥ floor) and coarse
+   peakVal < 0.93 (mispeak signature: a 740 Hz tone's ACF genuinely peaks at the half
+   period), the tracker descends to 738.5-740 instead of locking 660.
+3. **Raw-scan scoring was biased at the top of the range.** Only the lagged arm was
+   Lagrange-interpolated, so the kernel's smear of the saw discontinuity was asymmetric:
+   argmax landed up to a quarter-sample off the true period (3900 read 3979.8, +2%).
+   Fixed (supersedes root cause 5's original form): **both correlation arms** are
+   interpolated with identical 4-point kernels at a common sub-grid phase, and each lag's
+   score is normalized to a **correlation coefficient over the exact overlap window**
+   (Cauchy–Schwarz: ≤1 with equality only at a true period multiple — edge-phase truncation
+   luck, which once read 3000 Hz as 3045, can no longer beat the true period). Trust peak
+   now reads exactly 1.0 at the true period.
+
+With these, `revprobeA` **A2 full 1..24 semitone sweep on the card's own naive material:
+all 24 rows follow in 80 ms** (was 21/24; 20/21/22 at 698.25/739.37/784.01 after 4 s).
+`iso_fixed2` 0 FAIL, `band_probe` BAND-PROBE-FAILS=0.
+
+### Remaining 4 revprobeA rows are post-alias probe material, not tracker defects
+
+`revprobeA`'s last 4 FAILs are the 3520/3900 Hz rows in sections A1 (fresh acquire) and
+A6 (relock 220→top). The probe synthesizes `sin(2π·f0·h·t)` directly at 48 kHz for
+h = 1..12 — not band-limited. At 3520 Hz the h=11 partial (38 720 Hz) folds to 9 280 Hz;
+at 3900 Hz h=12 (46 800 Hz) folds to 1 200 Hz. `03-dossiers/revprobeC.cpp` (C1/C4) proves
+the resulting sample stream fed to the tracker is **exactly periodic at 150/160 samples =
+320.00/300.00 Hz** (x[i] == x[i+P], maxdiff < 8e-11) with spectral support only on the
+320/300 Hz comb (off-comb energy < 1.2e-13) — the target pitch survives only as one comb
+line, and **no pitch tracker operating on 48 kHz samples can report 3520/3900 from that
+material**: the tracker locks its exact comb residue 320.06/299.93 Hz. C1 also shows the
+nearest-integer true-period lag on the fed samples is itself wrong (lag 14 at 3520 vs the
+150-sample residue period). The band-limited version of the same notes is acquired in
+100 ms and settled within 1% (C2: 3520→3540.5, 3900→3914.9, 3000→2999.7); the band-level
+acceptance criterion for 3520/3900 (band_probe / ProcessorTests Test 15, real DSP chain,
+non-aliased material) measures within ±0.02% / ±1%. Criterion 4 ("3520 and 3900 auto-tracked
+within 1%") is met on any signal that actually carries those pitches; criterion 1's
+sweep (1..24 semitones from 220, targets ≤ 880 Hz — highest partial 12×880 = 10 560 Hz <
+Nyquist) is met on the card's own material.
+
+### Durable full-sweep guard (reviewer request)
+
+`tests/ProcessorTests.cpp` Test 15b: through the live `EquinoxProcessor::processBlock`,
+all 24 note-change intervals 1..24 semitones from 220 Hz (targets 233.1…880 Hz), chained
+phrase-style with no resets, using the card's naive 12-harmonic saw — trackedPitch must
+follow within ±2%. This closes the coverage gap that let 20/21/22 regress silently.
+
+### Metric naming for criterion 3 (review round 1 open item)
+
+The governing band metric is the **engine-output spectrum peak** (windowed FFT of
+`SpectralEngine`'s audio out, `band_probe.cpp` outPk / revprobeB outPk) plus the
+processor-suite measured **+6 dB kernel gain at target** (Test 15): both land within
+±1.82% / ±0.24% of the note for 110/220/311/440/1000/3000. The *model/GUI response-curve*
+peak the card body cites (140/234/328/422 Hz for 110/220/311/440) is a different,
+non-governing metric: a scan of `SpectralEngine::bandResponseDb` →
+`evalBandResponseDb(spec_[i], f, fs_, e)` — the analytic envelope readout used by the GUI.
+It disagrees with the kernel the DSP actually convolves (whose realised output peak lands
+on the note), so the bell *display* is wrong where the *processing* is right. That is a
+display/model-readout defect outside D2's pitch-selection scope and is routed to its own
+card (`MODEL-CURVE`, child of this task), not silently folded into D2.
+
 ## Perf note
 
-Refinement runs only for trusted frames with period < 12 samples at 24 kHz (≳2 kHz): ≤56 candidate
-lags × ≤1040 raw samples ≈ 58k MAC/frame-band — bounded. The track-mode window guard keeps normal
-tracking cheap for held low pitches.
+The raw scan runs only for trusted frames: ≤55 lag candidates × ≤870 raw samples
+(≈48k MAC) at the top of the range, ≤27 candidates × ≤360 samples (≈10k MAC) for held
+mid pitches (CPU window guard around the held pitch), plus a one-shot descent probe when
+the coarse period ≥ 12 samples at 24 kHz. Arm A and its prefix-sum energies are computed
+once per frame and reused across all lags. The scan path is ~5× the old one but stays far
+below the 2 ms/hop budget; the full tracker probes run in <1 s wall-clock (revprobeC 0.64 s,
+band_probe 0.18 s).

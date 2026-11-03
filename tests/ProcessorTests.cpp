@@ -803,6 +803,61 @@ int main() {
         }
     }
 
+    // ---- Test 15b (D2 round 2 / verifier Finding 1): full 1..24 semitone
+    // note-change sweep through the live auto path. Round 1 passed 8 spot
+    // targets but the verifier's independent sweep caught 698.46 / 739.99 /
+    // 783.99 Hz (20/21/22 semitones) mis-adopting harmonic remnants of the
+    // previous note and frames the coarse ACF grid could not self-certify.
+    // Material is the card's own naive saw (12 harmonics @0.3; highest partial
+    // 12*880 = 10560 Hz < Nyquist, so this material never aliases).
+    // 220 held 1 s, target held 1 s, chained phrase-style (no resets);
+    // asserts trackedPitch within 2% of every one of the 24 targets.
+    {
+        static EquinoxProcessor proc15b;
+        proc15b.setRateAndBufferSizeDetails(sr, block);
+        proc15b.prepareToPlay(sr, block);
+        auto& a15b = proc15b.getAPVTS();
+        auto set15b = [&](const juce::String& id, double v) {
+            auto* p = a15b.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        set15b("en0", 1.0); set15b("freq0", 220.0); set15b("gain0", 6.0);
+        set15b("q0", 4.0);  set15b("bellshape0", 1.0); set15b("asym0", 1.0);
+        set15b("track0", 1.0); set15b("gate0", 0.0);
+
+        MidiBuffer midi15b;
+        long samp15b = 0;
+        auto hold15b = [&](double f0, double durSec) {
+            const int blocks = int(durSec * sr / block);
+            for (int k = 0; k < blocks; ++k) {
+                AudioBuffer<float> b(2, block);
+                for (int i = 0; i < block; ++i) {
+                    const double t = double(samp15b + i) / sr;
+                    float v = 0.0f;
+                    for (int h = 1; h <= 12; ++h) v += float(0.3 * std::sin(2.0 * juce::MathConstants<double>::pi * f0 * h * t));
+                    b.setSample(0, i, v); b.setSample(1, i, v);
+                }
+                samp15b += block;
+                proc15b.processBlock(b, midi15b);
+            }
+        };
+
+        int sweepFails15b = 0;
+        for (int sem = 1; sem <= 24; ++sem) {
+            const double fTgt = 220.0 * std::pow(2.0, double(sem) / 12.0);
+            hold15b(220.0, 1.0);
+            hold15b(fTgt, 1.0);
+            const double tp15b = proc15b.getBank().trackedPitch(0);
+            const bool swOk = std::fabs(tp15b - fTgt) <= 0.02 * fTgt;
+            if (!swOk) ++sweepFails15b;
+            printf("%-6s %-45s (%.1f Hz, want %.1f +/-2%%)\n", swOk ? "ok" : "FAIL",
+                   "D2 sweep note-follow tracked pitch", tp15b, fTgt);
+        }
+        failures += sweepFails15b;
+        printf("%-6s %-45s (%d/24 rows)\n", sweepFails15b == 0 ? "ok" : "FAIL",
+               "D2 full 1..24 semitone auto note-follow sweep", 24 - sweepFails15b);
+    }
+
     proc->releaseResources();
 
     printf(failures == 0 ? "\nALL PROCESSOR TESTS PASSED\n" : "\n%d PROCESSOR TEST(S) FAILED\n", failures);
