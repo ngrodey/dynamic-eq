@@ -587,6 +587,61 @@ int main() {
         check(b36 - b1 > 5.0,  "cut Q: audio resonates at corner",   b36 - b1, 5.0);
     }
 
+    // ---- 18. Sub-bass cut corner regression (t_97d5a941) ----
+    // Parent residual: the fc clamp floor was 1.0 Hz; deep-damped LowCut at the
+    // sub-bass edge of the dial range needs fc < 1 Hz (Q=0.05 slope 12 needs
+    // fc ~= 0.71 Hz for f0 = 20 Hz). The clamp pinned the corner at ~fc/Qp^2
+    // ~= 28 Hz -> 1.75 dB corner drift at 20 Hz and 6.5 dB at 10 Hz.
+    // Fix: fc floor lowered to 0.05 Hz. Contract rows below cover the card's
+    // regression row (LowCut @20 Hz, Q 0.05, slopes 12..96, all supported fs)
+    // plus the internal-caller 10 Hz case, all Q values and the HighCut
+    // mirror, and assert poles stay strictly inside the unit circle.
+    std::printf("\n--- 18. Sub-bass cut corner / fc clamp (t_97d5a941) ---\n");
+    {
+        const double kM3Local = -3.010299956639812;  // 20*log10(1/sqrt(2))
+        const double fss[]  = { 44100.0, 48000.0, 96000.0 };
+        const double slopes[] = { 12.0, 24.0, 36.0, 48.0, 60.0, 72.0, 84.0, 96.0 };
+        const double qs[]     = { 0.05, 0.10, 0.30, 1.0 };
+        double worstSub = 0.0, worstHigh = 0.0, worstPole = 0.0;
+        for (double fsx : fss) {
+            for (double q : qs) {
+                for (double slp : slopes) {
+                    for (double f0 : { 20.0, 10.0 }) {  // 10 Hz: internal callers (below dial min)
+                        BandParams p;
+                        p.type = BandType::LowCut; p.freq = f0; p.slopeDbOct = slp;
+                        p.q = q; p.gainDb = 0.0;
+                        std::vector<BiquadCoeffs> ch;
+                        designFullChain(ch, p, fsx);
+                        worstSub = std::max(worstSub, std::fabs(chainMagDb(ch, f0, fsx) - kM3Local));
+                        for (auto& c : ch) {
+                            if (!std::isfinite(c.b0) || !std::isfinite(c.b1) || !std::isfinite(c.b2)
+                                || !std::isfinite(c.a1) || !std::isfinite(c.a2))
+                                worstPole = 2.0;  // non-finite coefficients flag
+                            // Pole radius from the denominator z^2 + a1 z + a2.
+                            const double disc = c.a1 * c.a1 - 4.0 * c.a2;
+                            const double r = (disc >= 0.0)
+                                ? (std::fabs(c.a1) + std::sqrt(disc)) / 2.0
+                                : std::sqrt(c.a2);
+                            worstPole = std::max(worstPole, r);
+                        }
+                    }
+                    BandParams p;  // HighCut mirror at the top of the dial (fs >= 2*20k)
+                    p.type = BandType::HighCut; p.freq = 20000.0; p.slopeDbOct = slp;
+                    p.q = q; p.gainDb = 0.0;
+                    if (fsx >= 50000.0) {
+                        std::vector<BiquadCoeffs> ch;
+                        designFullChain(ch, p, fsx);
+                        worstHigh = std::max(worstHigh, std::fabs(chainMagDb(ch, 20000.0, fsx) - kM3Local));
+                    }
+                }
+            }
+        }
+        check(worstSub  < 0.5, "LowCut 20/10 Hz corner drift < 0.5 dB (Q 0.05-1, slopes 12-96, fs 44.1/48/96k)",
+              worstSub, 0.5);
+        check(worstHigh < 0.5, "HighCut 20 kHz corner drift < 0.5 dB mirror (fs 96k)", worstHigh, 0.5);
+        check(worstPole < 1.0, "sub-bass deep-damp chain poles strictly inside unit circle", worstPole, 1.0);
+    }
+
     std::printf("\n%s\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED");
     return failures == 0 ? 0 : 1;
 }

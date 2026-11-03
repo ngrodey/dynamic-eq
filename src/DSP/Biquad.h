@@ -180,6 +180,8 @@ inline void addCutSections(std::vector<BiquadCoeffs>& out, double f0, double fs,
     }
     const int n = static_cast<int>(std::ceil(slopeDbOct / 12.0));
     Q = std::clamp(Q, 0.05, 36.0);
+    // Lowest per-section fc the design may use (see clamp below, t_97d5a941).
+    constexpr double kFcMinHz = 0.05;
 
     // Per-section Q. n identical second-order sections peak at
     //   prod_i Qp_i / sqrt(1 - 1/(4 Qp_i^2))  (each needs Qp_i > 1/2 to ring),
@@ -209,7 +211,16 @@ inline void addCutSections(std::vector<BiquadCoeffs>& out, double f0, double fs,
         const double x = (-b + std::sqrt(b * b + 4.0 * A)) / (2.0 * A);
         fc = f0 / std::sqrt(x);
     }
-    fc = std::clamp(fc, 1.0, fs * 0.499);
+    // Floor at 0.05 Hz, not 1 Hz (t_97d5a941): a deeply damped LowCut
+    // (Qp = 0.7071*Q^(1/n), e.g. 0.0354 at Q=0.05 slope 12) puts the chain's
+    // -3.01 dB corner at ~fc/Qp^2-ish distance from fc, so LowCut @20 Hz
+    // needs fc ~= 0.71 Hz. A 1 Hz floor clamped fc, pinned the corner at
+    // ~28 Hz, and degenerated the refinement bracket (both ends < target),
+    // giving 1.75 dB corner drift at 20 Hz and 6.5 dB at 10 Hz. At fc >= 0.05 Hz
+    // coefficients stay well-conditioned (HP uses (1+cos w0): no cancellation)
+    // and poles remain strictly inside the unit circle (r <= 0.999999 at
+    // fs >= 44.1k). The Nyquist ceiling is unchanged.
+    fc = std::clamp(fc, kFcMinHz, fs * 0.499);
 
     // Refine fc against the *digital* cascade so the -3.01 dB point lands at
     // f0 exactly for every Q and slope (bilinear mapping droops the analog
@@ -224,10 +235,10 @@ inline void addCutSections(std::vector<BiquadCoeffs>& out, double f0, double fs,
                 trial.push_back(isLow ? lowPass(f, fs, Qp) : highPass(f, fs, Qp));
             return chainMagDb(trial, f0, fs) - kM3;
         };
-        double lo = std::max(1.0, fc / 8.0), hi = std::min(fs * 0.499, fc * 8.0);
+        double lo = std::max(kFcMinHz, fc / 8.0), hi = std::min(fs * 0.499, fc * 8.0);
         double glo = magAtF0(lo), ghi = magAtF0(hi);
         if (glo * ghi > 0.0) {  // widen once (deep damping pushes fc far away)
-            lo = std::max(1.0, fc / 64.0);
+            lo = std::max(kFcMinHz, fc / 64.0);
             hi = std::min(fs * 0.499, fc * 64.0);
             glo = magAtF0(lo); ghi = magAtF0(hi);
         }
