@@ -49,7 +49,7 @@ void EquinoxEditor::selectBand(int band)
     selectedBand = band;
     display.setSelectedBand(band);   // canvas: white ring + numeral (U3b)
     controls.showBand(band);         // panel: header "Band N" + dials
-    bandList.showSelectedBand(band); // overview: highlighted row
+    bandTabs.showSelectedBand(band); // tab strip: highlighted tab (auto-scrolled into view)
 
     // R5: selection is part of the UI state tree (same persistence path as
     // dock/float/panel rects) so "which band the three views agree on"
@@ -63,31 +63,34 @@ void EquinoxEditor::selectBand(int band)
 }
 
 EquinoxEditor::EquinoxEditor(EquinoxProcessor& p)
-  : AudioProcessorEditor(&p), processor(p), display(p), controls(p), bandList(p)
+  : AudioProcessorEditor(&p), processor(p), display(p), controls(p), bandTabs(p)
 {
+    setLookAndFeel(&uiLook);                  // U7: modern sans family for all JUCE-drawn control text
     setSize(1000, 620);
     setResizable(true, true);                 // drag window edges to resize
     setResizeLimits(720, 420, 2400, 1600);
 
     addAndMakeVisible(display);
-    addAndMakeVisible(bandList);   // U5/R5 overview rail (z-order below controls)
+    addAndMakeVisible(bandTabs);   // numbered tab strip above the docked menu (replaces the old rail)
     addAndMakeVisible(controls);
 
     // U5/R5: every selection gesture routes through the hub selectBand() —
-    // canvas click, list row click, and the list's auto-select follow-up all
-    // push the same selection into the three views exactly once each.
+    // canvas click, tab click — and the hub pushes the same selection into
+    // all three views exactly once each.
     display.onBandSelected = [this](int band) { selectBand(band); };
-    bandList.onBandSelected  = [this](int band) { selectBand(band); };
+    bandTabs.onBandSelected = [this](int band) { selectBand(band); };
+    // "+" chip contract: a band was just enabled in APVTS; route it through the
+    // hub exactly like a tab click so all three views follow (and the new tab
+    // auto-scrolls into view via showSelectedBand).
+    bandTabs.onBandAdded = [this](int band) { selectBand(band); };
     // U2b/R3b layout glue: persist dock/detach preference + rects so the panel
     // survives editor resize AND close/reopen. persistUiState() reads the live
     // mode/geometry, so what's on screen is exactly what gets persisted.
     controls.setDockHost(this);
 
-    // U2B-RAIL (t_4206a99a): the panel's title-strip drag clamp and this
-    // editor's seat clamp must share ONE rect (the rail-carved canvas
-    // computed in resized()) — the pre-fix disagreement between the two was
-    // the U2b −4 px re-seat offset.
-    controls.dockAreaProvider = [this] { return canvasArea; };
+    // OWNER DIRECTIVE 2026-11-02: the dockAreaProvider drag-clamp wiring is
+    // GONE with the drag path — BandControls has no mouse handlers any more
+    // and the seat derives from canvasArea (see resized()).
 
     auto persistUiState = [this]
     {
@@ -108,27 +111,33 @@ EquinoxEditor::EquinoxEditor(EquinoxProcessor& p)
         persistUiState();
     };
 
-    // Restore persisted dock preference + rects (host load, editor reopen) and
-    // the selected band (U5/R5: the three-view selection is part of UI state).
+    // Restore persisted UI state (host load, editor reopen): selected band
+    // (U5/R5: the three-view selection is part of UI state) and the float rect
+    // for the detach mechanism's test seam.
+    // OWNER DIRECTIVE 2026-11-02: the product NEVER opens floating. A persisted
+    // docked=0 (legacy save) is normalised to docked=1 at load, and the legacy
+    // free panelX/panelY are zeroed — the docked seat is derived from the
+    // canvas, never stored. The detach machinery below stays reachable only
+    // through the internal seam (u2b probes call setDetached directly).
     int docked = 1, floatX = 16, floatY = 16, dockX = 16, dockY = 16;
     readUiState(processor.getAPVTS(), docked, floatX, floatY, dockX, dockY, selectedBand);
     selectedBand = jlimit(0, eqx::kMaxBands - 1, selectedBand);   // clamp corrupt/legacy state
-    writeUiState(processor.getAPVTS(), docked, floatX, floatY, dockX, dockY, selectedBand);  // normalise the child with concrete defaults
-    panelX = dockX; panelY = dockY;               // resized() clamps against a smaller host window
-    panelPosInit = true;                          // restored pos wins over the first-resized default
-    if (docked == 0)
-    {
-        controls.restoreDetachedRect(Rectangle<int>(floatX, floatY, kPanelW, kPanelH));
-        controls.setDetached(true);               // opens floating, on-screen rect clamped
-    }
-    else
-    {
-        resized();                                // seat the docked panel at the persisted (clamped) pos
-    }
+    docked = 1;   // normalise (owner directive: a legacy docked=0 save never floats the product UI)
+    writeUiState(processor.getAPVTS(), docked, floatX, floatY, 0, 0, selectedBand);
+    panelX = 0; panelY = 0;
+    resized();                                    // seat the bottom-docked menu + spectrum
 
     outGainSlider.setSliderStyle(Slider::LinearHorizontal);
-    outGainSlider.setTextBoxStyle(Slider::TextBoxLeft, false, 60, 18);
+    outGainSlider.setTextBoxStyle(Slider::TextBoxLeft, /*readOnly=*/false, 60, 18);
+    // cosmetic fix (evidence review 2026-11-02): the value box showed the raw
+    // double ("0.000000…"). Root cause: SliderParameterAttachment installs
+    // textFromValueFunction = param.getText(), which shadows slider-level
+    // formatting — so outGain now carries String(v,2) + " dB" at the PARAMETER
+    // (EquinoxProcessor::createParameterLayout). No slider-level dp/suffix here:
+    // getTextFromValue would append setTextValueSuffix on top of the attachment's
+    // text and paint "0.00 dB dB".
     outGainSlider.setRange(-36.0, 36.0);
+    outGainSlider.setNumDecimalPlacesToDisplay(2);
     addAndMakeVisible(outGainSlider);
     outGainAtt = std::make_unique<AudioProcessorValueTreeState::SliderAttachment>(
         processor.getAPVTS(), "outGain", outGainSlider);
@@ -154,49 +163,52 @@ EquinoxEditor::~EquinoxEditor() = default;
 
 void EquinoxEditor::paint(Graphics& g) {
     g.fillAll(Colour(eqxui::surfaceViewport));   // U6/R9 token (was 0xff14161a -> Spatial viewport #12161C)
+    // OWNER DIRECTIVE 2026-11-02: modern global bar — the bottom 26 px reads as
+    // its own chrome strip (surface.chrome token + top hairline), so the
+    // bottom-docked band menu stacked directly above it scans as a distinct,
+    // intentional dock instead of a panel glued to a flat background.
+    const int barY = getHeight() - 26;
+    g.setColour(Colour(eqxui::surfaceChrome));
+    g.fillRect(0, barY, getWidth(), 26);
+    g.setColour(Colour(eqxui::borderHairline));
+    g.drawLine(0.0f, float(barY) + 0.5f, float(getWidth()), float(barY) + 0.5f, 1.0f);
     // global-bar label for the output gain slider
+    // U7 collision fix: the label used to be drawn 12 px ABOVE the bar
+    // (getHeight()-38), bleeding into the band-menu zone directly over the
+    // slider and colliding with the menu's bottom "tracking …" readout. It now
+    // lives INSIDE the 26 px bar, and resized() reserves that label zone before
+    // the slider.
     g.setColour(Colour(eqxui::textSecondary));   // U6/R9 token (was 0xff9aa3b0)
-    g.setFont(eqxui::kFontFloor);                // U6/R9: 10 px -> 11 px floor
-    g.drawText("Output Gain (dB)", 8, getHeight() - 26 - 12, 140, 12, Justification::centredLeft, false);
+    g.setFont(eqxui::uiFont(eqxui::kFontFloor)); // U7: modern sans (11 px floor kept)
+    g.drawText("Output Gain (dB)", 8, barY + 7, 140, 12, Justification::centredLeft, false);
 }
 
 void EquinoxEditor::resized() {
     auto r = getLocalBounds();
     auto global = r.removeFromBottom(26);
+    global.removeFromLeft(150);                   // U7: in-bar label zone (see paint) — no longer overlaps the menu
     outGainSlider.setBounds(global.removeFromLeft(240));
     autoGainToggle.setBounds(global.removeFromLeft(110));
     phaseInvertToggle.setBounds(global.removeFromLeft(120));
     analyzerToggle.setBounds(global.removeFromLeft(100));
 
-    // U5/R5 (ui-redesign §3.1): the band list is the fixed right rail; the
-    // canvas keeps the largest zone to its left and shrinks instead of the
-    // list. The docked band panel is clamped fully INSIDE the canvas area
-    // (spec: the panel never overlays the list rail), so the list is always
-    // fully readable even when the panel is dragged far right.
-    const int listW = (r.getWidth() >= 900) ? BandListPanel::kListW
-                                             : jmax(150, r.getWidth() / 4);
-    bandList.setBounds(r.getRight() - listW, r.getY(), listW, r.getHeight());
-    r.removeFromRight(listW);
-    canvasArea = r;   // U2B-RAIL (t_4206a99a): single clamp area shared with BandControls::mouseDrag
-
-    // spectrometer fills the canvas area; controls float on top of it
-    display.setBounds(r);
-
-    if (!panelPosInit) { panelX = 16; panelY = 16; panelPosInit = true; }
-    // U2b: in detached mode the panel lives inside its own top-level
-    // DocumentWindow — the editor layout must neither clamp it nor reparent
-    // it (its on-screen rect is clamped by clampRectToDisplays at detach).
-    if (controls.isDetached()) return;
-    // U2B-RAIL (t_4206a99a): the seat clamp must never seat the panel at a
-    // NEGATIVE x. When the rail-carved canvas is narrower than the panel
-    // (e.g. 840-wide editor: rail 210 -> canvas 630 < panel 660) the raw
-    // bound canvasW - kPanelW goes negative and jlimit seats the panel past
-    // the editor's left edge, clipping it. Floor the bound at 0 and shrink
-    // the panel to the canvas instead (U5 §3.1: the canvas shrinks, never
-    // the rail; U2b: the panel is always fully visible).
-    const int panelW = jmin(kPanelW, r.getWidth());
-    panelX = jlimit(0, jmax(0, r.getWidth()  - panelW), panelX);
-    panelY = jlimit(0, jmax(0, r.getHeight() - kPanelH), panelY);
-    controls.setBounds(panelX, panelY, panelW, kPanelH);
+    // OWNER DIRECTIVE 2026-11-02 (tab-list follow-up): the band list is gone
+    // as a right rail — numbered tabs ride in a strip directly above the
+    // docked menu, at the SAME width, and the spectrum takes the FULL editor
+    // width. Carve order from one rect: menu row, then tab row, then the
+    // spectrum remainder — the strip can never overlap menu or spectrum.
+    if (controls.isDetached()) { display.setBounds(r); return; }
+    controls.setBounds(r.getX(), jmax(r.getY(), r.getBottom() - kPanelH),
+                       r.getWidth(), kPanelH);
+    auto aboveMenu = r;
+    aboveMenu.removeFromBottom(kPanelH);
+    bandTabs.setBounds(aboveMenu.getX(),
+                       jmax(aboveMenu.getY(), aboveMenu.getBottom() - BandTabStrip::kTabH),
+                       aboveMenu.getWidth(), BandTabStrip::kTabH);
+    auto spectrum = aboveMenu;
+    spectrum.removeFromBottom(BandTabStrip::kTabH);
+    display.setBounds(spectrum);
+    canvasArea = r;
     controls.toFront(true);
+    bandTabs.toFront(true);
 }

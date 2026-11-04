@@ -1,34 +1,27 @@
-// u2_panel_drag_probe.cpp — machine-check for the U2 fix (card t_4edf8461),
-// handed to V1 (card t_2783c2af) as the U2-1 / U2-2 / U2-3 synthetic-event
-// evidence for open UI issue #2 (P-3). Pattern copied from u3_synthetic_probe.cpp.
+// u2_panel_drag_probe.cpp — machine-check for the OWNER DOCKED-MENU contract
+// (owner directive 2026-11-02: "make the menu no longer floating, lock it to
+// the bottom of the VST"), superseding the card t_4edf8461 drag-evidence role.
 //
-// Dispatches synthetic mouse events (juce::detail::MouseInputSourceImpl, same
-// class the real ComponentPeer uses) into the REAL BandControls, hosted under a
-// plain 1000x620 parent component with a native-free SyntheticPeer
-// (addToDesktop(0) via overridden createNewPeer sets the heavyweight-peer flag
-// with NO real window). No audio, no screen.
+// The old contract made the panel draggable from a reserved 22 px title strip;
+// the owner has RETIRED the float affordance entirely: the whole drag path
+// (mouseDown/mouseDrag/mouseUp, dragArmed, the detach glyph, the dock-area
+// clamp) was DELETED from BandControls. A JUCE component with no mouse
+// handlers cannot be moved by the pointer — this probe now gates that
+// NEGATIVE with synthetic mouse events (juce::detail::MouseInputSourceImpl,
+// same class the real ComponentPeer uses), off-screen, no audio, no screen.
 //
 // Verifies:
-//   U2-1 (P-3 primary): resized() keeps 0..22 child-free — the ComboBox/
-//         TextButton row starts at y=22, the dial grid is shifted 46->68
-//         (dial bottoms 130/182), panel height 198. findComponentAt() inside
-//         the strip returns BandControls ITSELF (drag reachable across the
-//         full strip width, not a 48 px sliver).
-//   U2-2 (P-3 secondary): title-strip press arms the drag and moves the panel;
-//         the exact corner case the old {0,0} sentinel conflated (panel at
-//         (0,0), press at (0,0): old code treated armed-at-offset-(0,0) as
-//         "not armed" and refused to drag) now drags.
-//   U2-3: presses OFF the strip never move the panel — on bare panel surface
-//         below the strip (dragArmed stays false) and on a child button
-//         (child consumes the press).
+//   D-1  title strip 0..22 FULLY child-free (the detach glyph is gone); the
+//        combo row starts at 22, dial grid 68..182, panel height 198.
+//   D-2  press+drag in the old strip zone, at the (0,0) corner, and on bare
+//        surface below the strip: panel NEVER moves, onMoved NEVER fires.
+//   D-3  the combo row hit-tests to its children (computed centres) and fits
+//        inside the panel (proportional resized(), no legacy overflow).
 //
-// Build: cmake --build build --config Debug --target eqx-u2-probe
-// Run:   build/Debug/eqx-u2-probe.exe   (exit code == number of failed checks)
-//
-// Counterfactual (pre-U2 tree): U2-1 child-free-strip checks and the U2-2
-// corner-drag check fail against pre-U2 code (row at y=0 covering the strip;
-// sentinel conflating offset (0,0)), while U2-3's below-strip check passed by
-// accident of the same bug that ate the strip.
+// Docked GEOMETRY + band-hue pixel evidence lives in gui_evidence_harness (DO
+// group); legacy docked/float state normalisation lives in u2b_detach_probe.
+// Build: cmake --build build --config Release --target eqx-u2-probe
+// Run:   build/Release/eqx-u2-probe.exe   (exit code == number of failed checks)
 #include "Plugin/BandControls.h"
 #include <juce_gui_basics/detail/juce_PointerState.h>
 #include <juce_gui_basics/detail/juce_ScalingHelpers.h>
@@ -49,19 +42,18 @@ static void checkBool(const char* name, bool ok) {
 static void checkInt(const char* name, int got, int want) {
     bool ok = got == want;
     if (!ok) ++failures;
-    printf("%-6s %-52s got %6d  want %6d\n", ok ? "ok" : "FAIL", name, got, want);
+    printf("%-6s %-56s got %6d  want %6d\n", ok ? "ok" : "FAIL", name, got, want);
     fflush(stdout);
 }
 
-// Compile-time guard: the layout constants are the single source of truth
-// (BandControls::kPanelH feeds EquinoxEditor::kPanelH).
-static_assert (BandControls::kTitleH     == 22,  "title strip must stay 22 px");
+// Compile-time guards on the docked-menu layout constants.
+static_assert (BandControls::kTitleH     == 22,  "title strip stays 22 px");
 static_assert (BandControls::kRowH       == 26,  "control row stays 26 px");
-static_assert (BandControls::kGridTop    == 68,  "grid top 46 -> 68 with reserved strip");
-static_assert (BandControls::kGridBottom == 182, "dial-grid bottom 160 -> 182");
-static_assert (BandControls::kPanelH     == 198, "panel height 176 -> 198");
+static_assert (BandControls::kGridTop    == 68,  "grid top below combo row");
+static_assert (BandControls::kGridBottom == 182, "dial-grid bottom");
+static_assert (BandControls::kPanelH     == 198, "docked menu height");
 
-static constexpr int PW = 660, PH = 198;      // panel size (Editor kPanelW x BandControls kPanelH)
+static constexpr int PW = 660, PH = 198;      // legacy seat width, docked height
 static constexpr int EDW = 1000, EDH = 620;   // fake editor size (parent component)
 
 // Native-free ComponentPeer (from u3_synthetic_probe.cpp), parent bounds param.
@@ -96,8 +88,6 @@ struct SyntheticPeer : ComponentPeer {
     void textInputRequired (Point<int>, TextInputTarget&) override {}
 };
 
-// Top-level host standing in for EquinoxEditor (BandControls::mouseDrag clamps
-// against getParentComponent(), so the panel must be a child, not top-level).
 struct ProbeParent : Component {
     ComponentPeer* createNewPeer (int styleFlags, void* nativeWindowToAttachTo) override {
         (void) styleFlags; (void) nativeWindowToAttachTo;
@@ -122,100 +112,76 @@ int main() {
 
     BandControls controls (*proc);
     parent.addAndMakeVisible (controls);
-    controls.setBounds (16, 16, PW, PH);   // Editor default panel pos; triggers resized()
+    controls.setBounds (16, 16, PW, PH);   // triggers resized()
     controls.showBand (0);
     controls.toFront (true);
 
-    int movedCount = 0; Point<int> lastMoved { -1, -1 };
-    controls.onMoved = [&] (int x, int y) { ++movedCount; lastMoved = { x, y }; };
+    int movedCount = 0;
+    controls.onMoved = [&] (int, int) { ++movedCount; };
 
-    // ---------- U2-1: strip hit-testable, row + grid shifted ----------
-    // U2b (t_d2176f61) amends "child-free": the strip's ONLY child may now be
-    // the 18x18 detach glyph (kDetachW at kDetachInset from the right edge);
-    // everything else must stay below 0..22 exactly as before.
-    int minNonGlyphTop = 1 << 30;
-    int glyphStripChildren = 0;
-    bool anyInStrip = false;
+    // ---------- D-1: fully child-free strip + shifted grid ----------
+    int minChildTop = 1 << 30, stripChildren = 0;
     for (auto* child : controls.getChildren()) {
-        auto b = child->getBounds();
-        if (child == &controls.detachButton) { if (b.getY() < BandControls::kTitleH) ++glyphStripChildren; continue; }
-        if (b.getY() < BandControls::kTitleH) anyInStrip = true;
-        minNonGlyphTop = std::min (minNonGlyphTop, b.getY());
+        const auto b = child->getBounds();
+        if (b.getY() < BandControls::kTitleH) ++stripChildren;
+        minChildTop = std::min (minChildTop, b.getY());
     }
-    checkInt  ("U2-1 detach glyph occupies 0..22 strip", glyphStripChildren, 1);
-    checkBool ("U2-1 no other child enters 0..22 strip", ! anyInStrip);
-    checkInt  ("U2-1 detach glyph x (660-6-18)",         controls.detachButton.getX(), 636);
-    checkInt  ("U2-1 control row starts at y=22",        minNonGlyphTop, 22);
-    checkInt  ("U2-1 freqDial top (68+12)",        controls.freqDial.getY(),  80);
-    checkInt  ("U2-1 freqDial bottom",             controls.freqDial.getBottom(), 130);
-    checkInt  ("U2-1 grangeDial bottom (grid end)", controls.grangeDial.getBottom(), 182);
-    checkInt  ("U2-1 panel height",                controls.getHeight(), PH);
+    checkInt  ("D-1 strip children (must be 0 — glyph deleted)", stripChildren, 0);
+    checkInt  ("D-1 control row starts at y=22",        minChildTop, 22);
+    checkInt  ("D-1 freqDial top (68+12)",              controls.freqDial.getY(),      80);
+    checkInt  ("D-1 freqDial bottom",                   controls.freqDial.getBottom(), 130);
+    checkInt  ("D-1 grangeDial bottom (grid end)",      controls.grangeDial.getBottom(), 182);
+    checkInt  ("D-1 panel height",                      controls.getHeight(), PH);
 
-    // The strip must hit-test to BandControls itself — sampled across the full
-    // width (old code: widgets covered everything except a ~48 px sliver).
-    // Component::getComponentAt walks children front-to-back via hitTest() and
-    // returns the deepest child containing the point — == &controls iff no
-    // child is there (JUCE dispatch's own mouseDown routing basis).
     bool stripReachable = true;
     for (int x : { 4, 120, 300, 480, 656 })
         if (parent.getComponentAt (Point<int> (16 + x, 16 + 10)) != &controls)
             stripReachable = false;
-    checkBool ("U2-1 strip hit-tests to panel at x=4/120/300/480/656", stripReachable);
-    checkBool ("U2-1 glyph point x=645 hit-tests to detachButton",
-               parent.getComponentAt (Point<int> (16 + 645, 16 + 10)) == &controls.detachButton);
+    checkBool ("D-1 strip hit-tests to panel at x=4/120/300/480/656", stripReachable);
 
-    // ---------- U2-2: title-strip drag moves the panel ----------
+    // ---------- D-2: synthetic drags never move the docked panel ----------
     detail::MouseInputSourceImpl impl (0, MouseInputSource::mouse);
     const Time t0 = Time::getCurrentTime();
 
-    // Press at panel-local (300,10) == global (316,26); drag +80/+50.
-    const Point<float> G1 (316.0f, 26.0f), G2 (396.0f, 76.0f);
-    impl.setPeer (*peer, ps (G1), t0);
-    impl.setComponentUnderMouse (&controls, ps (G1), t0);
-    impl.setButtons (ps (G1), t0, ModifierKeys::leftButtonModifier);          // mouseDown arms
-    impl.sendMouseDrag (controls, ps (G2), t0 + RelativeTime::milliseconds (80));
-    impl.setButtons (ps (G2), t0 + RelativeTime::milliseconds (120), ModifierKeys()); // mouseUp clears
-    checkInt  ("U2-2 panel x after strip drag (16+80)", controls.getX(), 96);
-    checkInt  ("U2-2 panel y after strip drag (16+50)", controls.getY(), 66);
-    checkBool ("U2-2 onMoved fired", movedCount >= 1 && lastMoved == Point<int> (96, 66));
+    auto dragGesture = [&] (Point<float> from, Point<float> to, Time t) {
+        impl.setPeer (*peer, ps (from), t);
+        impl.setComponentUnderMouse (&controls, ps (from), t);
+        impl.setButtons (ps (from), t, ModifierKeys::leftButtonModifier);              // mouseDown (none exists)
+        impl.sendMouseDrag (controls, ps (to), t + RelativeTime::milliseconds (80));   // mouseDrag (none exists)
+        impl.setButtons (ps (to), t + RelativeTime::milliseconds (120), ModifierKeys());
+    };
 
-    // Sentinel-conflation corner case: panel at (0,0), press at exact (0,0).
-    // Pre-U2: dragOffset == (0,0) read as "not armed" -> panel refused to move.
+    // (a) old strip zone press + drag (+80/+50)
+    dragGesture ({ 316.0f, 26.0f }, { 396.0f, 76.0f }, t0);
+    checkInt  ("D-2a panel x after strip-zone drag (stays 16)", controls.getX(), 16);
+    checkInt  ("D-2a panel y after strip-zone drag (stays 16)", controls.getY(), 16);
+
+    // (b) the legacy (0,0) corner case — panel seated at origin, press at (0,0)
     controls.setBounds (0, 0, PW, PH);
-    const Point<float> C1 (0.0f, 0.0f), C2 (40.0f, 40.0f);
-    const Time t1 = t0 + RelativeTime::milliseconds (300);
-    impl.setPeer (*peer, ps (C1), t1);
-    impl.setComponentUnderMouse (&controls, ps (C1), t1);
-    impl.setButtons (ps (C1), t1, ModifierKeys::leftButtonModifier);
-    impl.sendMouseDrag (controls, ps (C2), t1 + RelativeTime::milliseconds (80));
-    impl.setButtons (ps (C2), t1 + RelativeTime::milliseconds (120), ModifierKeys());
-    checkInt  ("U2-2 corner (0,0) press: x moves", controls.getX(), 40);
-    checkInt  ("U2-2 corner (0,0) press: y moves", controls.getY(), 40);
+    dragGesture ({ 0.0f, 0.0f }, { 40.0f, 40.0f }, t0 + RelativeTime::milliseconds (300));
+    checkInt  ("D-2b panel x stays 0 after corner drag",  controls.getX(), 0);
+    checkInt  ("D-2b panel y stays 0 after corner drag",  controls.getY(), 0);
 
-    // ---------- U2-3: presses off the strip never move the panel ----------
-    // (a) bare panel surface below the strip (x=654 right of the dial columns,
-    //     y=100 inside the grid rows) — mouseDown reaches BandControls but must
-    //     NOT arm; pre-U2 mouseDown would have armed ANY press (dragOffset set
-    //     regardless of y for later drags reaching mouseDrag).
-    controls.setBounds (96, 66, PW, PH);
-    const Point<float> S1 (96.0f + 654.0f, 66.0f + 100.0f), S2 (S1.x + 40.0f, S1.y + 40.0f);
-    checkBool ("U2-3a surface point below strip hit-tests to panel",
-               parent.getComponentAt (Point<int> ((int) S1.x, (int) S1.y)) == &controls);
-    const Time t2 = t1 + RelativeTime::milliseconds (300);
-    impl.setPeer (*peer, ps (S1), t2);
-    impl.setComponentUnderMouse (&controls, ps (S1), t2);
-    impl.setButtons (ps (S1), t2, ModifierKeys::leftButtonModifier);
-    impl.sendMouseDrag (controls, ps (S2), t2 + RelativeTime::milliseconds (80));
-    impl.setButtons (ps (S2), t2 + RelativeTime::milliseconds (120), ModifierKeys());
-    checkInt  ("U2-3a panel x unmoved after below-strip drag", controls.getX(), 96);
-    checkInt  ("U2-3a panel y unmoved after below-strip drag", controls.getY(), 66);
+    // (c) bare surface below the strip
+    controls.setBounds (16, 16, PW, PH);
+    dragGesture ({ 16.0f + 654.0f, 16.0f + 100.0f }, { 16.0f + 694.0f, 16.0f + 140.0f },
+                 t0 + RelativeTime::milliseconds (600));
+    checkInt  ("D-2c panel x unmoved after surface drag", controls.getX(), 16);
+    checkInt  ("D-2c panel y unmoved after surface drag", controls.getY(), 16);
 
-    // (b) press on a child TextButton (dynButton, panel-local 589,35): the child
-    //     consumes the press; the panel must not move.
-    const Point<float> B1 (96.0f + 589.0f, 66.0f + 35.0f);
-    checkBool ("U2-3b button press hit-tests to child (not panel)",
-               parent.getComponentAt (Point<int> ((int) B1.x, (int) B1.y)) == &controls.dynButton);
+    checkBool ("D-2 onMoved NEVER fired", movedCount == 0);
 
-    printf ("\nU2 probe: %d failure(s)\n", failures);
+    // ---------- D-3: combo children hit-test + fit inside the panel ----------
+    const Point<int> dynC = controls.dynButton.getBounds().getCentre();
+    const Point<int> delC = controls.deleteButton.getBounds().getCentre();
+    checkBool ("D-3 Dynamic button press hit-tests to child (not panel)",
+               parent.getComponentAt (Point<int> (16 + dynC.x, 16 + dynC.y)) == &controls.dynButton);
+    checkBool ("D-3 Delete button press hit-tests to child",
+               parent.getComponentAt (Point<int> (16 + delC.x, 16 + delC.y)) == &controls.deleteButton);
+    checkBool ("D-3 combo row fits the 660 panel (no legacy clipping)",
+               controls.deleteButton.getBounds().getRight() <= PW - BandControls::kX0
+            && controls.typeBox.getBounds().getX() >= BandControls::kX0);
+
+    printf ("\nU2 docked-menu lock-in probe: %d failure(s)\n", failures);
     return failures;
 }

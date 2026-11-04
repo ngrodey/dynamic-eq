@@ -90,10 +90,9 @@ void Dial::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(eqxui::chromeInk));   // U6/R9 token: value unchanged — T-D classifier anchor (chroma 0.06)
     g.strokePath(valueTick, juce::PathStrokeType(2.0f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
     g.fillEllipse(cx - 1.0f, cy - 1.0f, 2.0f, 2.0f);
-    // value text under the dial: 11px monospaced = tabular figures, no readout jitter
+    // value text under the dial: modern sans + 'tnum' tabular figures, no readout jitter
     g.setColour(juce::Colour(eqxui::textPrimary));   // U6/R9 token (was 0xffd0d4dc): >=14:1 on panel per review/04-tokens.md
-    juce::Font valueFont (juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain);
-    g.setFont(valueFont);
+    g.setFont(eqxui::tabularFont(eqxui::kFontFloor));
     g.drawText(display_, int(r.getX()), int(cy + radius + 1.0f), int(r.getWidth()), 13,
                juce::Justification::centred, false);
 }

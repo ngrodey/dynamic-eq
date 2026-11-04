@@ -96,13 +96,10 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     dynButton.setToggleState(false, dontSendNotification);
     deleteButton.setButtonText("Delete band");
 
-    // U2b/R3b: small dock/float toggle at the right end of the title strip.
-    // Glyph-only keeps the strip child-free except this one affordance.
-    // UTF-8 U+29C9 "⧉" (two joined squares = float window metaphor).
-    detachButton.setButtonText(String::fromUTF8("\xe2\xa7\x89"));
-    detachButton.setTooltip("Float this panel in its own window / dock it back");
-    detachButton.onClick = [this] { setDetached(!detached); };
-    addAndMakeVisible(detachButton);
+    // OWNER DIRECTIVE 2026-11-02: the dock/float detach glyph was removed from
+    // the product UI — the menu is bottom-docked (Editor::resized) and never
+    // floats. The detach machinery (FloatWindow/setDetached) survives only as
+    // the internal/test seam exercised headlessly by tests/u2b_detach_probe.cpp.
 
     addAndMakeVisible(typeBox);  addAndMakeVisible(modeBox);
     addAndMakeVisible(shapeBox); addAndMakeVisible(trackBox);
@@ -116,15 +113,20 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     addAndMakeVisible(dynButton); addAndMakeVisible(deleteButton);
 
     // U4/R4: ghost-veil overlay for every dial whose group applicability can
-    // dim (core freq/gain/q are always applicable and carry none). Added
-    // AFTER all dials -> veils are z-ordered on top, so a visible veil
-    // swallows mouse events over its dial cell.
-    veiledDials.reserve(8);
+    // dim. t_07089206 (dead-dial audit): core freq/gain/q are NOT always
+    // applicable — designFullChain ignores them for specific band types —
+    // so they joined the veil machinery too. Added AFTER all dials -> veils
+    // are z-ordered on top, so a visible veil swallows mouse events over its
+    // dial cell.
+    veiledDials.reserve(11);
     auto addVeil = [this](Dial& d, unsigned group) {
         veiledDials.push_back({ &d, group, std::make_unique<DimVeil>() });
         addAndMakeVisible(veiledDials.back().veil.get());
         veiledDials.back().veil->setVisible(false);   // inactive until updateGroupStates()
     };
+    addVeil(freqDial,   kGroupFreq);
+    addVeil(gainDial,   kGroupGain);
+    addVeil(qDial,      kGroupQ);
     addVeil(slopeDial,  kGroupSlope);
     addVeil(thrDial,    kGroupDynamics);
     addVeil(rangeDial,  kGroupDynamics);
@@ -220,13 +222,21 @@ void BandControls::timerCallback() {
 // keep their fixed positions and stay visible (dimmed ≠ hidden), and no
 // parameter is ever read-modified or written here.
 void BandControls::updateGroupStates() {
-    const int  type = int(rawParam(proc, band, "type"));
-    const bool dyn  = rawParam(proc, band, "dyn") > 0.5;
+    const int    type = int(rawParam(proc, band, "type"));
+    const bool   dyn  = rawParam(proc, band, "dyn") > 0.5;
+    const double slope = rawParam(proc, band, "slope");
 
-    unsigned active = kGroupCore;
-    if (typeUsesSlope(type))      active |= kGroupSlope;
-    if (isSpectralBellType(type)) active |= kGroupAsymGate;
-    if (dyn)                      active |= kGroupDynamics;
+    // t_07089206: freq/gain/Q join slope/asym/dyn as type-conditional groups.
+    // The mask re-derives on every 20 Hz sync, so a live slope drag across
+    // 6 dB/oct veils/un-veils the Q dial within 50 ms (1-pole cuts have no
+    // Q dimension; second-order cuts do).
+    unsigned active = 0u;
+    if (typeUsesFreq(type))                        active |= kGroupFreq;
+    if (typeUsesGain(type))                        active |= kGroupGain;
+    if (typeUsesQ(type, slope))                    active |= kGroupQ;
+    if (typeUsesSlope(type))                       active |= kGroupSlope;
+    if (isSpectralBellType(type))                  active |= kGroupAsymGate;
+    if (dyn)                                       active |= kGroupDynamics;
 
     const bool maskChanged = active != activeGroups;
     activeGroups = active;
@@ -241,52 +251,88 @@ void BandControls::updateGroupStates() {
     if (maskChanged) repaint();   // labels switch ink tokens only on an actual state change
 }
 
-void BandControls::paint(Graphics& g) {
-    // U2/t_4edf8461 (ui-redesign §5 item 4): opaque fill-step surface.
-    // Was 0xf41b1e24 — a ~4.7% translucent "ghost" that reads as a compositing
-    // glitch in dark hosts — plus a 1.5 px band-hued border (hue leaking into
-    // structural chrome, §5 item 1). Now: surface.panel #171C23 + 1 px
-    // border.hairline #2A323C. Band hue stays on data: dials, title tint,
-    // pitch readout.
-    g.setColour(Colour(eqxui::surfacePanel));   // surface.panel token (unchanged value; U2 opaque fill-step per §5.4)
-    g.fillRoundedRectangle(getLocalBounds().toFloat(), 8.0f);
-    g.setColour(Colour(eqxui::borderHairline));   // border.hairline token
-    g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f), 8.0f, 1.0f);
-    const Colour bandColour = bandPaletteColour(bandColourT(proc, band));
+// The band's frequency-rank hue — the exact colour the band occupies on the
+// spectrum rail (rail dots, graph nodes) and on its dials. Single source of
+// truth: bandPaletteColour(bandColourT(proc, band)) in EQDisplay.h.
+Colour BandControls::accentColour() const {
+    return bandPaletteColour(bandColourT(proc, band));
+}
 
-    // title bar (drag zone), tinted with the band colour
-    g.setColour(bandColour.withAlpha(0.22f));
-    g.fillRoundedRectangle(0, 0, (float)getWidth(), 22.0f, 8.0f);
+void BandControls::paint(Graphics& g) {
+    // OWNER DIRECTIVE 2026-11-02 (bottom-dock + hue-matched menu): the docked
+    // menu reads as ONE modern piece with the selected band's frequency range:
+    // surface.panel fill + band-hue wash + 1 px accent border + left accent
+    // bar + tinted title pill, all in the band's palette colour — menu colour
+    // == the colour of the frequency range that was selected (owner request).
+    // This deliberately supersedes ui-redesign.md §5 item 1 ("no band hue in
+    // chrome") for the band panel ONLY: here the hue is meaningful identity,
+    // literally the selection's range colour, not decoration.
+    // U2's opaque-fill lesson (no translucent ghost surface) and U6's token/
+    // typography rules carry over unchanged.
+    const Colour accent = accentColour();
+    const auto r = getLocalBounds().toFloat();
+
+    g.setColour(Colour(eqxui::surfacePanel));
+    g.fillRoundedRectangle(r, 10.0f);
+    g.setColour(accent.withAlpha(0.08f));                 // hue wash: the whole menu tinted to the selection
+    g.fillRoundedRectangle(r, 10.0f);
+    g.setColour(accent.withAlpha(0.55f));                 // accent border replaces the old neutral hairline
+    g.drawRoundedRectangle(r.reduced(0.5f), 10.0f, 1.0f);
+    g.setColour(accent.withAlpha(0.9f));                  // left accent bar: selection identity anchor
+    g.fillRoundedRectangle(5.0f, 10.0f, 3.0f, r.getHeight() - 20.0f, 1.5f);
+
+    // title strip as a tinted pill (was: flat strip fill + "drag to move" hint —
+    // the hint text was retired with the panel's lock to the window bottom)
+    g.setColour(accent.withAlpha(0.20f));
+    g.fillRoundedRectangle(4.0f, 2.0f, r.getWidth() - 8.0f, 20.0f, 6.0f);
     g.setColour(Colour(eqxui::textPrimary));
-    g.setFont(eqxui::tabularFont(13.0f));   // U6/R9: tabular figures — the Hz/dB digits in the title change value live
     const double f = rawParam(proc, band, "freq");
     const double gain = rawParam(proc, band, "gain");
-    g.drawText("Band " + String(band + 1) + "   "
+    const juce::String title = "Band " + String(band + 1) + "   "
                + String(f, 1) + " Hz   "
-               + String(gain, 2) + " dB", 8, 2, getWidth() - 200, 18, Justification::centredLeft);
-    g.setFont(eqxui::kFontFloor);   // U6/R9: 10 px -> 11 px floor (Spatial typography gate)
-    g.setColour(Colour(eqxui::textSecondary));   // U6/R9 token (was 0xff8a93a0)
-    // U2b: hint reflects the active mode; the hint rect stops left of the
-    // detach glyph (strip right end, kDetachInset + kDetachW from the edge).
-    g.drawText(detached ? "move with the window title bar"
-                        : "drag title bar to move",
-               getWidth() - 240, 4, 210, 14, Justification::centredRight);   // ends at W-30, clear of the glyph at W-24..W-6
+               + String(gain, 2) + " dB";
+    // U7: tabular modern sans + fit-shrink. The fixed 13 px mono title clipped
+    // mid-number against the type-name zone on narrow panels (text bleeding
+    // into neighbouring UI elements). Shrink to the 11 px floor before any
+    // clipping is allowed.
+    const int titleZoneW = getWidth() - 260;
+    juce::Font titleFont = eqxui::tabularFont(13.0f);
+    for (float s = 13.0f; s > eqxui::kFontFloor
+         && std::ceil(juce::GlyphArrangement::getStringWidth(titleFont, title)) > titleZoneW - 10; --s)
+        titleFont = eqxui::tabularFont(s);
+    g.setFont(titleFont);
+    g.drawText(title, 14, 3, titleZoneW, 18, Justification::centredLeft);
+    // right end: the band TYPE name, painted in the band hue — second identity
+    // channel (U5 §3.5 content), now carrying the owner's hue rule.
+    auto* tp = proc.getAPVTS().getRawParameterValue(EquinoxProcessor::bandParamId(band, "type"));
+    const int typeIdx = tp ? int(tp->load()) : 0;
+    g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (11 px floor)
+    g.setColour(accent);
+    g.drawText(String(eqx::bandTypeName(static_cast<eqx::BandType>(typeIdx))),
+               getWidth() - 240, 4, 232, 16, Justification::centredRight);
+
+    // zone separator under the ComboBox/TextButton row (border.hairline token —
+    // reads as grouped sections, the modern "card" rhythm)
+    g.setColour(Colour(eqxui::borderHairline));
+    g.drawLine(8.0f, float(kTitleH + kRowH) + 2.5f,
+               float(getWidth()) - 8.0f, float(kTitleH + kRowH) + 2.5f, 1.0f);
 
     // dial labels — drawn above each dial slot (grid matches resized():
     // row 0 = big frequency dial + small dials, row 1 = small dials)
     // U4/R4: a label whose group is currently inapplicable uses the text.dim
     // token (#6B7480) — dimmed but NEVER hidden (layout memory survives).
-    g.setFont(eqxui::kFontFloor);   // U6/R9: 10 px -> 11 px floor
+    g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (U6/R9 11 px floor)
     struct Cell { const char* label; int col, row; unsigned group; };
     const Cell cells[] = {
-        { "Frequency (Hz)", 0, 0, kGroupCore }, { "Gain (dB)", 1, 0, kGroupCore }, { "Q", 2, 0, kGroupCore }, { "Slope (dB/oct)", 3, 0, kGroupSlope },
+        { "Frequency (Hz)", 0, 0, kGroupFreq }, { "Gain (dB)", 1, 0, kGroupGain }, { "Q", 2, 0, kGroupQ }, { "Slope (dB/oct)", 3, 0, kGroupSlope },
         { "Threshold (dB)", 4, 0, kGroupDynamics }, { "Range (dB)", 5, 0, kGroupDynamics },
         { "Attack (ms)", 1, 1, kGroupDynamics }, { "Release (ms)", 2, 1, kGroupDynamics }, { "Peak/RMS", 3, 1, kGroupDynamics },
         { "Asymmetry", 4, 1, kGroupAsymGate }, { "Gate Range (st)", 5, 1, kGroupAsymGate },
     };
+    const int colW = (getWidth() - 2 * kX0) / 6;   // mirrors resized(): docked panels divide the real width
     for (const auto& c : cells) {
         g.setColour((activeGroups & c.group) ? Colour(kLabelInk) : Colour(kLabelInkDim));
-        g.drawText(c.label, kX0 + c.col * kColW, kGridTop + c.row * kRowPitch, kColW - 4, kLabelH,
+        g.drawText(c.label, kX0 + c.col * colW, kGridTop + c.row * kRowPitch, colW - 4, kLabelH,
                    Justification::centredLeft, false);
     }
 
@@ -294,42 +340,55 @@ void BandControls::paint(Graphics& g) {
     const int track = int(rawParam(proc, band, "track"));
     if (track > 0) {
         const float pitch = proc.getTrackedPitchUi()[band];
-        g.setColour(bandColour);
+        g.setColour(accent);
         g.setFont(eqxui::tabularFont(eqxui::kFontFloor));   // U6/R9: tabular — tracked Hz readout changes value live
         g.drawText(pitch > 20.0f ? "tracking " + String(pitch, 1) + " Hz"
                                  : "tracking...",
-                   6, getHeight() - 16, 200, 13, Justification::centredLeft, false);
+                   14, getHeight() - 16, 200, 13, Justification::centredLeft, false);
     }
 }
 
 void BandControls::resized() {
     auto r = getLocalBounds();
-    // U2/P-3 core fix: reserve 0..kTitleH for the title strip that paint()
-    // draws and mouseDown arms dragging in. The ComboBox/TextButton row used
-    // to start at y=0 (height 26) and its ~612 px of child widgets consumed
-    // every click in the 0..22 drag strip — only a ~48 px sliver stayed
-    // draggable. Now the row starts at y=22, below the reserved strip.
-    // U2b/R3b: the strip's ONLY child is the 18 px detach glyph at its right
-    // end; the rest of 0..kTitleH stays hit-testable for the docked drag.
-    auto strip = r.removeFromTop(kTitleH);
-    detachButton.setBounds(strip.getWidth() - kDetachInset - kDetachW,
-                           (kTitleH - kDetachW) / 2, kDetachW, kDetachW);   // x = W-24..W-6, y 2..20
+    // Title strip (0..kTitleH) stays child-free — no drag glyph any more
+    // (owner directive 2026-11-02: the panel is bottom-docked and never moves).
+    r.removeFromTop(kTitleH);
     auto top = r.removeFromTop(kRowH);
-    typeBox.setBounds(top.removeFromLeft(118));
-    modeBox.setBounds(top.removeFromLeft(78));
-    shapeBox.setBounds(top.removeFromLeft(92));
-    trackBox.setBounds(top.removeFromLeft(86));
-    gateBox.setBounds(top.removeFromLeft(92));
-    srcBox.setBounds(top.removeFromLeft(84));
-    dynButton.setBounds(top.removeFromLeft(78));
-    deleteButton.setBounds(top.removeFromLeft(84));
+
+    // OWNER DIRECTIVE 2026-11-02: the docked menu spans the full canvas width,
+    // so the combo row distributes PROPORTIONALLY with consistent gaps. (The
+    // old fixed widths summed ~712 px against a 660 px panel — "Delete band"
+    // was clipped; wide docks would have left one giant dead margin.)
+    // Comfort floors keep every label legible; a hard 48 px floor plus widest-
+    // first shaving keeps the row inside even the minimum 720-px editor.
+    const int innerW = jmax(1, top.getWidth() - 2 * kX0);
+    const int gap    = innerW >= 560 ? 6 : 4;
+    const int base[8] = { 118, 78, 92, 86, 92, 84, 78, 84 };  // legacy 660-row proportions (sum 712)
+    const int minW[8] = { 72, 56, 64, 60, 64, 58, 72, 74 };   // comfort floors (text legibility)
+    const double s = double(innerW - 7 * gap) / 712.0;
+    int w[8], total = 7 * gap;
+    for (int i = 0; i < 8; ++i) { w[i] = jmax(minW[i], int(base[i] * s + 0.5)); total += w[i]; }
+    while (total > innerW) {                       // shave the widest cell (hard floor 48 px)
+        int bi = -1;
+        for (int i = 0; i < 8; ++i) if (w[i] > 48 && (bi < 0 || w[i] > w[bi])) bi = i;
+        if (bi < 0) break;
+        --w[bi]; --total;
+    }
+    if (total < innerW) w[0] += innerW - total;    // type selector absorbs slack (widest control)
+
+    int x = top.getX() + kX0;
+    ComboBox* boxes[6] = { &typeBox, &modeBox, &shapeBox, &trackBox, &gateBox, &srcBox };
+    for (int i = 0; i < 6; ++i) { boxes[i]->setBounds(x, top.getY(), w[i], kRowH); x += w[i] + gap; }
+    dynButton.setBounds(x, top.getY(), w[6], kRowH);      x += w[6] + gap;
+    deleteButton.setBounds(x, top.getY(), w[7], kRowH);
 
     // Dial grid: frequency is the LARGEST dial (headline of the selected
     // node), everything else is small. Labels drawn in paint() above each cell.
-    // Shifted with the reserved strip: gridTop 46 -> 68, row dials end at 182
-    // (was 160); panel height 176 -> 198 keeps the 16 px pitch-readout footer.
+    // Columns divide the REAL panel width (paint() uses the same expression) —
+    // 108 px exactly at the legacy 660 px panel, wider on wider docks.
+    const int colW = (getWidth() - 2 * kX0) / 6;
     auto cell = [&](int col, int row, int h) {
-        return Rectangle<int>(kX0 + col * kColW, kGridTop + row * kRowPitch + kLabelH, kColW - 6, h);
+        return Rectangle<int>(kX0 + col * colW, kGridTop + row * kRowPitch + kLabelH, colW - 6, h);
     };
     freqDial.setBounds(cell(0, 0, 50));   // biggest dial
     gainDial.setBounds(cell(1, 0, 42));
@@ -349,43 +408,12 @@ void BandControls::resized() {
     for (auto& v : veiledDials) v.veil->setBounds(v.dial->getBounds());
 }
 
-void BandControls::mouseDown(const MouseEvent& e) {
-    // JUCE dispatches here only when no child component consumed the click,
-    // and resized() keeps 0..kTitleH child-free, so a press in the strip now
-    // reliably reaches this handler. Explicit bool replaces the old
-    // dragOffset=={0,0} sentinel that conflated "not armed" with "armed at
-    // exactly offset 0" (ui-issues.md P-3 secondary defect).
-    // U2b: DOCKED mode only — a detached panel is moved by its DocumentWindow's
-    // OS title bar; the component drag path would drag the panel INSIDE the
-    // window and must stay inert (§4.2 "the bug class is deleted").
-    dragArmed = (!detached) && e.y < kTitleH;
-}
-
-void BandControls::mouseUp(const MouseEvent&) {
-    dragArmed = false;
-}
-
-void BandControls::mouseDrag(const MouseEvent& e) {
-    if (!dragArmed) return;   // only drags that began on the title strip move the panel
-    auto* parent = getParentComponent();
-    if (parent == nullptr) return;
-    // U2B-RAIL (t_4206a99a): clamp into the editor's rail-carved canvas —
-    // the same rect EquinoxEditor::resized() seats the panel in. Pre-U5 the
-    // clamp used the full parent width while resized() clamped against the
-    // rail-carved canvas, so a drag could overlap the U5 list rail and the
-    // next seat snapped the panel back −4 px (the U2b re-seat red). Hosts
-    // without a provider (fake-parent probes) keep the parent-bounds clamp.
-    auto area = parent->getLocalBounds();
-    if (dockAreaProvider) {
-        auto provided = dockAreaProvider();
-        if (provided.getWidth() > 0 && provided.getHeight() > 0) area = provided;
-    }
-    auto np = getPosition() + e.getOffsetFromDragStart();
-    np.x = jlimit(0, jmax(0, area.getWidth()  - getWidth()),  np.x);
-    np.y = jlimit(0, jmax(0, area.getHeight() - getHeight()), np.y);
-    setBounds(Rectangle<int>(np.x, np.y, getWidth(), getHeight()));
-    if (onMoved) onMoved(np.x, np.y);   // persist across resizes
-}
+// OWNER DIRECTIVE 2026-11-02: the component-drag path (mouseDown arming /
+// mouseDrag clamping / mouseUp clearing, plus the U2B-RAIL dockAreaProvider
+// clamp) is DELETED outright — the panel is bottom-docked by EquinoxEditor
+// and has no move affordance at all. A component without mouse handlers
+// cannot be dragged: the entire U2/U2b drag-bug class is structurally gone
+// (their synthetic-event gates re-baselined to prove inertness, not motion).
 
 // ---- U2b / R3b true-float detach (review/ui-redesign.md §4.2) -------------
 
@@ -448,7 +476,6 @@ void BandControls::setDetached(bool want, bool silent) {
         floatWindow.reset();                   // window dies with the panel still safely unparented
     }
     detached = false;
-    dragArmed = false;
     if (dockHost != nullptr) dockHost->addAndMakeVisible(*this);   // back under the editor
 
     if (!silent && onUiChanged) onUiChanged();   // editor persists docked=1

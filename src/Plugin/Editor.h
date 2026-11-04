@@ -7,7 +7,7 @@
 #include "EquinoxProcessor.h"
 #include "EQDisplay.h"
 #include "BandControls.h"   // brings in Dial.h too
-#include "BandListPanel.h"  // U5/R5 (card t_c17993bc): band overview + selection hub
+#include "BandTabStrip.h"   // OWNER DIRECTIVE 2026-11-02: band list = numbered tabs docked above the menu (was the right rail)
 
 class EquinoxEditor : public juce::AudioProcessorEditor
 {
@@ -17,20 +17,24 @@ public:
 
     void paint(juce::Graphics&) override;
     void resized() override;
-
     // U2b harness accessor (tests/u2b_detach_probe.cpp, later V1 GUI harness):
     // exposes the editor-owned panel so a probe can drive dock/float without
     // reaching into private layout state.
     BandControls& getBandControls() noexcept { return controls; }
 
     // U5 harness accessor (tests/u5_selection_sync_probe.cpp).
-    BandListPanel& getBandList() noexcept { return bandList; }
+    BandTabStrip& getBandTabs() noexcept { return bandTabs; }
 
     // U5 harness accessor: canvas view for the three-view selection readback
     // (display is private; probes must not reach raw layout state).
     EQDisplay& getDisplay() noexcept { return display; }
 
 private:
+    // U7 typography pass (owner directive 2026-11-05): editor-scoped LookAndFeel
+    // so ComboBox / popup-menu / button text inherits the same modern sans
+    // family as everything painted through eqxui::uiFont.
+    UiLookAndFeel uiLook;
+
     // U5 / R5 selection hub (Spatial C5 bidirectional-selection pattern,
     // review/02-analysis/spatial-conventions-transfer.md; ui-redesign §3.2
     // "one fact, three synchronized views"). Every selection gesture —
@@ -47,20 +51,18 @@ private:
     int selectedBand = 0;
 
     BandControls controls;
-    BandListPanel bandList;   // U5/R5: fixed 24-slot overview, right rail
-    // Floating panel geometry (persisted across resizes). Height is taken from
-    // BandControls so the two cannot drift: U2 (t_4edf8461) reserved a 22 px
-    // title strip and shifted the grid, growing the panel 176 -> 198
-    // (dial-grid bottom 182 + 16 px pitch-readout footer).
-    static constexpr int kPanelW = 660;
-    static constexpr int kPanelH = BandControls::kPanelH;   // 198 (was 176)
-    int panelX = 16, panelY = 16;
-    bool panelPosInit = false;
-    // U2B-RAIL (t_4206a99a): the rail-carved canvas rect computed in
-    // resized(). Handed to BandControls via dockAreaProvider so the title-
-    // strip DRAG clamp and the seat clamp share ONE area — a drag can never
-    // overlap the U5 list rail, and a seat/re-dock can never snap the panel
-    // back a few px (the pre-fix −4 px re-seat offset).
+    BandTabStrip bandTabs;    // numbered 1..24 tab strip docked above the menu (replaces the U5 right rail)
+    // OWNER DIRECTIVE 2026-11-02: the band menu is no longer floating. It is
+    // bottom-docked: fixed height (from BandControls, so the two cannot
+    // drift), width = the full canvas width, seat derived in resized() from
+    // the canvas minus the global bar — never stored. kPanelW (the old fixed
+    // 660 px float width) is deleted; panelX/panelY stay in the persisted
+    // state as always-0 legacy fields for save-format stability.
+    static constexpr int kPanelH = BandControls::kPanelH;   // 198 (dial-grid bottom 182 + 16 px pitch footer)
+    int panelX = 0, panelY = 0;
+    // The rail-carved canvas rect computed in resized(): the bottom band of
+    // it seats the docked menu, the remainder is the spectrometer — carved
+    // from ONE rect, so the menu can never overlap the spectrum.
     juce::Rectangle<int> canvasArea;
 
     // global bar

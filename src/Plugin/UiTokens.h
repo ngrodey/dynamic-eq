@@ -60,13 +60,66 @@ namespace eqxui
     inline constexpr juce::uint32 graphicGridLine   = 0x22ffffffu; // frequency/dB grid lines (13% alpha)
     inline constexpr juce::uint32 stateAmber        = 0xfff4a83du; // dynamic-state pip (== palette orange)
 
-    // ---- typography (U6/R9 floor)
+    // ---- typography (U6/R9 floor; U7 pass: modern sans-serif family)
     inline constexpr float kFontFloor = 11.0f;
 
-    // Tabular-figure font for any readout whose digits change (dB/Hz/ms).
-    // Same recipe Dial.cpp already used ("11px monospaced = tabular figures").
+    // OWNER DIRECTIVE 2026-11-05: one modern sans-serif family for the whole
+    // UI. Segoe UI Variable Text (Win11) -> Segoe UI -> platform default
+    // sans. Resolved ONCE by probing the live typeface name, so the offscreen
+    // evidence renders and the plugin always agree.
+    inline const juce::String& uiFontFamily()
+    {
+        static const juce::String family = [] {
+            for (const juce::String candidate : { juce::String ("Segoe UI Variable Text"),
+                                                  juce::String ("Segoe UI") }) {
+                const juce::Font probe { juce::FontOptions().withName (candidate).withHeight (12.0f) };
+                if (const juce::Typeface::Ptr tf = probe.getTypefacePtr())
+                    if (tf->getName().toLowerCase().contains ("segoe"))
+                        return candidate;
+            }
+            return juce::Font::getDefaultSansSerifFontName();
+        } ();
+        return family;
+    }
+
+    // uiFont: labels, titles, hints — all non-numeric UI text.
+    inline juce::Font uiFont (float size)
+    {
+        return juce::Font { juce::FontOptions()
+            .withName (uiFontFamily())
+            .withHeight (size) };
+    }
+
+    // Tabular-figure variant of the SAME family for any readout whose digits
+    // change (dB/Hz/ms): the 'tnum' OpenType feature keeps digits fixed-width
+    // (no readout jitter) without dragging a monospaced face into the UI —
+    // the old Consolas recipe was retired by the U7 owner directive. The
+    // feature is harmlessly ignored by typefaces that lack it.
     inline juce::Font tabularFont (float size)
     {
-        return juce::Font (juce::Font::getDefaultMonospacedFontName(), size, juce::Font::plain);
+        return juce::Font { juce::FontOptions()
+            .withName (uiFontFamily())
+            .withHeight (size)
+            .withFeatureEnabled (juce::FontFeatureTag ("tnum")) };
     }
 }
+
+// U7: the same modern family for every JUCE-drawn control in the product UI
+// (ComboBox text, popup menus opened from the band-type box, TextButton/ToggleButton
+// labels). Sizes are inherited from LookAndFeel_V4 unchanged — only the family
+// changes — so no control metrics move.
+class UiLookAndFeel : public juce::LookAndFeel_V4
+{
+public:
+    juce::Font getComboBoxFont (juce::ComboBox& box) override
+    { return eqxui::uiFont (LookAndFeel_V4::getComboBoxFont (box).getHeight()); }
+
+    juce::Font getPopupMenuFont() override
+    { return eqxui::uiFont (LookAndFeel_V4::getPopupMenuFont().getHeight()); }
+
+    juce::Font getTextButtonFont (juce::TextButton& b, int buttonHeight) override
+    { return eqxui::uiFont (LookAndFeel_V4::getTextButtonFont (b, buttonHeight).getHeight()); }
+
+    juce::Font getLabelFont (juce::Label& label) override
+    { return eqxui::uiFont (LookAndFeel_V4::getLabelFont (label).getHeight()); }
+};

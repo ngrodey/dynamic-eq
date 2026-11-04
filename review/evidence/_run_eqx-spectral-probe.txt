@@ -2,15 +2,15 @@ A: constructed
 B: sr set
 C: cfg set
 D: impulse processed
-impulse peak at 768 val 0.7562 (want 768)
+impulse peak at 768 val 1.0269 (want 768)
 D2: 1k sine processed
 1kHz sine gain 6.01 dB (want ~6)
 E: 10k processed
 10kHz sine gain -0.00 dB (want ~0)
-resp @1k 6.00 dB, @100k? no: @20Hz 0.00 dB
+resp @1k 6.01 dB, @100k? no: @20Hz 0.00 dB
 F: asym cfg set
-asym a=0.5 @200: 6.00  @300: 4.63  @120: 5.51
-tracked pitch 220.3 Hz (want ~220)
+asym a=0.5 @200: 5.97  @300: 4.06  @120: 4.95
+tracked pitch 220.0 Hz (want ~220)
 220Hz sine gain 6.05 dB (want ~6)
 gated eng 0.00 (want ~0)
 probe done

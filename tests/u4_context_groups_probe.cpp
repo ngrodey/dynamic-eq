@@ -4,12 +4,21 @@
 //
 // Groups verified:
 //   G1 rule matrix     — band type/Dynamic flag -> group-applicability mask +
-//                        per-dial enabled + veil-visible state across six band
+//                        per-dial enabled + veil-visible state across ten band
 //                        states: Bell-static, Bell-dynamic, LowCut-static,
 //                        LowCut-dynamic, Spectral-Bell-static, Spectral-Bell-
-//                        dynamic. (BandType idx per src/DSP/BandBank.h.)
+//                        dynamic + dead-dial audit rows (Notch, LowShelf,
+//                        TiltShelf, FlatTilt). (BandType idx per
+//                        src/DSP/BandBank.h.)
+//
+//   t_07089206 amendment: the original contract assumed core dials freq/gain/
+//                        q are ALWAYS applicable and veil-free. The dial×type
+//                        audit disproved this — designFullChain ignores them
+//                        for specific types — so freq/gain/q became veiled
+//                        groups (typeUsesFreq/Gain/Q), and the Q veil tracks
+//                        slope > 6 dB/oct on cuts live (G6).
 //   G2 geometry lock   — every child's bounds (dials, buttons, selectors,
-//                        veils) must be IDENTICAL in all six states: groups
+//                        veils) must be IDENTICAL in all states: groups
 //                        only dim/disable, they never move; every veil covers
 //                        exactly its dial cell.
 //   G3 input gating    — synthetic drag on a veiled/disabled dial must change
@@ -31,6 +40,11 @@
 //                        dial content (uniform dimming — no occlusion, no
 //                        move); labels switch text.ink (#9AA3B0) -> text.dim
 //                        (#6B7480) but are never hidden.
+//   G6 slope-coupled Q veil — t_07089206: a 6 dB/oct cut is a true 1-pole
+//                        (no Q dimension): the Q dial must be veiled/blocked
+//                        there, and drag the live slope dial above 6 dB/oct
+//                        must un-veil it within one 20 Hz sync (and re-veil
+//                        coming back down).
 //
 // Exit code == number of failed checks (u2/u2b probe convention). Runs with
 // JUCE_USE_DIRECT2D=0 (classic software renderer for exact pixel contracts —
@@ -94,7 +108,8 @@ static constexpr int PX = 16, PY = 16;        // panel position inside fake edit
 // BandType ordinals (src/DSP/BandBank.h:36):
 //   Bell=0 Notch=1 LowShelf=2 HighShelf=3 LowCut=4 HighCut=5 BandPass=6
 //   TiltShelf=7 FlatTilt=8 AllPass=9 AsymBell=10
-static constexpr int kBell = 0, kLowCut = 4, kAsymBell = 10;
+static constexpr int kBell = 0, kNotch = 1, kLowShelf = 2, kHighShelf = 3, kLowCut = 4,
+                     kHighCut = 5, kTiltShelf = 7, kFlatTilt = 8, kAsymBell = 10;
 
 // ---------------------------------------------------------------------------
 // Synthetic peer + parent host — copied from tests/u2_panel_drag_probe.cpp.
@@ -187,9 +202,11 @@ static unsigned groupOf (BandControls& c, const Dial& d) {
     return 0u;
 }
 
-static void setState (BandControls& c, AudioProcessorValueTreeState& apvts, int type, bool dyn) {
+static void setState (BandControls& c, AudioProcessorValueTreeState& apvts, int type, bool dyn,
+                      double slope = -1.0) {
     setRawV (apvts, pid (0, "type"), type);
     setRawV (apvts, pid (0, "dyn"), dyn ? 1.0 : 0.0);
+    if (slope >= 0.0) setRawV (apvts, pid (0, "slope"), slope);   // t_07089206 G6
     c.showBand (0);           // syncFromParams -> updateGroupStates
     c.updateGroupStates();    // explicit + idempotent
 }
@@ -262,13 +279,21 @@ static Annulus scanDialAnnulus (const Image& img, const Dial& d) {
 }
 
 // Label band sits directly above each dial cell (gridTop..gridTop+labelH).
+// Label text is achromatic (text.ink #9AA3B0 chroma 0.09, text.dim #6B7480
+// chroma 0.08), so pixels with chroma > 0.15 are excluded: the 2 px x-margin
+// otherwise catches the saturated band-colour spine at the panel's left edge
+// (x 5..7, e.g. #BCC255), which is decoration, not label text (card
+// t_07089206: veiled freqDial in Tilt/Flat states measured through it).
 static double labelMaxLum (const Image& img, const Dial& d) {
     const int x0 = std::max (0, d.getX() - 2), x1 = std::min (PW - 1, d.getRight() + 2);
     const int y0 = std::max (0, d.getY() - 12), y1 = std::min (PH - 1, d.getY() - 2);
     double m = 0.0;
     for (int y = y0; y <= y1; ++y)
-        for (int x = x0; x <= x1; ++x)
-            m = std::max (m, double (lum (img.getPixelAt (x, y))));
+        for (int x = x0; x <= x1; ++x) {
+            const Colour c = img.getPixelAt (x, y);
+            if (chroma (c) > 0.15f) continue;   // band-colour spine / accent bleed
+            m = std::max (m, double (lum (c)));
+        }
     return m;
 }
 
@@ -295,14 +320,21 @@ static int veilCompositeViolations (const Image& before, const Image& after,
 // Software-renderer gamma guard: two known empty-panel-interior pixels must be
 // exactly the panel fill colour (Direct2D would shift them — U1 dialprobe
 // precedent 3d4450 -> 3d424b).
-static bool gammaGuard (const Image& img) {
-    static const Colour panel (0xff171c23u);
+// OWNER DIRECTIVE 2026-11-02 (hue-matched docked menu): BandControls::paint now
+// fills surface.panel PLUS an 8%-alpha band-hue wash over the whole surface, so
+// the exact-fill expectation is panel.interpolatedWith(accent, 0.08). The guard
+// samples two WASH-ONLY sites (no child/pill/hairline above them): (30,150) in
+// the empty grid cell col0/row1 and (320,56) in the combo-row gap below the
+// zone hairline at y=50.5. Direct2D gamma shift would still blow the tolerance
+// (U1 dialprobe precedent 3d4450 -> 3d424b).
+static bool gammaGuard (const Image& img, const Colour& accent) {
+    const Colour expect = Colour (0xff171c23u).interpolatedWith (accent, 0.08f);
     bool ok = true;
     for (const Point<int> pt : { Point<int> (30, 150), Point<int> (320, 56) }) {
         const Colour c = img.getPixelAt (pt.x, pt.y);
-        const int dr = std::abs (int (c.getRed())   - int (panel.getRed()));
-        const int dg = std::abs (int (c.getGreen()) - int (panel.getGreen()));
-        const int db = std::abs (int (c.getBlue())  - int (panel.getBlue()));
+        const int dr = std::abs (int (c.getRed())   - int (expect.getRed()));
+        const int dg = std::abs (int (c.getGreen()) - int (expect.getGreen()));
+        const int db = std::abs (int (c.getBlue())  - int (expect.getBlue()));
         if (dr > 2 || dg > 2 || db > 2) ok = false;
     }
     return ok;
@@ -331,20 +363,29 @@ int main (int argc, char** argv) {
     controls.showBand (0);
 
     using G = BandControls;
-    const unsigned CORE  = G::kGroupCore,
+    const unsigned FREQ  = G::kGroupFreq,
                    SLOPE = G::kGroupSlope,
                    ASYM  = G::kGroupAsymGate,
-                   DYN   = G::kGroupDynamics;
+                   DYN   = G::kGroupDynamics,
+                   GAIN  = G::kGroupGain,
+                   Q     = G::kGroupQ;
 
     struct State { const char* tag; int type; bool dyn; unsigned mask; };
     const State states[] = {
-        { "bell_static",           kBell,     false, CORE },
-        { "bell_dynamic",          kBell,     true,  CORE | DYN },
-        { "lowcut_static",         kLowCut,   false, CORE | SLOPE },
-        { "lowcut_dynamic",        kLowCut,   true,  CORE | SLOPE | DYN },
-        { "spectral_bell_static",  kAsymBell, false, CORE | ASYM },
-        { "spectral_bell_dynamic", kAsymBell, true,  CORE | ASYM | DYN },
+        { "bell_static",           kBell,      false, FREQ | GAIN | Q },
+        { "bell_dynamic",          kBell,      true,  FREQ | GAIN | Q | DYN },
+        { "lowcut_static",         kLowCut,    false, FREQ | Q | SLOPE },
+        { "lowcut_dynamic",        kLowCut,    true,  FREQ | Q | SLOPE | DYN },
+        { "spectral_bell_static",  kAsymBell,  false, FREQ | GAIN | Q | ASYM },
+        { "spectral_bell_dynamic", kAsymBell,  true,  FREQ | GAIN | Q | ASYM | DYN },
+        // t_07089206 dead-dial audit rows (gain inert: Notch; Q inert: shelves;
+        // freq+gain+Q inert: TiltShelf; freq+Q inert: FlatTilt):
+        { "notch_static",          kNotch,     false, FREQ | Q },
+        { "lowshelf_static",       kLowShelf,  false, FREQ | GAIN | SLOPE },
+        { "tiltshelf_static",      kTiltShelf, false, SLOPE },
+        { "flattilt_static",       kFlatTilt,  false, GAIN },
     };
+    const int kStateCount = int (sizeof (states) / sizeof (states[0]));
 
     Dial* dials[] = { &controls.freqDial, &controls.gainDial, &controls.qDial,
                       &controls.slopeDial, &controls.thrDial, &controls.rangeDial,
@@ -362,7 +403,7 @@ int main (int argc, char** argv) {
         if (G::typeUsesSlope (t) != slopeWant || G::isSpectralBellType (t) != asymWant) ruleOk = false;
     }
     checkBool ("typeUsesSlope/isSpectralBellType mirror DSP consumption (idx 0..10)", ruleOk);
-    checkInt  ("veiled dial count (slope thr range atk rel mix asym grange)", controls.veiledDialCount(), 8);
+    checkInt  ("veiled dial count (freq gain q slope thr range atk rel mix asym grange)", controls.veiledDialCount(), 11);
 
     bool mapOk = groupOf (controls, controls.slopeDial) == SLOPE
               && groupOf (controls, controls.thrDial)   == DYN
@@ -372,15 +413,15 @@ int main (int argc, char** argv) {
               && groupOf (controls, controls.mixDial)   == DYN
               && groupOf (controls, controls.asymDial)  == ASYM
               && groupOf (controls, controls.grangeDial)== ASYM
-              && veilFor (controls, controls.freqDial) == nullptr
-              && veilFor (controls, controls.gainDial) == nullptr
-              && veilFor (controls, controls.qDial)    == nullptr;
-    checkBool ("veil mapping: slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM, core unveiled", mapOk);
+              && groupOf (controls, controls.freqDial)  == FREQ
+              && groupOf (controls, controls.gainDial)  == GAIN
+              && groupOf (controls, controls.qDial)     == Q;
+    checkBool ("veil mapping: freq->FREQ gain->GAIN q->Q slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM (all 11 dials veiled)", mapOk);
 
     for (const State& st : states) {
         setState (controls, apvts, st.type, st.dyn);
         const unsigned mask = controls.activeGroupMask();
-        checkInt (String ("group mask [") + st.tag + "] (1=CORE 2=SLOPE 4=ASYM 8=DYN)",
+        checkInt (String ("group mask [") + st.tag + "] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q)",
                   int (mask), int (st.mask));
         bool enOk = true, veOk = true;
         for (Dial* d : dials) {
@@ -400,7 +441,7 @@ int main (int argc, char** argv) {
     std::vector<std::pair<Component*, Rectangle<int>>> base;
     for (auto* ch : controls.getChildren()) base.push_back ({ ch, ch->getBounds() });
     bool geomOk = true, veilOnCell = true;
-    for (int s = 1; s < 6; ++s) {
+    for (int s = 1; s < kStateCount; ++s) {
         setState (controls, apvts, states[s].type, states[s].dyn);
         auto kids = controls.getChildren();
         if (kids.size() != (int) base.size()) { geomOk = false; continue; }
@@ -409,7 +450,7 @@ int main (int argc, char** argv) {
         for (int i = 0; i < controls.veiledDialCount(); ++i)
             if (controls.veilAt (i)->getBounds() != controls.veiledDialAt (i)->getBounds()) veilOnCell = false;
     }
-    checkBool ("all child bounds identical across all 6 states (groups never move)", geomOk);
+    checkBool ("all child bounds identical across all 10 states (groups never move)", geomOk);
     checkBool ("every veil covers exactly its dial cell (dial geometry untouched)", veilOnCell);
     checkInt  ("panel height stays BandControls::kPanelH", controls.getHeight(), PH);
 
@@ -437,9 +478,10 @@ int main (int argc, char** argv) {
     // Timer path re-derives the mask after a raw (DAW-automation-style) change:
     setRawV (apvts, pid (0, "type"), kLowCut);
     setRawV (apvts, pid (0, "dyn"), 1.0);
+    setRawV (apvts, pid (0, "slope"), 12.0);   // second-order cut default -> Q stays live (t_07089206)
     controls.timerCallback();
-    checkInt  ("timerCallback re-derives mask after raw automation (lowcut+dyn -> 11)",
-               int (controls.activeGroupMask()), int (CORE | SLOPE | DYN));
+    checkInt  ("timerCallback re-derives mask after raw automation (lowcut+dyn -> 43)",
+               int (controls.activeGroupMask()), int (FREQ | Q | SLOPE | DYN));
 
     // Calibration: every dial to the middle of its own range -> guaranteed long
     // band-coloured value arcs for the pixel contracts. (Interaction-free.)
@@ -451,14 +493,15 @@ int main (int argc, char** argv) {
     printf ("\n[G5 paint evidence]\n");
     std::vector<Image> imgs;
     bool gammaOk = true;
-    for (int s = 0; s < 6; ++s) {
+    for (int s = 0; s < kStateCount; ++s) {
         const State& st = states[s];
         setState (controls, apvts, st.type, st.dyn);
         const unsigned mask = controls.activeGroupMask();
         const Image img = renderPanel (controls);
         imgs.push_back (img);
         savePng (img, String ("u4_s") + String (s + 1) + String ("_") + st.tag + String (".png"));
-        if (! gammaGuard (img)) gammaOk = false;
+        const Colour accent = bandPaletteColour (bandColourT (*proc, 0));  // band 0 selected
+        if (! gammaGuard (img, accent)) gammaOk = false;
 
         bool activeArcOk = true, veiledOk = true, labelOk = true;
         for (Dial* d : dials) {
@@ -471,7 +514,8 @@ int main (int argc, char** argv) {
             }
             // label ink/dim contract on each group's representative dial:
             const bool isRep = (d == &controls.freqDial) || (d == &controls.slopeDial)
-                            || (d == &controls.thrDial)   || (d == &controls.asymDial);
+                            || (d == &controls.thrDial)   || (d == &controls.asymDial)
+                            || (d == &controls.gainDial)  || (d == &controls.qDial);
             if (isRep) {
                 const double L = labelMaxLum (img, *d);
                 if (applicable) { if (L < 0.55) labelOk = false; }        // text.ink #9AA3B0 ~0.644
@@ -482,7 +526,7 @@ int main (int argc, char** argv) {
         checkBool (String ("veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [") + st.tag + "]", veiledOk);
         checkBool (String ("labels: text.ink active / text.dim inactive, never hidden [") + st.tag + "]", labelOk);
     }
-    checkBool ("software-renderer gamma guard across all 6 renders (panel fill exact)", gammaOk);
+    checkBool ("software-renderer gamma guard across all 10 renders (panel fill exact)", gammaOk);
 
     struct Pair { const char* dial; int before; int after; Dial* d; };
     const Pair pairs[] = {
@@ -494,13 +538,17 @@ int main (int argc, char** argv) {
         { "range",  1, 0, &controls.rangeDial  },
         { "asym",   4, 0, &controls.asymDial   },   // spectral_bell_static active -> veiled
         { "grange", 4, 0, &controls.grangeDial },
+        // t_07089206 dead-dial rows (active render first, veiled render second):
+        { "gain",   0, 2, &controls.gainDial   },   // bell gain active -> lowcut gain inactive
+        { "q",      0, 7, &controls.qDial      },   // bell Q active   -> lowshelf Q inactive
+        { "freq",   0, 8, &controls.freqDial   },   // bell freq active -> tiltshelf freq inactive
     };
     bool compOk = true;
     for (const Pair& p : pairs) {
         const int bad = veilCompositeViolations (imgs[p.before], imgs[p.after], p.d->getBounds());
         if (bad != 0) { compOk = false; printf ("       veil composite violations on %s: %d px\n", p.dial, bad); }
     }
-    checkBool ("veil == exact 0.55x panel-surface dim over identical pre-veil content (8 dials, 0 px violations)", compOk);
+    checkBool ("veil == exact 0.55x panel-surface dim over identical pre-veil content (11 dials, 0 px violations)", compOk);
 
     // ---- G3: input gating ------------------------------------------------------
     printf ("\n[G3 input gating]\n");
@@ -562,6 +610,47 @@ int main (int argc, char** argv) {
         checkEq ("drag on VEILED asymDial changes NOTHING", rawOf (apvts, pid (0, "asym")) - b3, 1e-4);
 
         checkBool ("blocked drags + presses never move the panel", controls.getPosition() == Point<int> (PX, PY));
+    }
+
+    // ---- G6: slope-coupled Q veil (card t_07089206) -------------------------
+    // A 6 dB/oct cut is a true first-order stage: Q has no degree of freedom
+    // there, so the Q dial must be veiled/blocked; dragging the live slope
+    // dial above 6 dB/oct must un-veil it within one 20 Hz sync, and coming
+    // back down must re-veil it.
+    printf ("\n[G6 slope-coupled Q veil]\n");
+    setState (controls, apvts, kHighCut, false, 6.0);
+    checkInt  ("HighCut @ 6 dB/oct mask (want FREQ|SLOPE)", int (controls.activeGroupMask()), int (FREQ | SLOPE));
+    checkBool ("HighCut @ 6 dB/oct qDial disabled", ! controls.qDial.isEnabled());
+    checkBool ("HighCut @ 6 dB/oct qDial hit-tests to its veil",
+               parent.getComponentAt (Point<int> (int (centre (controls.qDial).x),
+                                                  int (centre (controls.qDial).y))) == veilFor (controls, controls.qDial));
+    {
+        const double q0 = rawOf (apvts, pid (0, "q"));
+        dragGesture (*peer, controls, centre (controls.qDial),
+                     Point<float> (centre (controls.qDial).x, centre (controls.qDial).y - 60.0f),
+                     veilFor (controls, controls.qDial));
+        checkEq ("drag on veiled HighCut@6 qDial changes NOTHING", rawOf (apvts, pid (0, "q")) - q0, 1e-4);
+
+        const double s0 = rawOf (apvts, pid (0, "slope"));
+        dragGesture (*peer, controls, centre (controls.slopeDial),
+                     Point<float> (centre (controls.slopeDial).x, centre (controls.slopeDial).y - 60.0f),
+                     &controls.slopeDial);
+        checkGt ("drag on active slopeDial pushes past 6 dB/oct", rawOf (apvts, pid (0, "slope")) - s0, 10.0);
+        controls.timerCallback();                        // 20 Hz sync re-derives the mask
+        checkBool ("slope > 6 dB/oct un-veils Q within one sync (mask gains Q bit)",
+                   (controls.activeGroupMask() & Q) != 0u);
+        checkBool ("qDial enabled again", controls.qDial.isEnabled());
+
+        const double q1 = rawOf (apvts, pid (0, "q"));
+        dragGesture (*peer, controls, centre (controls.qDial),
+                     Point<float> (centre (controls.qDial).x, centre (controls.qDial).y - 40.0f),
+                     &controls.qDial);
+        checkGt ("drag on un-veiled HighCut qDial changes q param", std::abs (rawOf (apvts, pid (0, "q")) - q1), 0.01);
+
+        setRawV (apvts, pid (0, "slope"), 6.0);          // back to 1-pole
+        controls.timerCallback();
+        checkBool ("slope back to 6 dB/oct re-veils Q within one sync", (controls.activeGroupMask() & Q) == 0u);
+        checkBool ("G6 drags never move the panel", controls.getPosition() == Point<int> (PX, PY));
     }
 
 

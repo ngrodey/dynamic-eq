@@ -1,92 +1,117 @@
-ok     L1 rail x                                                got     752  want     752
-ok     L1 rail width                                            got     248  want     248
-ok     L1 rail height                                           got     594  want     594
+ok     L1 strip x (full-width dock)                             got       0  want       0
+ok     L1 strip width == editor width                           got    1000  want    1000
+ok     L1 strip height                                          got      30  want      30
+ok     L1 strip sits directly above the menu                      got true
 ok     L1 canvas x                                              got       0  want       0
-ok     L1 canvas width (rail carved)                            got     752  want     752
-ok     L1 canvas height                                         got     594  want     594
-ok     L1 fixed slots == 24                                     got      24  want      24
-ok     L1 row band ids in order                                 got      23  want      23
-ok     L1 rail point hit-tests drills to a row                    got true
-ok     L1 panel right edge < rail x                               got true
+ok     L1 canvas width (no rail carve)                          got    1000  want    1000
+ok     L1 canvas height (bar+menu+strip carved)                 got     366  want     366
+ok     L1 strip NEVER intersects the menu                         got true
+ok     L1 strip NEVER intersects the spectrum                     got true
+ok     L1 fixed slots == 24 tabs                                got      24  want      24
+ok     L1 unused bands hidden (band3 slot has no tab)             got true
+ok     L1 visible tabs == active bands                          got       3  want       3
+ok     L1 no arrows while active tabs fit                         got true
+ok     L1 strip point hit-tests drills to the tab strip           got true
+ok     L1 tabIndexAt maps centre of numeral 2 -> band 1         got       1  want       1
+ok     L1 tabIndexAt maps centre of numeral 4 -> band 3         got       3  want       3
+ok     L1 tabIndexAt gap -> -1                                  got      -1  want      -1
+ok     L1 used-list order ascending                             got       1  want       1
 ok     L1 panel inside editor                                     got true
-ok     B1 hub selects slot 0 (list)                             got       0  want       0
+ok     L1 showSelectedBand re-fires callback 0 times            got       0  want       0
+ok     L1 showSelectedBand moved only the view (hub untouched)  got       0  want       0
+ok     B1 hub selects slot 0 (tabs)                             got       0  want       0
 ok     B1 canvas agrees                                         got       0  want       0
 ok     B1 panel agrees                                          got       0  want       0
 ok     B1 panel header shows Band 1                               got true
 ok     B1 capacity: 3 enabled of 24                             got       3  want       3
-ok     B1 free = 21                                             got      21  want      21
-ok     B1 header text exact                                       got true
-ok     B1 ghost row exists + keeps numeral state                  got true
+ok     B1 capacity text exact                                     got true
+ok     B1 tab numeral 1 selected+enabled                          got true
+ok     B1 unused numeral hidden (band3 slot removed, not dimmed)  got true
 ok     B2 canvas point hit-tests to canvas                        got true
 ok     B2 hub moved to band1                                    got       1  want       1
 ok     B2 canvas selected band1                                 got       1  want       1
 ok     B2 panel selected band1                                  got       1  want       1
 ok     B2 panel header 'Band 2'                                   got true
 ok     B2 header names the type                                   got true
-ok     B2 list row1 flagged selected                              got true
-ok     B2 list row0 no longer selected                            got true
+ok     B2 tab 2 flagged selected                                  got true
+ok     B2 tab 1 no longer selected                                got true
 ok     B2 band0 freq untouched                                  got   999.9999  want  1000.0000 (tol 0.010)
 ok     B2 band3 en untouched                                    got     1.0000  want     1.0000 (tol 0.010)
 ok     B2 persisted selected=1                                  got       1  want       1
-ok     B3 row3 point hit-tests to that row                        got true
+ok     B3 tab4 point hit-tests to the strip                       got true
 ok     B3 hub moved to band3                                    got       3  want       3
 ok     B3 canvas selected band3                                 got       3  want       3
 ok     B3 panel selected band3                                  got       3  want       3
 ok     B3 panel header 'Band 4'                                   got true
 ok     B3 panel header names Notch                                got true
-ok     B3 row3 highlighted                                        got true
-ok     B3 row1 deselected                                         got true
+ok     B3 tab4 highlighted                                        got true
+ok     B3 tab2 deselected                                         got true
 ok     B3 en0 brackets = 0                                      got       0  want       0
 ok     B3 en1 brackets = 0                                      got       0  want       0
 ok     B3 en3 brackets = 0                                      got       0  want       0
 ok     B3 band3 freq untouched                                  got  2500.0005  want  2500.0000 (tol 0.010)
 ok     B3 persisted selected=3                                  got       3  want       3
-ok     B4 bypass point hit-tests to the button                    got true
+ok     B4 Delete button found on the menu                         got true
+ok     B4 delete point hit-tests to the button                    got true
 ok     B4 band3 en -> 0                                         got     0.0000  want     0.0000 (tol 0.010)
-ok     B4 en3 bracket pair == 2                                 got       1  want       1
-ok     B4 en3 end bracket == 1                                  got       1  want       1
+ok     B4 delete click leaves no gesture bracket                got       0  want       0
 ok     B4 capacity now 2 used                                   got       2  want       2
-ok     B4 free now 22                                           got      22  want      22
-ok     B4 row3 still EXISTS (dim ghost, not removed)              got true
-ok     B4 row3 now ghost (enabled=false)                          got true
-ok     B4 auto-select wrapped to band0                          got       0  want       0
-ok     B4 canvas followed auto-select                           got       0  want       0
-ok     B4 panel followed auto-select                            got       0  want       0
-ok     B4 panel header 'Band 1'                                   got true
-ok     B4 button click did NOT also select band3                  got true
-ok     B5 band3 re-enabled                                      got     1.0000  want     1.0000 (tol 0.010)
-ok     B5 capacity back to 3                                    got       3  want       3
-ok     B5 ghost row now full-state                                got true
-ok     B5 band1 en -> 0                                         got     0.0000  want     0.0000 (tol 0.010)
-ok     B5 en1 bracket begins == 1                               got       1  want       1
-ok     B5 en1 bracket ends == 1                                 got       1  want       1
+ok     B4 tab4 REMOVED from strip (unused hidden)                 got true
+ok     B4 hub keeps inspecting the band it turned off             got true
+ok     B4 canvas agrees                                         got       3  want       3
+ok     B4 panel still shows Band 4                                got true
+ok     B5 double-click point hit-tests to canvas                  got true
+ok     B5 firstFree slot 2 re-enabled                           got     1.0000  want     1.0000 (tol 0.010)
+ok     B5 band2 freq = click point                              got  9999.1816  want 10000.0000 (tol 300.000)
+ok     B5 en2 creation is unbracketed click                     got       0  want       0
+ok     B5 canvas selects the new band2                          got       2  want       2
+ok     B5 tab strip follows (band2)                             got       2  want       2
+ok     B5 panel follows (band2)                                 got       2  want       2
+ok     B5 tab4 hidden + tab3 enabled+selected                     got true
+ok     B5 capacity 3 again                                      got       3  want       3
+ok     B5 capacity text exact                                     got true
+ok     B5 tab2 hidden without moving hub                          got true
 ok     B5 capacity now 2                                        got       2  want       2
-ok     B5 hub stays on band0                                    got       0  want       0
-ok     B5 panel still shows Band 1                                got true
-ok     B5 row1 ghost now                                          got true
 ok     B6 used == 24                                            got      24  want      24
-ok     B6 free == 0                                             got       0  want       0
-ok     B6 header exact at capacity                                got true
-ok     B6 persisted selected                                    got       0  want       0
-ok     G names single-sourced: list==BandBank==typeBox            got true
-ok     G glyph table: exactly 1 intentional dup                 got       1  want       1
-ok     G Bell == BandPass glyph (documented)                      got true
-ok     G AsymBell ('Spectral Bell') glyph distinct                got true
-ok     P selected row carries accent chrome                       got true
-ok     P unselected enabled row has NO accent chrome            got       0  want       0
-ok     P unselected ghost row has NO accent chrome              got       0  want       0
-ok     P enabled row dot has spectral chroma (filled)             got true
-ok     P ghost dot centre reads as veiled surface (hollow)        got true
-ok     P dot hue mirrors shared palette helper                    got true
-ok     P ghost row numeral text painted (dimmed != hidden)        got true
-ok     P enabled row numeral brighter than ghost numeral          got true
-ok     P band3 dynamic state present                              got true
-ok     P dynamic pip (amber) painted on dynamic row               got true
-ok     P capacity header text painted                             got true
-ok     M min-width rail proportion                              got     180  want     180
-ok     M min-width rail x                                       got     540  want     540
-ok     M canvas shrinks not the rail                            got     540  want     540
-ok     M row height >= 16 compression floor                       got true
-ok     M panel clamped out of rail                                got true
+ok     B6 capacity exact at capacity                              got true
+ok     B6 all 24 tabs enabled                                     got true
+ok     B6 22 active tabs fit at editor width -> no arrows         got true
+ok     B6 22 visible == 22 active                               got      22  want      22
+ok     B6 persisted selected                                    got       2  want       2
+ok     B7 chip enabled with room (22/24)                          got true
+ok     B7 chip point hit-tests to the strip                       got true
+ok     B7 lowest free band (band1) now en=1                     got     1.0000  want     1.0000 (tol 0.010)
+ok     B7 single unbracketed write (no gesture brackets)        got       0  want       0
+ok     B7 active set now 23                                     got      23  want      23
+ok     B7 band1 tab appeared                                      got true
+ok     B7 hub moved to the new band via onBandAdded             got       1  want       1
+ok     B7 canvas follows                                        got       1  want       1
+ok     B7 panel follows                                         got       1  want       1
+ok     B7 capacity readout now 23 / 24                            got true
+ok     B7 band1 tab gone again                                    got true
+ok     B7 back to 22 active                                     got      22  want      22
+ok     G names single-sourced: BandBank==typeBox                  got true
+ok     P selected pill filled with band hue                       got true
+ok     P selected pill hue mirrors shared palette helper          got true
+ok     P hidden band1 has no tab rect                             got true
+ok     P hidden band3 has no tab rect                             got true
+ok     P numeral after selected maps to band2 (hidden skipped)  got       2  want       2
+ok     P enabled tab carries hue numeral                          got true
+ok     P enabled tab underline pip painted                        got true
+ok     P capacity readout text painted                            got true
+ok     M strip spans editor at min width                        got     720  want     720
+ok     M menu spans editor at min width                         got     720  want     720
+ok     M canvas spans editor (no rail)                          got     720  want     720
+ok     M canvas height (bar+menu+strip carved)                  got     166  want     166
+ok     M 22 active tabs overflow min width -> arrows shown        got true
+ok     M window shows < 22 tabs                                   got true
+ok     M at window start: left arrow disabled, right enabled      got true
+ok     M right arrow point hit-tests to the strip                 got true
+ok     M right arrow CLICK pages the list                         got true
+ok     M end of list: right arrow disabled                        got true
+ok     M end of list shows numeral 24                             got true
+ok     M end of list: left arrow enabled                          got true
+ok     M auto-scroll brings numeral 1 back                        got true
+ok     M restored width: all 22 active tabs fit, arrows gone      got true
 
 U5 probe: 0 failure(s)

@@ -244,7 +244,7 @@ void EQDisplay::paint(Graphics& g) {
     // U6/R9 contrast pass: the grid *lines* stay a 13%-alpha graphic, but their
     // tick labels are text — they used to share the 0x22ffffff line colour
     // (~1.5:1) and now ride text.secondary (~7.2:1). review/04-tokens.md.
-    g.setFont(eqxui::kFontFloor);
+    g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (11 px floor)
     for (double f : { 30.0, 100.0, 300.0, 1000.0, 3000.0, 10000.0 }) {
         const float x = freqToX(f);
         g.setColour(Colour(eqxui::graphicGridLine));
@@ -555,7 +555,7 @@ void EQDisplay::paint(Graphics& g) {
             // R8 second identity channel (review/ui-redesign.md §4.3): the
             // band numeral right beside the white selection ring, so a
             // selected band reads as hue + ring + number, not hue alone.
-            g.setFont(juce::Font(juce::Font::getDefaultMonospacedFontName(), 11.0f, juce::Font::plain));
+            g.setFont(eqxui::tabularFont(eqxui::kFontFloor));   // U7: modern sans numerals (tabular)
             g.drawText(juce::String(i + 1), int(bx) + 12, int(by) - 9, 14, 18, Justification::centred, false);
         }
     }
@@ -570,14 +570,29 @@ void EQDisplay::paint(Graphics& g) {
         // 1.4–2.7:1 — below any legibility floor. The hint now rides an
         // opaque surface.chrome pill with opaque text.secondary ink, so its
         // contrast no longer depends on whatever data is underneath; the
-        // whole pill fades out with the R8 hint ramp. Text rect unchanged.
-        g.setFont(eqxui::kFontFloor);
-        const int pillW = jmin(int(std::ceil(GlyphArrangement::getStringWidth(g.getCurrentFont(), hintText()))) + 10,
-                               w - kHintRightInset);
-        g.setColour(Colour(eqxui::surfaceChrome).withAlpha(hintAlpha));
-        g.fillRoundedRectangle(2.0f, 2.0f, float(pillW), 16.0f, 4.0f);
-        g.setColour(Colour(eqxui::textSecondary).withAlpha(hintAlpha));
-        g.drawText(hintText(), 4, 4, w - kHintRightInset, 12, Justification::centredLeft, false);
+        // whole pill fades out with the R8 hint ramp.
+        // Evidence review 2026-11-02: the fixed hint string HARD-CLIPPED mid
+        // word on narrower canvases ("…scroll" cut at the pill edge). The pill
+        // now assembles whole hint segments from the left until one would no
+        // longer fit — degradation drops whole gestures, never slices words.
+        static const char* const kHintSegs[] = {
+            "double-click: add band", "drag node: freq/gain", "drag ring: Q",
+            "drag threshold line", "scroll: dB scale" };
+        g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (11 px floor)
+        const int avail = w - kHintRightInset - 12;
+        String hint;
+        for (const char* seg : kHintSegs) {
+            const String trial = hint.isEmpty() ? String(seg) : hint + "   " + seg;
+            if (std::ceil(GlyphArrangement::getStringWidth(g.getCurrentFont(), trial)) + 10 > avail) break;
+            hint = trial;
+        }
+        const int pillW = jmax(40, int(std::ceil(GlyphArrangement::getStringWidth(g.getCurrentFont(), hint))) + 10);
+        if (hint.isNotEmpty()) {
+            g.setColour(Colour(eqxui::surfaceChrome).withAlpha(hintAlpha));
+            g.fillRoundedRectangle(2.0f, 2.0f, float(pillW), 16.0f, 4.0f);
+            g.setColour(Colour(eqxui::textSecondary).withAlpha(hintAlpha));
+            g.drawText(hint, 4, 4, pillW - 8, 12, Justification::centredLeft, false);
+        }
     }
 }
 

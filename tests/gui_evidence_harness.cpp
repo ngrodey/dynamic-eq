@@ -37,6 +37,7 @@
 #include "Plugin/EQDisplay.h"     // EQDisplay, bandPaletteColour, EquinoxProcessor
 #include "Plugin/BandControls.h"  // BandControls, Dial (via Dial.h), UiGeometry via Dial.cpp header
 #include "Plugin/UiGeometry.h"
+#include "Plugin/Editor.h"      // DO group (bottom-dock lane): real EquinoxEditor
 #include <juce_gui_basics/detail/juce_PointerState.h>
 #include <juce_gui_basics/detail/juce_ScalingHelpers.h>
 #include <juce_gui_basics/detail/juce_MouseInputSourceImpl.h>
@@ -343,6 +344,30 @@ static Image renderDial (Dial& dial, Colour c, double norm) {
     return img;
 }
 
+
+// DO group (bottom-dock lane): paints a WHOLE component tree into an image so
+// the evidence shows the real spectrum + docked menu + rail composition, not
+// just the panel. Child clips prevent paint bleed; transforms accumulate.
+static Image renderComponentTree (Component& root) {
+    Image img (Image::ARGB, root.getWidth(), root.getHeight(), true);
+    { Graphics g (img);
+      std::function<void (Component&)> walk = [&] (Component& c) {
+          g.saveState();
+          if (c.getParentComponent() != nullptr)
+              g.addTransform (AffineTransform::translation (float (c.getX()), float (c.getY())));
+          g.reduceClipRegion (c.getLocalBounds());
+          c.paint (g);
+          for (int i = 0; i < c.getNumChildComponents(); ++i) {
+              Component* ch = c.getChildComponent (i);
+              if (ch != nullptr && ch->isVisible()) walk (*ch);
+          }
+          g.restoreState();
+      };
+      walk (root);
+    }
+    return img;
+}
+
 // ===========================================================================
 int main (int argc, char** argv) {
     ScopedJuceInitialiser_GUI gui;   // MessageManager for BandControls' 20 Hz timer + fonts
@@ -470,10 +495,21 @@ int main (int argc, char** argv) {
     // T-C — U2 panel drag: title strip (y<22) hit-tests to the panel and a
     // synthetic strip drag moves it; off-strip presses do not. PNG before/after.
     // -----------------------------------------------------------------------
-    Group gU2 { "U2 panel title-strip drag (T-C synthetic mouse)" };
+    // OWNER DIRECTIVE 2026-11-02 — U2 lane RE-BASELINED to the bottom-dock
+    // lane. The floating/draggable panel is retired: EquinoxEditor seats the
+    // band menu in a fixed bottom row (DO group below proves the geometry),
+    // and the component drag path (mouseDown/mouseDrag/mouseUp, the detach
+    // glyph, the dockAreaProvider clamp) was DELETED from BandControls — a
+    // component without mouse handlers cannot be dragged. This group now
+    // gates the NEGATIVE: synthetic strip presses/drags must leave the panel
+    // put, onMoved must never fire, and the title strip must stay fully
+    // child-free with hit-testing intact. (The old before/after-drag PNGs
+    // are superseded by docked-state evidence.)
+    // -----------------------------------------------------------------------
+    Group gU2 { "U2 menu locked to the bottom: drag path deleted, panel inert (T-C synthetic mouse)" };
     currentGroup = &gU2;
     {
-        static constexpr int PW = 660, PH = 198;   // Editor kPanelW x BandControls::kPanelH
+        static constexpr int PW = 660, PH = 198;   // BandControls::kPanelH; legacy 660 seat width
 
         auto proc = std::make_unique<EquinoxProcessor>();
         proc->setRateAndBufferSizeDetails (48000.0, 512);
@@ -487,26 +523,18 @@ int main (int argc, char** argv) {
 
         BandControls controls (*proc);
         parent.addAndMakeVisible (controls);
-        controls.setBounds (16, 16, PW, PH);   // Editor default panel pos
+        controls.setBounds (16, 16, PW, PH);
         controls.showBand (0);
         controls.toFront (true);
 
-        // U2b (R3b, t_d2176f61 / commit 8709099): the 18px detach glyph at the
-        // strip's right end is the ONE sanctioned title-strip child; everything
-        // else must stay below 0..22. (Assumption update pre-authorized by U2
-        // handoff: "if U2b reparents the panel, update the probe assumptions".)
-        int glyphInStrip = 0;
-        bool stripChildFree = true;
-        for (auto* child : controls.getChildren()) {
-            if (child->getBounds().getY() < BandControls::kTitleH) {
-                if (child == &controls.detachButton) { ++glyphInStrip; continue; }
-                stripChildFree = false;
-            }
-        }
-        checkBool ("U2-1 detach glyph is the only strip child",        glyphInStrip == 1);
-        checkBool ("U2-1 no other child enters 0..22 title strip",     stripChildFree);
-        checkBool ("U2-1 glyph point x=645 hit-tests to detachButton",
-                   parent.getComponentAt (Point<int> (16 + 645, 16 + 10)) == &controls.detachButton);
+        // U2-1: the title strip is FULLY child-free — the U2b detach glyph is
+        // gone with the float affordance (setDetached survives only as the
+        // internal u2b seam, driven headlessly by tests/u2b_detach_probe).
+        int stripChildren = 0;
+        for (auto* child : controls.getChildren())
+            if (child->getBounds().getY() < BandControls::kTitleH)
+                ++stripChildren;
+        checkBool ("U2-1 title strip fully child-free (no detach glyph)", stripChildren == 0);
 
         bool stripReachable = true;
         for (int x : { 4, 120, 300, 480, 656 })
@@ -514,12 +542,11 @@ int main (int argc, char** argv) {
                 stripReachable = false;
         checkBool ("U2-1 strip hit-tests to panel at x=4/120/300/480/656", stripReachable);
 
-        // Panel render BEFORE the drag (scene context: dark editor bg, panel at 16,16).
         auto renderPanelImage = [&] (BandControls& c) {
             Image img (Image::ARGB, PW, PH, true);
             { Graphics g (img);
               g.fillAll (kProbeBg);
-              c.paint (g);   // public override; paints surface + title strip + labels
+              c.paint (g);   // public override; paints hue surface + title pill + labels
               // JUCE 9 batches Graphics writes until Graphics dies — render children
               // here, then let g die before the image is read/saved.
               for (int ci = 0; ci < c.getNumChildComponents(); ++ci) {
@@ -539,44 +566,331 @@ int main (int argc, char** argv) {
             g.fillAll (Colour (0xff0f1218u));
             if (showGhostAtOrigin) {
                 g.setColour (Colour (0xffff5555u));
-                g.drawRoundedRectangle (16.0f, 16.0f, (float) PW, (float) PH, 8.0f, 1.0f);
+                g.drawRoundedRectangle (16.0f, 16.0f, (float) PW, (float) PH, 10.0f, 1.0f);
                 g.setFont (11.0f);
-                g.drawText ("panel BEFORE drag", 18, 2, 300, 14, Justification::centredLeft);
+                g.drawText ("after ATTEMPTED strip drag — panel unmoved (drag path deleted)",
+                            18, 2, 520, 14, Justification::centredLeft);
             }
             g.drawImageAt (panel, pos.x, pos.y);
             return s;
         };
-        savePng (scene (renderPanelImage (controls), { 16, 16 }, false), "u2_panel_before_drag.png");
+        savePng (scene (renderPanelImage (controls), { 16, 16 }, false), "u2_panel_docked_static.png");
 
         detail::MouseInputSourceImpl impl (0, MouseInputSource::mouse);
         const Time t0 = Time::getCurrentTime();
-        int movedCount = 0; Point<int> lastMoved { -1, -1 };
-        controls.onMoved = [&] (int x, int y) { ++movedCount; lastMoved = { x, y }; };
+        int movedCount = 0;
+        controls.onMoved = [&] (int, int) { ++movedCount; };
 
-        // Press at panel-local (300,10) — inside the y<22 strip — drag +80/+50.
+        // U2-2: press + drag in the OLD title-strip zone (+80/+50) — the panel
+        // must NOT move and onMoved must NEVER fire (no mouse handlers exist).
         dragGesture (impl, controls, *peer, { 316.0f, 26.0f }, { 396.0f, 76.0f }, t0);
-        checkNum ("U2-2 panel x after strip drag (16 -> 96)", controls.getX(), 96, 0);
-        checkNum ("U2-2 panel y after strip drag (16 -> 66)", controls.getY(), 66, 0);
-        checkBool ("U2-2 onMoved fired with (96,66)",
-                   movedCount >= 1 && lastMoved == Point<int> (96, 66));
+        checkNum ("U2-2 panel x after strip drag (must stay 16)", controls.getX(), 16, 0);
+        checkNum ("U2-2 panel y after strip drag (must stay 16)", controls.getY(), 16, 0);
+        checkBool ("U2-2 onMoved NEVER fired", movedCount == 0);
 
         savePng (scene (renderPanelImage (controls), controls.getPosition(), true),
-                 "u2_panel_after_drag.png");
+                 "u2_panel_after_strip_drag.png");
 
-        // Off-strip press on bare panel surface must NOT move the panel.
-        const Point<float> S1 (96.0f + 654.0f, 66.0f + 100.0f);
+        // U2-3a: drag on the panel surface below the strip — also inert.
+        const Point<float> S1 (16.0f + 654.0f, 16.0f + 100.0f);
         const Point<float> S2 (S1.x + 40.0f, S1.y + 40.0f);
         checkBool ("U2-3a surface point below strip hit-tests to panel",
                    parent.getComponentAt (Point<int> ((int) S1.x, (int) S1.y)) == &controls);
         dragGesture (impl, controls, *peer, S1, S2, t0 + RelativeTime::milliseconds (300));
-        checkNum ("U2-3a panel x unmoved after below-strip drag", controls.getX(), 96, 0);
-        checkNum ("U2-3a panel y unmoved after below-strip drag", controls.getY(), 66, 0);
+        checkNum ("U2-3a panel x unmoved after below-strip drag", controls.getX(), 16, 0);
+        checkNum ("U2-3a panel y unmoved after below-strip drag", controls.getY(), 16, 0);
 
-        // Press on a child button: the child consumes it; panel stays.
-        checkBool ("U2-3b button press hit-tests to child (not panel)",
-                   parent.getComponentAt (Point<int> (96 + 589, 66 + 35)) == &controls.dynButton);
+        // U2-3b: the combo row still hit-tests its widgets where the new
+        // proportional resized() put them (centres computed, not literals).
+        const Point<int> dynC  = controls.dynButton.getBounds().getCentre();
+        const Point<int> delC  = controls.deleteButton.getBounds().getCentre();
+        checkBool ("U2-3b Dynamic button press hit-tests to child (not panel)",
+                   parent.getComponentAt (Point<int> (16 + dynC.x, 16 + dynC.y)) == &controls.dynButton);
+        checkBool ("U2-3b Delete button press hit-tests to child",
+                   parent.getComponentAt (Point<int> (16 + delC.x, 16 + delC.y)) == &controls.deleteButton);
+        // U2-3c: the row must fit the panel (the legacy row overflowed 712 > 660
+        // and clipped "Delete band"; the proportional layout cannot overflow).
+        bool rowInside = controls.deleteButton.getBounds().getRight() <= PW - BandControls::kX0
+                      && controls.typeBox.getBounds().getX()  >= BandControls::kX0;
+        checkBool ("U2-3c combo row fully inside the 660 panel (no clipping)", rowInside);
     }
     totalFails += gU2.fails;  printGroupVerdict (gU2);  printf ("\n");
+
+    // -----------------------------------------------------------------------
+    // OWNER DIRECTIVE 2026-11-02 — DO: bottom-docked band menu on the REAL
+    // EquinoxEditor. (a) the menu occupies a fixed bottom row of the canvas at
+    // FULL canvas width and the spectrometer gets everything above it — both
+    // rects are carved from ONE rect in Editor::resized(), so occlusion is
+    // structurally impossible (proven at three editor sizes incl. the 720x420
+    // minimum); (b) the menu chrome (surface wash, 1 px border, left accent
+    // bar, title pill) is painted in the SELECTED BAND'S frequency-range
+    // colour — pixel proof sampling bandPaletteColour(bandColourT(...));
+    // (c) a legacy save that asked for a FLOATING panel reopens DOCKED with
+    // the free position normalised away.
+    // -----------------------------------------------------------------------
+    Group gDock { "DO bottom-dock geometry + band-hue menu chrome (owner directive)" };
+    currentGroup = &gDock;
+    {
+        auto proc = std::make_unique<EquinoxProcessor>();
+        proc->setRateAndBufferSizeDetails (48000.0, 512);
+        proc->prepareToPlay (48000.0, 512);
+        auto& apvts = proc->getAPVTS();
+        // Four enabled bands with fixed anchors so band0's palette RANK (and
+        // therefore its hue) moves when its frequency range changes:
+        // 30 Hz -> lowest rank (violet end); 15 kHz -> highest rank (red end).
+        const double anchorFreq[4] = { 1000.0, 4000.0, 8000.0, 12000.0 };
+        for (int b = 1; b < 4; ++b) { setRaw (apvts, "en"   + String (b), 1.0);
+                                      setRaw (apvts, "freq" + String (b), anchorFreq[b - 1]); }
+        setRaw (apvts, "en0", 1.0);
+        setRaw (apvts, "freq0", 30.0);
+        setRaw (apvts, "type0", 0.0);
+
+        // micro-probe: JUCE 9 number formatting sanity (evidence triage)
+        {
+            Slider s1; s1.setRange (-36.0, 36.0); s1.setNumDecimalPlacesToDisplay (2); s1.setTextValueSuffix (" dB");
+            Slider s2; s2.setRange (-36.0, 36.0, 0.5); s2.setNumDecimalPlacesToDisplay (2); s2.setTextValueSuffix (" dB");
+            printf ("  probe: String(0.0,2)='%s' s1.getTextFromValue='%s' s2 (interval .5)='%s'\n",
+                    String (0.0, 2).toStdString().c_str(),
+                    s1.getTextFromValue (0.0).toStdString().c_str(),
+                    s2.getTextFromValue (0.0).toStdString().c_str());
+        }
+
+        EquinoxEditor editor (*proc);          // real editor; geometry checks need no OS window (u5 doctrine)
+        editor.setSize (1000, 620);
+        BandControls&  ctl  = editor.getBandControls();
+        BandTabStrip&  tabs = editor.getBandTabs();
+        EQDisplay&     disp = editor.getDisplay();
+
+        // --- DO-1/2/3: 1000x620 (default editor size) ------------------------
+        {
+            const Rectangle<int> c = ctl.getBounds(), d = disp.getBounds(), t = tabs.getBounds();
+            checkNum ("DO-1 panel docked to canvas left edge",          c.getX(), 0, 0);
+            checkNum ("DO-1 panel width == FULL editor width",          c.getWidth(), 1000, 0);
+            checkNum ("DO-1 panel y = editor - bar(26) - panel(198)",   c.getY(), 620 - 26 - BandControls::kPanelH, 0);
+            checkNum ("DO-1 panel height == BandControls::kPanelH",     c.getHeight(), BandControls::kPanelH, 0);
+            // TAB-STRIP DOCTRINE (owner 2026-11-02): the band list is numbered
+            // tabs ABOVE the menu, at the same width; spectrum sits above the
+            // strip. All three carved from one rect => zero overlap.
+            checkNum ("DO-2 spectrum bottom == tab-strip top (carved)",  d.getBottom(), t.getY(), 0);
+            checkNum ("DO-2 spectrum starts at canvas top (not covered from above)", d.getY(), 0, 0);
+            checkBool ("DO-2 menu NEVER intersects the spectrum",       !d.intersects (c));
+            checkBool ("DO-2 tabs NEVER intersect the spectrum",        !d.intersects (t));
+            checkBool ("DO-2 tabs NEVER intersect the menu",            !t.intersects (c));
+            checkNum ("DO-3 tab strip spans full editor width (x)",     t.getX(), 0, 0);
+            checkNum ("DO-3 tab strip width == editor width",           t.getWidth(), 1000, 0);
+            checkNum ("DO-3 tab strip height",                          t.getHeight(), BandTabStrip::kTabH, 0);
+            checkNum ("DO-3 tab strip bottom == menu top (stacked)",    t.getBottom(), c.getY(), 0);
+            checkNum ("DO-3 spectrum spans full editor width",          d.getWidth(), 1000, 0);
+            printf ("       DO 1000x620: menu %dx%d @(%d,%d)  spectrum %dx%d  tabs %dx%d @(%d,%d)\n",
+                    c.getWidth(), c.getHeight(), c.getX(), c.getY(), d.getWidth(), d.getHeight(),
+                    t.getWidth(), t.getHeight(), t.getX(), t.getY());
+        }
+
+        // diagnostic (out-gain text formatting, evidence review 2026-11-02):
+        // dump the bottom-bar Slider's formatted text + its value-box TextEditor.
+        for (auto* comp : editor.getChildren()) {
+            if (auto* slider = dynamic_cast<Slider*> (comp)) {
+                TextEditor* box = nullptr;
+                for (int i = 0; i < slider->getNumChildComponents(); ++i) {
+                    Component* ch = slider->getChildComponent (i);
+                    printf ("         slider child #%d: %s visible=%d bounds=%s\n", i,
+                            ch->getComponentID().toStdString().c_str(),
+                            (int) ch->isVisible(), ch->getBounds().toString().toStdString().c_str());
+                    if (box == nullptr) box = dynamic_cast<TextEditor*> (ch);
+                }
+                printf ("       out-gain slider: getTextFromValue=\"%s\" value=%.9f valueBoxChildText=\"%s\"\n",
+                        slider->getTextFromValue (slider->getValue()).toStdString().c_str(),
+                        slider->getValue(),
+                        box != nullptr ? box->getText().toStdString().c_str() : "<not-a-TextEditor-child>");
+            }
+        }
+
+        // --- DO-4: wide editor — the docked menu spans the wider canvas and
+        // the spectrum grows UPWARD instead of being covered -----------------
+        {
+            editor.setSize (1600, 760);
+            const Rectangle<int> c = ctl.getBounds(), d = disp.getBounds();
+            checkNum ("DO-4 wide menu width == editor width",    c.getWidth(), 1600, 0);
+            checkNum ("DO-4 wide menu y",                        c.getY(), 760 - 26 - BandControls::kPanelH, 0);
+            checkNum ("DO-4 wide spectrum bottom == tab-strip top", d.getBottom(), tabs.getBounds().getY(), 0);
+            checkBool ("DO-4 no intersection (wide editor)",     !d.intersects (c));
+            savePng (renderComponentTree (editor), "docked_editor_1600x760.png");
+        }
+
+        // --- DO-5: minimum 720x420 — every menu child stays fully inside the
+        // proportionally compressed row grid (nothing clipped), no occlusion -
+        {
+            editor.setSize (720, 420);
+            const Rectangle<int> c = ctl.getBounds();
+            checkNum ("DO-5 min-size menu width == editor width", c.getWidth(), 720, 0);
+            checkNum ("DO-5 min-size menu y",                     c.getY(), 420 - 26 - BandControls::kPanelH, 0);
+            // Child getBounds() is PANEL-local; the containment test must run
+            // in the same space (panel translated to its local origin).
+            const Rectangle<int> panelLocal (0, 0, c.getWidth(), c.getHeight());
+            bool childrenIn = true;
+            for (int ci = 0; ci < ctl.getNumChildComponents(); ++ci) {
+                Component* ch = ctl.getChildComponent (ci);
+                if (ch != nullptr && ! panelLocal.contains (ch->getBounds())) {
+                    childrenIn = false;
+                    const Rectangle<int> b = ch->getBounds();
+                    printf ("       DO-5 overflow: child #%d %s %dx%d @(%d,%d) in panel %dx%d\n",
+                            ci, ch->getComponentID().toStdString().c_str(),
+                            b.getWidth(), b.getHeight(), b.getX(), b.getY(), c.getWidth(), c.getHeight());
+                }
+            }
+            checkBool ("DO-5 ALL menu children fully inside at min size", childrenIn);
+            checkBool ("DO-5 no spectrum occlusion at min size",          !disp.getBounds().intersects (c));
+            savePng (renderComponentTree (editor), "docked_editor_720x420.png");
+        }
+
+        editor.setSize (1000, 620);
+        savePng (renderComponentTree (editor), "docked_editor_1000x620_low_freq_band.png");
+
+        // --- DO-6: menu chrome colour == the selected band's frequency-range
+        // colour. Sampled pixels must track the palette hue and diverge hard
+        // when the selected band moves from 30 Hz to 15 kHz. -----------------
+        {
+            // JUCE 9 has no Colour::getDistanceTo — plain RGB-space distance
+            // over the 0..1 doubles (max sqrt(3) ~= 1.732).
+            auto colourDist = [] (const Colour& a, const Colour& b) {
+                const double dr = (a.getRed()   - b.getRed())   / 255.0;
+                const double dg = (a.getGreen() - b.getGreen()) / 255.0;
+                const double db = (a.getBlue()  - b.getBlue())  / 255.0;
+                return std::sqrt (dr * dr + dg * dg + db * db);
+            };
+            auto panelImage = [] (BandControls& c) {
+                Image img (Image::ARGB, c.getWidth(), c.getHeight(), true);
+                { Graphics g (img);
+                  g.fillAll (Colour (0xff12161cu));   // viewport-ish backdrop
+                  c.paint (g);
+                  for (int ci = 0; ci < c.getNumChildComponents(); ++ci) {
+                      Component* ch = c.getChildComponent (ci);
+                      if (ch == nullptr || ! ch->isVisible()) continue;
+                      g.saveState(); g.reduceClipRegion (ch->getBoundsInParent()); ch->paint (g); g.restoreState();
+                  } }
+                return img;
+            };
+            setRaw (apvts, "freq0", 30.0);
+            Image low = panelImage (ctl);  savePng (low, "docked_menu_hue_30hz.png");
+            const Colour accLow = ctl.accentColour();
+            setRaw (apvts, "freq0", 15000.0);
+            Image high = panelImage (ctl); savePng (high, "docked_menu_hue_15khz.png");
+            const Colour accHigh = ctl.accentColour();
+
+            // (6,150): left accent bar, a vertical gap with no child coverage;
+            // (400,12): title pill interior (strip is child-free);
+            // (400,63): bare panel surface between combo separator and label row.
+            const Colour barLow  = low.getPixelAt (6, 150),  barHigh  = high.getPixelAt (6, 150);
+            const Colour pillLow = low.getPixelAt (400, 12), pillHigh = high.getPixelAt (400, 12);
+            const Colour washLow = low.getPixelAt (400, 63), washHigh = high.getPixelAt (400, 63);
+
+            checkBool ("DO-6 accent bar @30Hz matches the band's palette colour",      colourDist (barLow, accLow)  < 0.30);
+            checkBool ("DO-6 accent bar @15kHz matches the band's palette colour",     colourDist (barHigh, accHigh) < 0.30);
+            checkBool ("DO-6 bar hue diverges across the frequency range (>0.35)",     colourDist (barLow, barHigh)  > 0.35);
+            checkBool ("DO-6 title pill carries the band hue (diverges >0.05)",        colourDist (pillLow, pillHigh) > 0.05);
+            checkBool ("DO-6 whole-menu hue wash diverges (>0.015)",                   colourDist (washLow, washHigh) > 0.015);
+            const String dLow = accLow.toString(), dHigh = accHigh.toString();
+            printf ("       DO-6 palette hue: 30Hz -> %s   15kHz -> %s   bar dist %.3f / %.3f\n",
+                    dLow.toStdString().c_str(), dHigh.toStdString().c_str(),
+                    colourDist (barLow, accLow), colourDist (barHigh, accHigh));
+        }
+
+        // --- DO-8: numbered tab strip — ONLY active bands have tabs (unused
+        // numerals hidden). Active set fits -> no arrows (at ANY width);
+        // arrows appear at BOTH ends only when the active tabs overflow;
+        // paging works; tab numerals carry the band palette hue (owner rule).
+        {
+            editor.setSize (1000, 620);
+            tabs.refreshNow();
+            checkBool ("DO-8 4 active tabs fit at 1000 width -> no arrows",  ! tabs.arrowsShown());
+            checkNum  ("DO-8 visible tabs == active bands (4)",              tabs.visibleCount(), 4, 0);
+            checkNum  ("DO-8 model capacity still 24",                       tabs.tabCount(), 24, 0);
+            checkBool ("DO-8 numeral 1 (band 0) is the SELECTED tab",        tabs.tabAt (0).selected);
+            checkBool ("DO-8 numeral 1 enabled from APVTS en0",              tabs.tabAt (0).enabled);
+            checkBool ("DO-8 tab hue == menu accent hue for same band",
+                       tabs.tabAt (0).hue == ctl.accentColour());
+            // capacity readout from APVTS: DO seed enabled bands 0..3
+            checkNum  ("DO-8 usedCount from APVTS",                          tabs.usedCount(), 4, 0);
+            checkBool ("DO-8 capacity text exact",                           tabs.capacityText() == "4 / 24");
+            // owner directive: an unused band leaves the strip entirely
+            checkBool ("DO-8 unused band 23 has NO tab (hidden)",
+                       ! tabs.tabAt (23).visible && tabs.tabAt (23).bounds.isEmpty());
+            // control surface: the "+" chip is always reserved while there is room
+            checkBool ("DO-8 add chip enabled at 4/24", tabs.addChipEnabled());
+            checkBool ("DO-8 add chip sits inside the strip bounds",
+                       tabs.addChipRect().getX() > 0 && tabs.addChipRect().getRight() < tabs.getWidth());
+
+            // overflow scenario in the ACTIVE-ONLY model: raise the active set
+            // to 18 bands so 720 px genuinely overflows (4 tabs would fit).
+            for (int i = 4; i < 18; ++i) setRaw (apvts, "en" + String (i), 1.0);
+            tabs.refreshNow();
+            checkNum  ("DO-8 active set now 18",                             tabs.usedCount(), 18, 0);
+            checkBool ("DO-8 18 active tabs still fit at 1000 -> no arrows", ! tabs.arrowsShown());
+
+            setRaw (apvts, "freq0", 30.0);   // restore low-band hue for the evidence PNG
+            tabs.refreshNow();
+
+            editor.setSize (720, 420);
+            tabs.refreshNow();
+            checkBool ("DO-8 min width: 18 active overflow -> arrows shown", tabs.arrowsShown());
+            checkBool ("DO-8 both arrows present",
+                       tabs.getBounds().getWidth() >= 2 * BandTabStrip::kArrowW);
+            checkBool ("DO-8 at list start only the right arrow is enabled",
+                       tabs.leftArrowEnabled() == false && tabs.rightArrowEnabled());
+            checkNum  ("DO-8 firstVisible at start",                        tabs.firstVisible(), 0, 0);
+            savePng (renderComponentTree (editor), "tab_strip_active_overflow_720.png");
+            tabs.scrollRight();
+            checkBool ("DO-8 paging right advances window",                 tabs.firstVisible() > 0);
+            tabs.scrollRight();   // second page reaches the end (clamped)
+            checkBool ("DO-8 end of list: right arrow disabled",            ! tabs.rightArrowEnabled());
+            checkBool ("DO-8 end of list shows numeral 18 (band 17)",       tabs.tabAt (17).visible);
+            tabs.showSelectedBand (0);   // external selection auto-scrolls back
+            checkBool ("DO-8 external selection scrolls numeral 1 back into view",
+                       tabs.tabAt (0).visible && tabs.firstVisible() == 0 && tabs.selectedBand() == 0);
+            // hit-test seam: geometry maps x -> the ACTIVE band numbers in order
+            {
+                const int x0 = BandTabStrip::kPad + BandTabStrip::kArrowW + BandTabStrip::kTabGap;
+                checkNum  ("DO-8 first tab centre hits used-list slot",      tabs.tabIndexAt (x0), tabs.bandAtSlot (tabs.firstVisible()), 0);
+                const int step = tabs.tabAt (tabs.bandAtSlot (tabs.firstVisible())).bounds.getWidth() + BandTabStrip::kTabGap;
+                checkNum  ("DO-8 next tab centre -> next active band",       tabs.tabIndexAt (x0 + step), tabs.bandAtSlot (tabs.firstVisible() + 1), 0);
+                checkNum  ("DO-8 left arrow zone is not a tab",              tabs.tabIndexAt (BandTabStrip::kPad), -1, 0);
+            }
+            for (int i = 4; i < 18; ++i) setRaw (apvts, "en" + String (i), 0.0);   // back to the 4-band DO seed
+            editor.setSize (1000, 620);
+            tabs.refreshNow();
+            checkBool ("DO-8 active set shrinks back -> arrows gone",       ! tabs.arrowsShown());
+            savePng (renderComponentTree (editor), "docked_editor_1000x620_low_freq_band.png");
+        }
+
+        // --- DO-7: a legacy save that asked for a FLOATING panel reopens
+        // DOCKED: docked normalised to 1, free panelX/panelY zeroed, selected
+        // band restored (owner lock-in of the bottom dock). -------------------
+        {
+            auto proc2 = std::make_unique<EquinoxProcessor>();
+            auto ui = proc2->getAPVTS().state.getOrCreateChildWithName ("EqxUi", nullptr);
+            ui.setProperty ("docked",  0,      nullptr);   // legacy: the user had floated it
+            ui.setProperty ("panelX",  400,    nullptr);   // legacy: free position
+            ui.setProperty ("panelY",  300,    nullptr);
+            ui.setProperty ("floatX",  90000,  nullptr);   // + nonsense off-screen float rect
+            ui.setProperty ("floatY",  90000,  nullptr);
+            ui.setProperty ("selected", 3,     nullptr);
+            EquinoxEditor revived (*proc2);
+            revived.setSize (1000, 620);
+            BandControls& ctl2 = revived.getBandControls();
+            const Rectangle<int> c2 = ctl2.getBounds();
+            checkBool ("DO-7 legacy docked=0 save reopens DOCKED",  !ctl2.isDetached());
+            checkNum  ("DO-7 reopened menu x == 0",                 c2.getX(), 0, 0);
+            checkNum  ("DO-7 reopened menu y (bottom seat)",        c2.getY(), 620 - 26 - BandControls::kPanelH, 0);
+            checkNum  ("DO-7 reopened menu width == editor width",  c2.getWidth(), 1000, 0);
+            const ValueTree st2 = proc2->getAPVTS().state.getChildWithName ("EqxUi");
+            checkBool ("DO-7 persisted docked normalised to 1",
+                       int (st2.getProperty ("docked", -1)) == 1);
+            checkBool ("DO-7 persisted panelX/panelY zeroed (seat derived, not stored)",
+                       int (st2.getProperty ("panelX", -1)) == 0 && int (st2.getProperty ("panelY", -1)) == 0);
+            checkBool ("DO-7 selected band 3 restored across reopen", ctl2.selectedBand() == 3);
+        }
+    }
+    totalFails += gDock.fails;  printGroupVerdict (gDock);  printf ("\n");
 
     // -----------------------------------------------------------------------
     // T-C — U3-1: two double-clicks, NO processBlock ever called -> two bands.
@@ -1006,7 +1320,7 @@ int main (int argc, char** argv) {
     }
     totalFails += gHi.fails;  printGroupVerdict (gHi);  printf ("\n");
 
-    const int coreFails = gTB.fails + gU1.fails + gU2.fails + gU31.fails + gU32.fails + gB1.fails;
+    const int coreFails = gTB.fails + gU1.fails + gU2.fails + gDock.fails + gU31.fails + gU32.fails + gB1.fails;
     printf ("OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): %s  (%d failed core checks)\n",
             coreFails == 0 ? "PASS" : "FAIL", coreFails);
     printf ("OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): %s  (%d failed contract checks)\n",

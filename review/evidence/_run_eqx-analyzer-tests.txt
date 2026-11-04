@@ -1,9 +1,9 @@
-ok     analyzer: 1k sine peak ~-6 dBFS               (-6.2811, want ~-6 dB)
+ok     analyzer: 1k sine peak ~0 dBFS                (-0.6269, want ~0 dB)
 ok     analyzer: 1k sine in correct bin              (42.0000, want 1000*2048/48000=42.7)
 ok     analyzer: silence -> floor                    (-120.0000, want <= -120 dB)
-ok     analyzer: half-scale 5k sine ~-12 dB          (-12.2499, want ~-12 dB)
-ok     analyzer: two-tone low peak                   (-11.9557, want > -13 dB)
-ok     analyzer: two-tone high peak                  (-12.0251, want > -13 dB)
-ok     analyzer: chunked blocks still detect         (-6.2811, want ~-6 dB)
+ok     analyzer: half-scale 5k sine ~-6.5 dB         (-6.6475, want ~-6.5 dB)
+ok     analyzer: two-tone low peak                   (-6.2453, want > -10 dB)
+ok     analyzer: two-tone high peak                  (-6.0206, want > -10 dB)
+ok     analyzer: chunked blocks still detect         (-0.6269, want ~0 dB)
 
 ALL ANALYZER TESTS PASSED

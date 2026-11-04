@@ -43,31 +43,25 @@ struct BandControls : public juce::Component, public juce::Timer
     void paint(juce::Graphics&) override;
     void resized() override;
     void timerCallback() override;
-    // Floating panel: drag the title bar to move it over the spectrometer.
-    // U2/t_4edf8461 (open UI issue #2 / P-3): 0..kTitleH is RESERVED for the
-    // title strip — resized() places no child widget inside it, so the strip
-    // stays hit-testable by mouseDown and the panel is draggable again.
-    // U2b: strip-drag arming also requires DOCKED mode — a detached panel is
-    // moved by the OS title bar of its DocumentWindow (spec §4.2: the bug
-    // class is deleted, not patched), so the component drag path is inert.
-    void mouseDown(const juce::MouseEvent&) override;
-    void mouseDrag(const juce::MouseEvent&) override;
-    void mouseUp(const juce::MouseEvent&) override;   // clears dragArmed
-    std::function<void(int, int)> onMoved;     // -> EquinoxEditor persists panelX/panelY
+    // OWNER DIRECTIVE 2026-11-02 (bottom-dock lane): the band menu no longer
+    // floats and is no longer draggable — EquinoxEditor::resized() seats it
+    // in a fixed bottom row of the canvas, so it can never overlap the
+    // spectrometer. The whole component-drag path (mouseDown arming /
+    // mouseDrag clamping / mouseUp) is DELETED, not patched: a component
+    // with no mouse handlers cannot be dragged. The title strip stays
+    // child-free (hit-testing to the panel) for click-through only.
+    // (Supersedes the U2 dragArmed machinery — the U2 lane's evidence
+    // lives in git history and the re-baselined U2 probe group.)
+    std::function<void(int, int)> onMoved;     // legacy persist hook: no product path fires it any more
     std::function<void()>         onUiChanged; // U2b: dock/toggle or float-window move -> editor persists dock pref + rects
 
-    // U2B-RAIL (t_4206a99a): dock-area provider — the editor reports its
-    // rail-carved canvas rect (host-local, origin 0,0; empty before the
-    // first layout). mouseDrag clamps the panel into THIS rect — the exact
-    // rect EquinoxEditor::resized() seats it in — so the two clamp paths
-    // cannot disagree (no mid-drag rail overlap, no re-seat snap-back).
-    // Null/empty -> parent bounds (pre-U5 hosts, fake-parent probes).
-    std::function<juce::Rectangle<int>()> dockAreaProvider;
-
     // ---- U2b / R3b docked ⇄ detached (true float) ----
-    // The panel layout is tuned for the fixed kPanelW x kPanelH size, so the
-    // float window is intentionally NOT resizable: panel content == window
-    // content, the native title bar is chrome outside the content bounds.
+    // INTERNAL SEAM ONLY since the owner directive 2026-11-02: the product UI
+    // is permanently bottom-docked; tests/u2b_detach_probe.cpp drives this
+    // path headlessly to keep the mechanism verified. The float window is
+    // sized to the panel's current size and intentionally NOT resizable:
+    // panel content == window content, the native title bar is chrome outside
+    // the content bounds.
     bool isDetached() const noexcept { return detached; }
     void setDockHost(juce::Component* host) noexcept { dockHost = host; }  // EquinoxEditor itself
     void setDetached(bool want, bool silent = false);  // silent: skip onUiChanged (destructor path)
@@ -121,12 +115,39 @@ struct BandControls : public juce::Component, public juce::Timer
     //   mix ("Peak/RMS" cell)             — only when Dynamic is on (these
     //                                       are consumed only through the
     //                                       detector engagement blend).
+    // freq / gain / Q were originally assumed "always applicable" and carried
+    // no veil. The dial×type audit (card t_07089206) disproved that per
+    // parameter — designFullChain ignores them for specific types — so each
+    // core dial is now its own group, gated by typeUsesFreq/Gain/Q below
+    // (single source of truth, mirroring the DSP consumption matrix):
+    //   gain                              — types whose design consumes
+    //                                       gainDb: Bell, LowShelf, HighShelf,
+    //                                       FlatTilt, Spectral Bell. Notch /
+    //                                       cuts / BandPass / AllPass /
+    //                                       TiltShelf designs take no gain.
+    //   freq                              — every type except TiltShelf /
+    //                                       FlatTilt (their tilt axis spans
+    //                                       the band; addTiltSections ignores
+    //                                       fMid). AllPass freq is functional
+    //                                       (phase corner) — stays live.
+    //   q                                 — types whose chain has a genuine
+    //                                       second-order Q dimension: Bell,
+    //                                       Notch, BandPass, AllPass, Spectral
+    //                                       Bell; LowCut/HighCut only above
+    //                                       6 dB/oct (t_07089206 resonant-cut
+    //                                       Q; 6 dB/oct is a true 1-pole — Q
+    //                                       has no degree of freedom there).
+    //                                       Shelves/FlatTilt cascade 1-pole
+    //                                       sections (slope/6 of them) — no Q
+    //                                       dimension at any slope.
     enum ControlGroup : unsigned
     {
-        kGroupCore     = 1u << 0,   // freq, gain, q — always applicable
+        kGroupFreq     = 1u << 0,   // freq — all types except TiltShelf/FlatTilt
         kGroupSlope    = 1u << 1,   // slope — chain-shape types only
         kGroupAsymGate = 1u << 2,   // asym, gate range — Spectral Bell only
         kGroupDynamics = 1u << 3,   // thr, range, atk, rel, mix — Dynamic on only
+        kGroupGain     = 1u << 4,   // gain — types whose design consumes gainDb
+        kGroupQ        = 1u << 5,   // q — types with a second-order Q dimension
     };
 
     // Single source of truth for the rules — public so U3b/U5/U6 lanes gate
@@ -136,6 +157,22 @@ struct BandControls : public juce::Component, public juce::Timer
                 || typeValue == 7; }                 // + TiltShelf (BandType idx)
     static bool isSpectralBellType(int typeValue) noexcept
         { return typeValue == 10; }                  // BandType::AsymBell
+    // t_07089206 (dead-dial audit): freq/gain/Q applicability per band type,
+    // grounded in designFullChain's consumption matrix (src/DSP/BandBank.h).
+    static bool typeUsesFreq(int typeValue) noexcept
+        { return typeValue != 7 && typeValue != 8; } // except TiltShelf/FlatTilt
+    static bool typeUsesGain(int typeValue) noexcept
+        { return typeValue == 0 || typeValue == 2 || typeValue == 3   // Bell, LowShelf, HighShelf
+                || typeValue == 8 || typeValue == 10; }               // FlatTilt, AsymBell
+    static bool typeUsesQ(int typeValue, double slopeDbOct) noexcept
+    {
+        switch (typeValue)
+        {
+            case 0: case 1: case 6: case 9: case 10: return true;     // Bell/Notch/BandPass/AllPass/AsymBell
+            case 4: case 5: return slopeDbOct > 6.0;                  // cuts: 6 dB/oct = 1-pole, no Q
+            default: return false;                                    // shelves/tilts: 1-pole cascade, no Q
+        }
+    }
 
     unsigned activeGroupMask() const noexcept { return activeGroups; }
     bool groupActive(ControlGroup g) const noexcept
@@ -143,6 +180,13 @@ struct BandControls : public juce::Component, public juce::Timer
     void updateGroupStates();   // applies band state to dim/disable/veil state
 
     int selectedBand() const noexcept { return band; }   // U5/R5 hub state readback
+
+    // OWNER DIRECTIVE 2026-11-02: the docked menu's chrome is painted in the
+    // SELECTED BAND'S RANGE COLOUR — the exact hue the band occupies on the
+    // spectrum/rail (same source: bandPaletteColour(bandColourT(...)), the
+    // purple->red frequency-rank palette the rail dots, graph nodes and dials
+    // all use). Defined in BandControls.cpp.
+    juce::Colour accentColour() const;
 
     // U5/R5: header/float-window text now carries the type name as a second
     // identity channel (ui-redesign §3.5; typeBox shows it too but the header
@@ -188,13 +232,13 @@ struct BandControls : public juce::Component, public juce::Timer
     // previously duplicated magic numbers (colW=108, gridTop=46, rowPitch=62).
     // U2 numbers: control row y=0 -> y=22; grid top 46 -> 68; dial-grid
     // bottom 160 -> 182; 16 px pitch-readout footer -> panel height 176 -> 198.
-    static constexpr int kTitleH = 22;   // draggable title strip (child-free)
+    static constexpr int kTitleH = 22;   // title strip (child-free; panel no longer draggable — owner directive 2026-11-02)
     static constexpr int kRowH   = 26;   // ComboBox/TextButton row, starts at kTitleH
-    static constexpr int kColW = 108, kX0 = 6, kRowPitch = 62, kLabelH = 12;
+    static constexpr int kX0 = 6, kRowPitch = 62, kLabelH = 12;
+    static constexpr int kColW = 108;    // reference column width for the 660 px legacy panel; docked panels divide the real width (resized()/paint())
     static constexpr int kGridTop    = kTitleH + kRowH + 20;               // 68 (was 46)
     static constexpr int kGridBottom = kGridTop + kRowPitch + kLabelH + 40; // 182 (was 160)
     static constexpr int kPanelH     = kGridBottom + 16;                    // 198 (was 176)
-    static constexpr int kDetachW = 18, kDetachInset = 6;   // U2b: detach-glyph size / inset at strip's right end
 
     EquinoxProcessor& proc;
     juce::ComboBox typeBox, modeBox, shapeBox, trackBox, gateBox, srcBox;
@@ -202,18 +246,18 @@ struct BandControls : public juce::Component, public juce::Timer
          thrDial, rangeDial, atkDial, relDial, mixDial,
          asymDial, grangeDial;
     juce::TextButton dynButton, deleteButton;
-    juce::TextButton detachButton;   // U2b: glyph-only dock/float toggle in the title strip
+    // Owner directive 2026-11-02: detach glyph removed from the product UI
+    // (panel is bottom-docked and never floats); the detach machinery below
+    // remains only as the internal/test seam gated by the u2b mechanism probes.
     int band = 0;
-    // Explicit drag state; replaces the old dragOffset=={0,0} sentinel, which
-    // conflated "not armed" with "armed at exactly offset 0" (P-3 secondary).
-    bool dragArmed = false;
 
     // U4 / R4: dial -> group mapping + ghost veil, created in the ctor AFTER
-    // the dials so each veil sits above its dial. Always-applicable core
-    // dials (freq, gain, q) carry no veil.
+    // the dials so each veil sits above its dial. t_07089206: core dials are
+    // veiled too — veil is on whenever groupActive(type+state) says the DSP
+    // design consumes nothing for that dial (see typeUsesFreq/Gain/Q).
     struct VeiledDial { Dial* dial; unsigned group; std::unique_ptr<DimVeil> veil; };
     std::vector<VeiledDial> veiledDials;
-    unsigned activeGroups = kGroupCore | kGroupSlope | kGroupAsymGate | kGroupDynamics;
+    unsigned activeGroups = kGroupFreq | kGroupGain | kGroupQ | kGroupSlope | kGroupAsymGate | kGroupDynamics;
 
     void syncFromParams();
 

@@ -1,35 +1,47 @@
 
 [G1 rule matrix]
 ok     typeUsesSlope/isSpectralBellType mirror DSP consumption (idx 0..10)
-ok     veiled dial count (slope thr range atk rel mix asym grange) got      8  want      8
-ok     veil mapping: slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM, core unveiled
-ok     group mask [bell_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      1  want      1
+ok     veiled dial count (freq gain q slope thr range atk rel mix asym grange) got     11  want     11
+ok     veil mapping: freq->FREQ gain->GAIN q->Q slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM (all 11 dials veiled)
+ok     group mask [bell_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     49  want     49
 ok     dial enabled == applicable in state [bell_static]
 ok     veil visible == group inapplicable in state [bell_static]
-ok     group mask [bell_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      9  want      9
+ok     group mask [bell_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     57  want     57
 ok     dial enabled == applicable in state [bell_dynamic]
 ok     veil visible == group inapplicable in state [bell_dynamic]
-ok     group mask [lowcut_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      3  want      3
+ok     group mask [lowcut_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     35  want     35
 ok     dial enabled == applicable in state [lowcut_static]
 ok     veil visible == group inapplicable in state [lowcut_static]
-ok     group mask [lowcut_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got     11  want     11
+ok     group mask [lowcut_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     43  want     43
 ok     dial enabled == applicable in state [lowcut_dynamic]
 ok     veil visible == group inapplicable in state [lowcut_dynamic]
-ok     group mask [spectral_bell_static] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got      5  want      5
+ok     group mask [spectral_bell_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     53  want     53
 ok     dial enabled == applicable in state [spectral_bell_static]
 ok     veil visible == group inapplicable in state [spectral_bell_static]
-ok     group mask [spectral_bell_dynamic] (1=CORE 2=SLOPE 4=ASYM 8=DYN) got     13  want     13
+ok     group mask [spectral_bell_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     61  want     61
 ok     dial enabled == applicable in state [spectral_bell_dynamic]
 ok     veil visible == group inapplicable in state [spectral_bell_dynamic]
+ok     group mask [notch_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [notch_static]
+ok     veil visible == group inapplicable in state [notch_static]
+ok     group mask [lowshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     19  want     19
+ok     dial enabled == applicable in state [lowshelf_static]
+ok     veil visible == group inapplicable in state [lowshelf_static]
+ok     group mask [tiltshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      2  want      2
+ok     dial enabled == applicable in state [tiltshelf_static]
+ok     veil visible == group inapplicable in state [tiltshelf_static]
+ok     group mask [flattilt_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     16  want     16
+ok     dial enabled == applicable in state [flattilt_static]
+ok     veil visible == group inapplicable in state [flattilt_static]
 
 [G2 geometry lock]
-ok     all child bounds identical across all 6 states (groups never move)
+ok     all child bounds identical across all 10 states (groups never move)
 ok     every veil covers exactly its dial cell (dial geometry untouched)
 ok     panel height stays BandControls::kPanelH             got    198  want    198
 
 [G4 UI-state-only invariance]
 ok     updateGroupStates/timer/showBand write nothing (459 params invariant)
-ok     timerCallback re-derives mask after raw automation (lowcut+dyn -> 11) got     11  want     11
+ok     timerCallback re-derives mask after raw automation (lowcut+dyn -> 43) got     43  want     43
 
 [G5 paint evidence]
        [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s1_bell_static.png  (660x198)
@@ -56,8 +68,24 @@ ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_
 ok     active-group dials show bright band-coloured arc [spectral_bell_dynamic]
 ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_dynamic]
 ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_dynamic]
-ok     software-renderer gamma guard across all 6 renders (panel fill exact)
-ok     veil == exact 0.55x panel-surface dim over identical pre-veil content (8 dials, 0 px violations)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s7_notch_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [notch_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [notch_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [notch_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s8_lowshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s9_tiltshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [tiltshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [tiltshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [tiltshelf_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s10_flattilt_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [flattilt_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [flattilt_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [flattilt_static]
+ok     software-renderer gamma guard across all 10 renders (panel fill exact)
+ok     veil == exact 0.55x panel-surface dim over identical pre-veil content (11 dials, 0 px violations)
 
 [G3 input gating]
 ok     active slopeDial hit-tests to Dial (no veil)
@@ -72,5 +100,17 @@ ok     drag on VEILED slopeDial changes NOTHING             got  +0.0000  want 0
 ok     drag on VEILED thrDial changes NOTHING               got  +0.0000  want 0 +/- 0.0001
 ok     drag on VEILED asymDial changes NOTHING              got  +0.0000  want 0 +/- 0.0001
 ok     blocked drags + presses never move the panel
+
+[G6 slope-coupled Q veil]
+ok     HighCut @ 6 dB/oct mask (want FREQ|SLOPE)            got      3  want      3
+ok     HighCut @ 6 dB/oct qDial disabled
+ok     HighCut @ 6 dB/oct qDial hit-tests to its veil
+ok     drag on veiled HighCut@6 qDial changes NOTHING       got  +0.0000  want 0 +/- 0.0001
+ok     drag on active slopeDial pushes past 6 dB/oct        got  +60.000  want >  +10.000
+ok     slope > 6 dB/oct un-veils Q within one sync (mask gains Q bit)
+ok     qDial enabled again
+ok     drag on un-veiled HighCut qDial changes q param      got  +29.595  want >   +0.010
+ok     slope back to 6 dB/oct re-veils Q within one sync
+ok     G6 drags never move the panel
 
 U4 probe: 0 failure(s)

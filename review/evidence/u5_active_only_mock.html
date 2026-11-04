@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  .wrap { display:flex; flex-direction:column; gap:14px; padding:2px; font-family:var(--app-font, "Segoe UI Variable Text", "Segoe UI", ui-sans-serif, system-ui, sans-serif); font-variant-numeric:tabular-nums; color:var(--foreground); }
+  .row  { display:flex; align-items:center; gap:6px; }
+  .lbl  { font:600 11px/1 var(--app-font, ui-sans-serif); color:var(--muted-foreground); letter-spacing:.04em; min-width:190px; }
+  .strip{ display:flex; align-items:center; gap:0; border-radius:8px 8px 0 0; background:#0e1116; padding:4px 8px; }
+  .chev { width:24px; height:22px; border-radius:5px; background:transparent; display:flex; align-items:center; justify-content:center; font:700 10px/1 ui-sans-serif; }
+  .chev.on  { color:#e5e7eb; }
+  .chev.off { color:#4b5563; }
+  .tab  { height:22px; border-radius:5px; display:flex; align-items:center; justify-content:center; font:600 11.5px/1 ui-sans-serif; margin:0 2px; }
+  .pill { color:#08090b; font-weight:700; }
+  .ink  { background:transparent; }
+  .cap  { font:600 10.5px/1 ui-sans-serif; color:#9aa5b1; margin-left:8px; }
+  .menu { display:flex; align-items:center; gap:8px; background:#171c23; border-top:1px solid #232a33; border-radius:0 0 8px 8px; padding:8px 10px; font:500 11px/1 ui-sans-serif; color:#cfd6de; }
+  .dot { width:8px; height:8px; border-radius:50%; }
+  .card { border:1px solid var(--border); border-radius:10px; overflow:hidden; }
+  .note { font:500 11px/1.5 var(--app-font, ui-sans-serif); color:var(--muted-foreground); max-width:720px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><b>Active-only model.</b> Tabs exist only for used bands (here: bands 1–8 of 24). Tab width flexes with the window so all active tabs share the row — <b>no arrows whenever the active set fits</b>, at any width.</div>
+
+  <div class="row"><div class="lbl">wide window · 8 active bands</div>
+    <div class="card" style="width:640px">
+      <div class="strip" style="width:624px">
+        <span class="tab pill" style="background:#7ec699; flex:1; margin:0 2px;">1</span>
+        <span class="tab ink" style="color:#d69f45; flex:1; margin:0 2px;">2</span>
+        <span class="tab ink" style="color:#cf7f3c; flex:1; margin:0 2px;">3</span>
+        <span class="tab ink" style="color:#c96442; flex:1; margin:0 2px;">4</span>
+        <span class="tab ink" style="color:#b4567a; flex:1; margin:0 2px;">5</span>
+        <span class="tab ink" style="color:#8d5ea4; flex:1; margin:0 2px;">6</span>
+        <span class="tab ink" style="color:#6a6fb0; flex:1; margin:0 2px;">7</span>
+        <span class="tab ink" style="color:#4f8fc0; flex:1; margin:0 2px;">8</span>
+        <span class="chev on" style="font-size:13px;">＋</span>
+        <span class="cap">8 / 24</span>
+      </div>
+      <div class="menu"><span class="dot" style="background:#7ec699"></span> Band 1 · 1000 Hz · Bell · Q 1.40 · Gain +3.0 dB · Freq · Q · Gain</div>
+    </div>
+  </div>
+
+  <div class="row"><div class="lbl">narrower window · same 8 active — still fits</div>
+    <div class="card" style="width:640px">
+      <div class="strip" style="width:624px">
+        <span class="tab pill" style="background:#7ec699; width:56px; margin:0 2px;">1</span>
+        <span class="tab ink" style="color:#d69f45; width:56px; margin:0 2px;">2</span>
+        <span class="tab ink" style="color:#cf7f3c; width:56px; margin:0 2px;">3</span>
+        <span class="tab ink" style="color:#c96442; width:56px; margin:0 2px;">4</span>
+        <span class="tab ink" style="color:#b4567a; width:56px; margin:0 2px;">5</span>
+        <span class="tab ink" style="color:#8d5ea4; width:56px; margin:0 2px;">6</span>
+        <span class="tab ink" style="color:#6a6fb0; width:56px; margin:0 2px;">7</span>
+        <span class="tab ink" style="color:#4f8fc0; width:56px; margin:0 2px;">8</span>
+        <span class="chev on" style="font-size:13px;">＋</span>
+        <span class="cap">8 / 24</span>
+      </div>
+      <div class="menu"><span class="dot" style="background:#7ec699"></span> Band 1 · 1000 Hz · Bell · Q 1.40 · Gain +3.0 dB · Freq · Q · Gain</div>
+    </div>
+  </div>
+
+  <div class="row"><div class="lbl">min width · 22 active bands → overflow</div>
+    <div class="card" style="width:640px">
+      <div class="strip" style="width:624px">
+        <span class="chev on">◀</span>
+        <span class="tab pill" style="background:#7ec699; width:34px;">1</span>
+        <span class="tab ink" style="color:#cf7f3c; width:34px;">3</span>
+        <span class="tab ink" style="color:#c96442; width:34px;">5</span>
+        <span class="tab ink" style="color:#b4567a; width:34px;">6</span>
+        <span class="tab ink" style="color:#8d5ea4; width:34px;">7</span>
+        <span class="tab ink" style="color:#6a6fb0; width:34px;">8</span>
+        <span class="tab ink" style="color:#4f8fc0; width:34px;">9</span>
+        <span class="tab ink" style="color:#4893a8; width:34px;">10</span>
+        <span class="tab ink" style="color:#4f8fc0; width:34px;">11</span>
+        <span class="tab ink" style="color:#6a6fb0; width:34px;">12</span>
+        <span class="tab ink" style="color:#8d5ea4; width:34px;">13</span>
+        <span class="tab ink" style="color:#b4567a; width:34px;">14</span>
+        <span class="tab ink" style="color:#c96442; width:34px;">15</span>
+        <span class="chev on">▶</span>
+        <span class="chev on" style="font-size:13px;">＋</span>
+        <span class="cap">22 / 24</span>
+      </div>
+      <div class="menu"><span class="dot" style="background:#7ec699"></span> Band 1 · 1000 Hz · Bell · Q 1.40 · Gain +3.0 dB · Freq · Q · Gain</div>
+    </div>
+  </div>
+
+  <div class="row"><div class="lbl">global bar · U7 label fix</div>
+    <div style="flex:1; display:flex; align-items:center; background:#151a21; border-radius:6px; padding:5px 8px; gap:12px; min-height:26px; border-top:1px solid #232a33;">
+      <span style="font-size:11px; color:#9aa3b0; width:104px;">Output Gain (dB)</span>
+      <span style="flex:0 0 220px; height:4px; background:#2b323b; border-radius:2px; position:relative;"><span style="position:absolute; left:62%; top:-4px; width:12px; height:12px; border-radius:6px; background:#4cc2ff;"></span></span>
+      <span style="font-size:11px; color:#c8ccd4;">Auto Gain</span>
+      <span style="font-size:11px; color:#c8ccd4;">Phase Invert</span>
+    </div>
+  </div>
+
+  <div class="note">U7 typography: whole UI on one modern sans family (Segoe UI Variable Text → Segoe UI), digits stay fixed-width via the OpenType 'tnum' feature — the Consolas mono recipe is retired. "Output Gain (dB)" now sits INSIDE the 26 px bar (it used to be painted 12 px above it, colliding with the menu zone above). Menu title auto-shrinks 13→11 px before it could clip into the type-name zone.</div>
+  <div class="note">Hidden numerals never appear: the row shows only active bands (note bands 2 and 4 absent in the overflow row — they're off). Arrows appear on both ends <i>only</i> in the overflow case; a dimmed arrow means no more pages in that direction. Clicking a tab selects its band; deleting the selected band (menu "Delete band") removes its tab and the remaining numbers close up. Verified live: U5 probe 115 checks / 0 failures; harness DO-8 group PASS; pixel audit of tab_strip_active_overflow_720.png.</div>
+</div>
+</body>
+</html>

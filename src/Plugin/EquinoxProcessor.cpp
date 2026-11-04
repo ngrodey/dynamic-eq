@@ -103,8 +103,30 @@ juce::AudioProcessorValueTreeState::ParameterLayout EquinoxProcessor::createPara
             juce::StringArray{ "Main Input", "Side Chain" }, 0));
     }
 
+    // outGain carries its own text formatter: SliderParameterAttachment
+    // installs textFromValueFunction = param.getText(n, 0), which shadows any
+    // Slider-level setNumDecimalPlacesToDisplay/setTextValueSuffix. The
+    // Attributes stringFromValue callback receives the RAW dB value (see
+    // AudioParameterFloat::getText -> stringFromValueFunction (convertFrom0to1(v), len)),
+    // so the value box reads "0.00 dB" everywhere — editor slider, generic
+    // editor, automation labels.
     params.push_back(std::make_unique<AudioParameterFloat>(
-        "outGain", "Output Gain", NormalisableRange<float>(-36.0f, 36.0f), 0.0f));
+        "outGain", "Output Gain",
+        NormalisableRange<float>(-36.0f, 36.0f),
+        0.0f,
+        AudioParameterFloatAttributes().withStringFromValueFunction(
+            [](float v, int) { return String(v, 2) + " dB"; })
+            .withValueFromStringFunction(
+                [](const String& t) {           // suffix-tolerant plain-number parse
+                    double intPart = 0.0, frac = 0.0, scale = 0.1;
+                    bool negative = false, seenDot = false;
+                    for (char c : t.trim()) {
+                        if (c == '-' && intPart == 0.0 && !seenDot) negative = true;
+                        else if (c >= '0' && c <= '9') { if (seenDot) { frac += (c - '0') * scale; scale *= 0.1; } else intPart = intPart * 10.0 + (c - '0'); }
+                        else if (c == '.' && !seenDot) seenDot = true;
+                    }
+                    float num = (float) (intPart + frac);
+                    return negative ? -num : num; })));
     params.push_back(std::make_unique<AudioParameterBool>(
         "autoGain", "Auto Gain", false));
     params.push_back(std::make_unique<AudioParameterBool>(

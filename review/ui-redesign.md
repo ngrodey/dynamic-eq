@@ -107,7 +107,36 @@ Card bodies below are decision-complete: scope, files, done-when. IDs are **R1�
 - No light theme, no glassmorphism, no gradients (family scope cuts, S1).
 - Reaper stays out; host QA stays Standalone-compile-only.
 
+## 8. Delivered addendum — U2–U5 (supersedes parts of §3.5 / R5 as built)
+
+Bottom-stack layout now shipped: canvas (full width) → **band tab strip** → docked menu → status bar; the menu is docked (no floating over the spectrum), and the strip sits directly above it.
+
+**Band tab strip (`BandTabStrip.{h,cpp}`, replaces the R5 row-list form per user direction "tab list above the menu, just the number"; re-scoped by the owner directive "only arrows when the menu gets too small; hide unused numbers — show only the active ones"):**
+- Tabs exist **only for active bands** — the strip is the live set of used bands ordered low→high frequency (mirrors `usedBands[]` in the processor; an enabled band takes the **lowest free slot**). Unused numerals leave the row entirely; the strip is never a 24-slot placeholder grid.
+- Tabs **scale with the window width**: the model capacity is fixed at 24 but the row's tab width flexes (34…56 px) so all active tabs share the available width. When the active set fits at ANY width there are **no arrows at all** — arrows appear only when the active tabs genuinely overflow the row, and then at **both ends** (dimmed-but-present when a direction has no more pages). Paging is `visibleN−1` (overlap-1); drag and wheel also scroll.
+- Auto-scroll: selecting a band anywhere (canvas node click, hub restore) pages its tab into view minimally (`showSelectedBand`).
+- Identity mirrors the shared spectrum palette: selected tab pill + numerals use the band's hue via the single-source `bandPaletteColour(bandColourT(...))` helper (same helper as menu/canvas). Live capacity readout `used / 24` sits right of the row; a band toggled off (tab click on the active band, or menu "Delete band") leaves the strip and its tab becomes the next available number.
+- **"+" add-band chip** (always reserved between the tabs and the readout, dimmed at 24/24): with unused numerals hidden, this is the strip's control surface — it enables the lowest-free band (single unbracketed `en` write, the Delete-band gesture shape) and routes it through the hub so canvas + menu + strip all follow. Preserves the old list panel's ghost-row re-enable affordance without showing any unused numeral.
+- Selected band persists in the `EqxUi` UI-state child alongside dock/float rects.
+
+Verification: `tests/u5_selection_sync_probe.cpp` — 115 checks covering selection hub sync round-trips (tab→panel→canvas and back), the active-only membership model (delete/enable renumber the row, hub never hijacked by non-selected writes), the "+" chip gesture (lowest-free band enabled, single unbracketed write, all three views follow), no-arrows-when-fits at 1000 px and 22-active-tab overflow at 720 px, hue/pixel paint contracts (hidden bands carry zero geometry), min-size paging, persistence. Evidence: `review/evidence/_run_eqx-u5-probe.txt` (0 failures) + regenerated logs for the full 11-suite battery (all green) + `review/evidence/tab_strip_active_overflow_720.png` (18-active overflow at min width; pixel audit: 14 tab clusters, right arrow, "+" chip, readout all present).
+
+### U7 typography & text-collision pass (owner directive 2026-11-05: "change the font to sans-serif, modern; some text interferes with other UI elements")
+
+**One modern family everywhere (`UiTokens.h`):** `uiFontFamily()` resolves Segoe UI Variable Text → Segoe UI → platform default sans (probed once against the live typeface, so offscreen evidence renders and the plugin agree). `uiFont(size)` for static text, `tabularFont(size)` = same family + OpenType **tnum** for changing digits (Hz/dB/ms stay fixed-width without a monospaced face). The Consolas recipe behind dial values, menu title, canvas labels and strip numerals is retired; the 11 px accessibility floor is unchanged. A `UiLookAndFeel` (editor-scoped via `setLookAndFeel`) carries the same family into ComboBox text, the band-type popup menu and button labels — sizes inherited from LookAndFeel_V4 unchanged, so no control metrics move.
+
+**Two real collisions found and fixed:**
+- Global-bar "Output Gain (dB)" was painted 12 px **above** the 26 px bar — inside the band-menu zone, directly colliding with the menu's bottom "tracking …" readout. It is now painted **inside** the bar and `resized()` reserves the 150 px label zone before the slider.
+- The menu title ("Band N  freq  gain") was a fixed 13 px monospaced string in a `width−260` zone: on narrow panels it clipped mid-number against the type-name zone. It now measures with `GlyphArrangement` and shrinks 13→11 px before any clipping is allowed.
+
+- The strip's `n / 24` capacity readout moved from `textDim` to `text.secondary` ink: on the new proportional family the dim token rendered too sparse for legibility (it even failed the strip's own paint-contract pixel audit) — informational chrome text now shares the bar-label token, ~7.2:1.
+
+Verification (U7): full 11-suite battery green (`_run_eqx-u5-probe.txt`: 115 checks / 0 failures; `_run_eqx-gui-tests.txt`: OVERALL PASS, 0 failed checks across 9 groups). Pixel audit of the regenerated `docked_editor_1000x620_low_freq_band.png`: 173 ink px for the bar label INSIDE the bar, 0 ink px in the former bleed zone above the bar, capacity readout 49 px (was sub-threshold sparse). Vision review of the render confirms proportional sans throughout, no clipped or overlapping text. T-D chrome-ink classifier anchors untouched. (Build note: the first post-change battery run showed u3/u5 segfaults with zero output — proven stale/corrupt binaries from the previous session's overlapping builds; `--clean-first` rebuild cleared it, per repo build-hygiene convention.)
+
+Design note preserved: click-initiated parameter writes stay **unbracketed** per the R6 gesture design (only drags bracket); selection clicks write no parameters at all — asserted, not assumed.
+
 SOURCES (LAYER 2 NAVIGATION)
+
 C:/Users/ngrod/equinox-dpeq/review/d2-index.md
  -> D2 sub-pyramid index (root review/00-index.md is D1's, with a D2 addendum appended)
 C:/Users/ngrod/equinox-dpeq/review/02-analysis/spatial-conventions-transfer.md
