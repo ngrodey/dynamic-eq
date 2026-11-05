@@ -176,6 +176,14 @@ target_link_libraries(eqx-u4-probe PRIVATE
 )
 target_compile_definitions(eqx-u4-probe PRIVATE JUCE_USE_DIRECT2D=0)
 
+# Shelf-Q acceptance probe (card t_9f12de9c, Option B): full response sweeps
+# of Q-consuming Low/High Shelf in static (e=1.0) + dynamic blend (e=0.5)
+# mode, Q=1 preset guard vs the legacy 1-pole cascade, plateau and fcHint
+# fixed-pole invariants, tilt/flat Q-inert guard, stability scan. Pure
+# header-only DSP (eqx_dsp, no JUCE). Exit code == failed criteria count.
+add_executable(eqx-shelf-q-probe tests/shelf_q_probe.cpp)
+target_link_libraries(eqx-shelf-q-probe PRIVATE eqx_dsp)
+
 # U5/R5 band-list overview + three-view selection-sync round trip (card
 # t_c17993bc). Synthetic-peer editor harness (u2b recipe); pixel contracts need
 # the software renderer like eqx-gui-tests. Exit code == number of failed checks.

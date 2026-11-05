@@ -66,6 +66,9 @@ struct BandParams {
     double q        = 1.0;      // bell / notch / bandpass / allpass / spectral bell,
                                 // + Low/High Cut above 6 dB/oct (resonant-cut Q,
                                 // card t_07089206; 6 dB/oct = 1-pole → q ignored)
+                                // + Low/High Shelf above 6 dB/oct (t_9f12de9c
+                                // Option B: Q-aware 2nd-order shelf pairs;
+                                // Q = 1 → maximally-flat legacy cascade)
     double slopeDbOct = 12.0;   // shelf / cut / tilt (6..96)
     bool   dynamic  = false;
     double thresholdDb = -30.0;
@@ -113,7 +116,8 @@ inline bool isOutputBlendType(BandType t) {
         || t == BandType::LowCut || t == BandType::HighCut;
 }
 
-inline void designFullChain(std::vector<BiquadCoeffs>& chain, const BandParams& p, double fs) {
+inline void designFullChain(std::vector<BiquadCoeffs>& chain, const BandParams& p, double fs,
+                            double fcHint = -1.0, double* fcOut = nullptr) {
     chain.clear();
     chain.reserve(kMaxSections);
     const double f  = std::clamp(p.freq, 10.0, fs * 0.499);
@@ -125,11 +129,12 @@ inline void designFullChain(std::vector<BiquadCoeffs>& chain, const BandParams& 
             break;
         case BandType::LowShelf:
         case BandType::HighShelf: {
-            const int n = std::max(1, static_cast<int>(std::lround(slope / 6.0)));
-            const BiquadCoeffs c = (p.type == BandType::LowShelf)
-                ? design::lowShelf1(p.gainDb / n, f, fs)
-                : design::highShelf1(p.gainDb / n, f, fs);
-            for (int i = 0; i < n; ++i) chain.push_back(c);
+            // t_9f12de9c Option B: Q-aware shelf cascade (second-order pairs +
+            // legacy 1-pole for odd section counts). Q = 1 designs a chain
+            // bit-identical to the old slope/6 1-pole cascade (critically
+            // damped pairs), presets unchanged; slope 6 stays legacy 1-pole.
+            design::addShelfQSections(chain, p.gainDb, f, fs, slope, Q,
+                                      p.type == BandType::LowShelf, fcHint, fcOut);
             break; }
         case BandType::Notch:
             chain.push_back(design::notch(f, fs, Q));
@@ -169,7 +174,13 @@ inline void designFullChain(std::vector<BiquadCoeffs>& chain, const BandParams& 
 inline void addBandChainExtremes(std::vector<BiquadCoeffs>& c0,
                                  std::vector<BiquadCoeffs>& c1,
                                  const BandParams& p, double fs) {
-    designFullChain(c1, p, fs);
+    // t_9f12de9c: shelves capture their refined fc so the disengaged flat
+    // design is built AT the engaged fc — identical pole coefficients in both
+    // extremes, so blendChains keeps poles fixed across engagement (the
+    // t_929da0ce fixed-pole invariant; a free fc here would drift them with Q).
+    const bool shelfExtremes = (p.type == BandType::LowShelf || p.type == BandType::HighShelf);
+    double fc1 = -1.0;
+    designFullChain(c1, p, fs, -1.0, shelfExtremes ? &fc1 : nullptr);
     const int n = static_cast<int>(c1.size());
 
     if (isOutputBlendType(p.type)) {
@@ -183,11 +194,16 @@ inline void addBandChainExtremes(std::vector<BiquadCoeffs>& c0,
     BandParams q0 = p;
     switch (p.type) {
         case BandType::Bell:
-        case BandType::LowShelf:
-        case BandType::HighShelf:
         case BandType::FlatTilt:
             q0.gainDb = 0.0;          // flat design (same section count)
             designFullChain(c0, q0, fs);
+            break;
+        case BandType::LowShelf:
+        case BandType::HighShelf:
+            // 0 dB shelf pair is zero==pole (H≡1) at ANY fc; pinning the
+            // engaged fc1 makes c0's a-coefficients identical to c1's.
+            q0.gainDb = 0.0;
+            designFullChain(c0, q0, fs, fc1);
             break;
         case BandType::TiltShelf:
             // slope 0 would clamp back to 6 dB/oct in designFullChain, so use
@@ -521,6 +537,20 @@ private:
     }
 
     void rebuildTarget() {
+        // t_32e041d9: re-arm the spectral curve cache. rebuildTarget() is the
+        // single mutation funnel (init / setSampleRate / setParams all route
+        // through it) and it only retargeted the *biquad* caches, so a spectral
+        // band's cachedSpec_/cachedTaps_ stayed pinned to the params it was
+        // first built with. Auto Gain (curveIntegralDb -> responseDb) and the
+        // composite UI curve therefore computed from a frozen curve: an
+        // AsymBell moved autoGainTrimDb 0.0000 dB over a 2->12->-8 dB gain
+        // programme (Low Shelf control: 5.2655 dB total).
+        // The rebuild itself stays lazy — it happens inside the next
+        // responseDb() query (UI/parameter path), never inside process():
+        // process() never calls rebuildTarget() and curveIntegralDb() only
+        // runs when BandBank::autoGainDirty_ is set by an actual change.
+        specDirty_ = true;
+
         // Snapshot the currently-running chain as the "old" side of the
         // crossfade — caches AND live filter state, so the old chain continues
         // from where it is instead of from zero (stale state = click).

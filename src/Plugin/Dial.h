@@ -15,6 +15,7 @@ struct Dial : public juce::Component
     void setColour(juce::Colour c) { colour_ = c; repaint(); }
     void setValue(double v);
     double value() const;
+    double normValue() const noexcept { return norm_; }   // 0..1 dial position (probe contracts)
     void setDisplayText(const juce::String& s) { display_ = s; repaint(); }
 
     std::function<void(double)> onValue;

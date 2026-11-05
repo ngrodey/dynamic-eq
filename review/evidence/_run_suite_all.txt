@@ -1,0 +1,14 @@
+eqx-tests EXIT=0
+eqx-analyzer-tests EXIT=0
+eqx-processor-tests EXIT=0
+eqx-spectral-probe EXIT=0
+eqx-d1-probe EXIT=0
+eqx-shelf-q-probe EXIT=0
+eqx-u4-probe EXIT=0
+eqx-u3-probe EXIT=0
+eqx-u3b-probe EXIT=0
+eqx-u2-probe EXIT=0
+eqx-u2b-probe EXIT=0
+eqx-gui-tests EXIT=0
+eqx-u5-probe EXIT=0
+DONE

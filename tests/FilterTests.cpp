@@ -898,6 +898,97 @@ int main() {
         }
     }
 
+    // ---- t_9f12de9c Option B: Q-consuming shelf cascade (static + dynamic) ----
+    {
+        const double fs2 = 48000.0;
+        auto evalQ = [](const BiquadCoeffs& c, double f, double fs) {
+            const std::complex<double> z = std::exp(std::complex<double>(0.0,
+                -2.0 * 3.14159265358979323846 * f / fs));
+            return (c.b0 + c.b1 * z + c.b2 * z * z) / (1.0 + c.a1 * z + c.a2 * z * z);
+        };
+        auto chainDb2 = [&](const std::vector<BiquadCoeffs>& ch, double f) {
+            std::complex<double> h{ 1.0, 0.0 };
+            for (const auto& c : ch) h *= evalQ(c, f, fs2);
+            return 20.0 * std::log10(std::abs(h) + 1e-300);
+        };
+        auto legacyShelf = [&](BandType t, double gainDb, double f0, double slope) {
+            const int n = std::max(1, static_cast<int>(std::lround(slope / 6.0)));
+            std::vector<BiquadCoeffs> ch;
+            for (int i = 0; i < n; ++i)
+                ch.push_back(t == BandType::LowShelf ? design::lowShelf1(gainDb / n, f0, fs2)
+                                                     : design::highShelf1(gainDb / n, f0, fs2));
+            return ch;
+        };
+        auto mkShelf = [](BandType t, double f0, double g, double q, double slope) {
+            BandParams p{}; p.type = t; p.freq = f0; p.gainDb = g; p.q = q;
+            p.slopeDbOct = slope; p.dynamic = true; return p;
+        };
+
+        double worstQ1 = 0.0;   // Q=1 must reproduce the legacy cascade
+        for (BandType t : { BandType::LowShelf, BandType::HighShelf })
+            for (double slope = 6.0; slope <= 48.001; slope += 6.0) {
+                const auto leg = legacyShelf(t, 6.0, 1000.0, slope);
+                const auto q1 = mkShelf(t, 1000.0, 6.0, 1.0, slope);
+                for (int i = 0; i <= 200; ++i) {
+                    const double f = 100.0 * std::pow(150.0, i / 200.0);
+                    worstQ1 = std::max(worstQ1,
+                        std::fabs(chainDb2(leg, f) - bandResponseDb(q1, f, fs2, 1.0)));
+                }
+            }
+        check(worstQ1 <= 0.05, "shelf Q=1 == legacy cascade (<=0.05 dB)", worstQ1, 0.0);
+
+        double d6 = 0.0;         // slope 6 stays the Q-inert legacy 1-pole
+        const auto base6 = mkShelf(BandType::LowShelf, 1000.0, 6.0, 1.0, 6.0);
+        const double r6 = bandResponseDb(base6, 1000.0, fs2, 1.0);
+        for (double q : { 0.05, 0.5, 2.0, 12.0, 36.0 }) {
+            auto pp = base6; pp.q = q;
+            d6 = std::max(d6, std::fabs(bandResponseDb(pp, 1000.0, fs2, 1.0) - r6));
+        }
+        check(d6 < 1e-12, "shelf slope 6: Q sweep inert (legacy 1-pole)", d6, 0.0);
+
+        for (BandType t : { BandType::LowShelf, BandType::HighShelf })
+            for (double e : { 1.0, 0.5 }) {   // Q live, static AND dynamic
+                double swing = 0.0;
+                const auto q1 = mkShelf(t, 1000.0, 6.0, 1.0, 12.0);
+                const auto q12 = mkShelf(t, 1000.0, 6.0, 12.0, 12.0);
+                for (int i = 0; i <= 120; ++i) {
+                    const double f = 333.33 * std::pow(9.0, i / 120.0);
+                    swing = std::max(swing, std::fabs(bandResponseDb(q12, f, fs2, e)
+                                                    - bandResponseDb(q1, f, fs2, e)));
+                }
+                check(swing >= 3.0,
+                      t == BandType::LowShelf ? "shelf Q live: Low 12dB/oct Q1->Q12 >=3 dB"
+                                              : "shelf Q live: High 12dB/oct Q1->Q12 >=3 dB",
+                      swing, 3.0);
+            }
+
+        for (BandType t : { BandType::LowShelf, BandType::HighShelf })
+            for (double q : { 0.5, 8.0, 12.0 }) {   // plateau pinned at Q extremes
+                const auto p = mkShelf(t, 1000.0, -6.0, q, 24.0);
+                const double pin = (t == BandType::LowShelf) ? 20.0 : 20000.0;
+                check(near(bandResponseDb(p, pin, fs2, 1.0), -6.0, 0.25),
+                      "shelf plateau pinned at Q extreme",
+                      bandResponseDb(p, pin, fs2, 1.0), -6.0);
+            }
+
+        {   // blend invariant: e=0 exact passthrough despite Q != 1
+            const auto p = mkShelf(BandType::HighShelf, 1000.0, 6.0, 8.0, 24.0);
+            check(near(bandResponseDb(p, 1000.0, fs2, 0.0), 0.0, 1e-9),
+                  "shelf dyn e=0 exact passthrough", bandResponseDb(p, 1000.0, fs2, 0.0), 0.0);
+        }
+
+        {   // tilt stays Q-inert (documented veil scope, t_9f12de9c)
+            double d = 0.0;
+            const auto base = mkShelf(BandType::TiltShelf, 1000.0, 3.0, 1.0, 12.0);
+            const double r0 = bandResponseDb(base, 1000.0, fs2, 1.0);
+            for (double q : { 0.5, 2.0, 8.0, 36.0 }) {
+                auto pp = base; pp.q = q;
+                d = std::max(d, std::fabs(bandResponseDb(pp, 1000.0, fs2, 1.0) - r0));
+            }
+            check(d < 1e-12, "tilt shelf stays Q-inert", d, 0.0);
+        }
+    }
+
     std::printf("\n%s\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED");
     return failures == 0 ? 0 : 1;
 }

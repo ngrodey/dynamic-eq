@@ -108,6 +108,131 @@ inline BiquadCoeffs highShelf(double gainDb, double f0, double fs, double slopeD
     return highShelf1(gainDb / n, f0, fs);
 }
 
+// ---------------------------------------------------------------------------
+// Q-consuming shelf sections (t_9f12de9c Option B: shelves carry a real Q).
+//
+// shelfPair2 is a bilinear-transformed second-order analog shelf. Pole/zero
+// ROLES mirror the shipped 1-pole shelves (this is what makes Q = 1
+// bit-identical, not an approximation): lowShelf1 puts pole bil(w) / zero
+// bil(G w), highShelf1 puts pole bil(G w) / zero bil(w); each half-pair
+// carries sqrt(G) of that radial offset:
+//   Low shelf:  pole at w,         zero at sqrt(G) w
+//   High shelf: pole at sqrt(G) w, zero at w
+// so resonance lands at the gain-shifted shelf corner the shipped model
+// already has. Min phase (zeros track the poles radially), no dead-dial
+// region. Analog pole-pair shapes:
+//   Qp = 1/2 exactly  -> critically damped: (s+w)^2 = TWO IDENTICAL 1-pole
+//                        shelves cascaded at fc, i.e. the shipped legacy
+//                        model. Q = 1 therefore reproduces the current curve
+//                        bit-identically — stronger than the 0.2 dB preset
+//                        guarantee. (Shelf anchor differs from the cuts'
+//                        Butterworth Q=1 anchor on purpose: the shelf's
+//                        shipped model IS the 1-pole cascade, t_9f12de9c
+//                        criterion 2.)
+//   Qp > 1/2         -> complex pole pair: resonant shoulder (overshoot /
+//                        ringing near the corner) — the live Q dial effect.
+//   Qp < 1/2         -> split real poles: damped, gentler-than-legacy
+//                        transition. Coefficients use true root sum/product
+//                        (not 2*Re) so the split mode is exact.
+// Chain (n = lround(slope/6), same section budget as legacy so plateau gain
+// and asymptotic slope per section are preserved): m = n/2 pairs each
+// carrying gain 2/n plus one legacy 1-pole when n is odd. Per-section height
+// h distributes dial Q across the pairs in the same linear style cuts use
+// (addCutSections distributes Q across its sections and measured cut corner
+// effects grow with section count; shelves mirror that, peak authority at
+// low slopes, gentler per-section at 96 dB/oct):
+//   h = Q (m == 1) else 1 + (Q - 1)/(m - 1)
+//   Qp = 1/2 + (h - 1)/kShelfFlat for h > 1, else h/2   (kShelfFlat = 0.60,
+//   calibrated so slope 12 at Q = 12 lands ~22 dB corner overshoot — the
+//   same magnitude class cuts already ship at Q >= 12 — while slope 48
+//   still swings > 4 dB at half engagement, comfortably over the 3 dB
+//   acceptance floor.)
+// fc: the dialled f0 at every Q (fcHint can pin the disengaged-side design
+// to the engaged chain's fc). Deliberately NOT bisection-corrected the way
+// addCutSections does: anchoring the chain's value to the legacy value AT f0
+// for every Q would pin the response at the corner — the dead-dial behaviour
+// t_9f12de9c exists to remove. Preset safety is structural instead:
+// critically-damped pairs at fc = f0 == the legacy cascade, so Q = 1 designs
+// need no droop correction at all.
+inline BiquadCoeffs shelfPair2(double gainDb, double fc, double fs, double Qp, bool isLow) {
+    const double G = dbToLin(gainDb);
+    const double c = 2.0 * fs;
+    const double w = c * std::tan(kPi * fc / fs);
+    // Pole-pair SHAPE at natural frequency 1: damping zeta = 1/(2 Qp). The
+    // naive w ± j w sqrt(4 Qp^2 - 1) has the right zeta but natural frequency
+    // 2 Qp w — its resonance lands at 2 Qp * fc instead of the corner, leaving
+    // the corner (and the dialled frequency) nearly dead.
+    std::complex<double> u1{ 1.0, 0.0 }, u2{ 1.0, 0.0 };
+    if (Qp > 0.5) {
+        const double zeta = 1.0 / (2.0 * Qp);
+        const double im = std::sqrt(1.0 - zeta * zeta);
+        u1 = { zeta,  im };
+        u2 = { zeta, -im };
+    } else {
+        const double r = 1.0 / std::max(Qp, 1e-9);
+        const double sig = 0.5 * (r + std::sqrt(std::max(r * r - 4.0, 0.0)));
+        u1 = { sig, 0.0 }; u2 = { 1.0 / sig, 0.0 };
+    }
+    // Radial placement mirrors the SHIPPED 1-pole shelves exactly (Q=1 bit-identity):
+    //   lowShelf1  : pole bil(w),   zero bil(G w)  -> half pair: pole w,        zero sqrt(G) w
+    //   highShelf1 : pole bil(G w), zero bil(w)    -> half pair: pole sqrt(G) w, zero w
+    // Resonance therefore lands at the gain-shifted shelf corner — where the
+    // shipped model already puts it.
+    const double s0 = std::sqrt(G);
+    const std::complex<double> pa = w * (isLow ? 1.0 : s0) * u1;
+    const std::complex<double> pb = w * (isLow ? 1.0 : s0) * u2;
+    auto bil = [&](const std::complex<double>& a) { return (c - a) / (c + a); };
+    const std::complex<double> p1 = bil(pa), p2 = bil(pb);
+    const std::complex<double> q1 = bil(w * (isLow ? s0 : 1.0) * u1);
+    const std::complex<double> q2 = bil(w * (isLow ? s0 : 1.0) * u2);
+    BiquadCoeffs k;
+    k.a1 = -(p1 + p2).real();          // root sum (valid for split real pairs too)
+    k.a2 = (p1 * p2).real();           // root product
+    const double zb = -(q1 + q2).real(), zc = (q1 * q2).real();
+    const double scale = isLow ? 1.0 : G;   // low: gain in zero scale; high: explicit G
+    const double tgt   = isLow ? G : 1.0;   // DC anchor: low shelf G at DC, high 1 at DC
+    const double numDc = scale * (1.0 + zb + zc);
+    const double s = tgt * (1.0 + k.a1 + k.a2) / (std::fabs(numDc) > 1e-12 ? numDc : 1e-12);
+    k.b0 = s * scale; k.b1 = s * scale * zb; k.b2 = s * scale * zc;
+    return k;
+}
+
+inline void addShelfQSections(std::vector<BiquadCoeffs>& out, double gainDb, double f0,
+                              double fs, double slopeDbOct, double Q, bool isLow,
+                              double fcHint = -1.0, double* fcOut = nullptr) {
+    const int n = std::max(1, static_cast<int>(std::lround(slopeDbOct / 6.0)));
+    const int m = n / 2, sng = n % 2;
+    if (m == 0) {   // 6 dB/oct: legacy 1-pole, Q has no degree of freedom (UI veils Q)
+        out.push_back(isLow ? lowShelf1(gainDb, f0, fs) : highShelf1(gainDb, f0, fs));
+        if (fcOut) *fcOut = f0;
+        return;
+    }
+    Q = std::clamp(Q, 0.05, 36.0);
+    const double h = (m >= 2) ? 1.0 + (Q - 1.0) / (m - 1) : Q;
+    constexpr double kShelfFlat = 0.60;
+    const double qhat = h > 1.0 ? 0.5 + (h - 1.0) / kShelfFlat : 0.5 * h;
+    const double gPair = 2.0 * gainDb / n;
+    auto build = [&](double fc) {
+        std::vector<BiquadCoeffs> ch;
+        ch.reserve(static_cast<std::size_t>(n));
+        for (int i = 0; i < m; ++i) ch.push_back(shelfPair2(gPair, fc, fs, qhat, isLow));
+        if (sng) ch.push_back(isLow ? lowShelf1(gainDb / n, f0, fs) : highShelf1(gainDb / n, f0, fs));
+        return ch;
+    };
+    // fc = the dialled frequency at every Q. A bisection anchoring the chain
+    // to the legacy value AT f0 for every Q would pin the response at the
+    // corner — exactly the dead-dial-at-the-band-frequency behavior
+    // t_9f12de9c exists to fix (the acceptance wants the peak to swing >= 3 dB
+    // at the dialled 1 kHz). Preset safety comes from the Q = 1 design itself:
+    // critically-damped pairs == the legacy slope/6 1-pole cascade at f0.
+    // fcHint overrides fc so the disengaged flat design reuses the engaged
+    // chain's poles (blendChains fixed-pole invariant, t_929da0ce).
+    const double fc = (fcHint > 0.0) ? fcHint : f0;
+    auto ch = build(fc);
+    out.insert(out.end(), ch.begin(), ch.end());
+    if (fcOut) *fcOut = fc;
+}
+
 // True first-order (6 dB/oct) cuts, -3 dB exactly at fc.
 inline BiquadCoeffs lowPass1(double f0, double fs) {
     const double t = std::tan(kPi * f0 / fs);

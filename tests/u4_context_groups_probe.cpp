@@ -370,7 +370,7 @@ int main (int argc, char** argv) {
                    GAIN  = G::kGroupGain,
                    Q     = G::kGroupQ;
 
-    struct State { const char* tag; int type; bool dyn; unsigned mask; };
+    struct State { const char* tag; int type; bool dyn; unsigned mask; double slope = -1.0; };
     const State states[] = {
         { "bell_static",           kBell,      false, FREQ | GAIN | Q },
         { "bell_dynamic",          kBell,      true,  FREQ | GAIN | Q | DYN },
@@ -378,12 +378,26 @@ int main (int argc, char** argv) {
         { "lowcut_dynamic",        kLowCut,    true,  FREQ | Q | SLOPE | DYN },
         { "spectral_bell_static",  kAsymBell,  false, FREQ | GAIN | Q | ASYM },
         { "spectral_bell_dynamic", kAsymBell,  true,  FREQ | GAIN | Q | ASYM | DYN },
-        // t_07089206 dead-dial audit rows (gain inert: Notch; Q inert: shelves;
-        // freq+gain+Q inert: TiltShelf; freq+Q inert: FlatTilt):
+        // t_07089206 dead-dial audit rows (gain inert: Notch; freq+gain+Q inert:
+        // TiltShelf; freq+Q inert: FlatTilt) + t_9f12de9c shelf-Q rows: Q is
+        // live on Low/High Shelf from 12 dB/oct up in BOTH static and dynamic
+        // mode (the dynamic shelf/tilt/flat variants the audit lacked), and
+        // stays veiled at 6 dB/oct (single 1-pole has no Q dimension). Q-active
+        // paint rows pin slope 48 dB/oct — the same mask, but a slope dial arc
+        // big enough for the G5 pixel gate (a log dial at 12 dB/oct legitimately
+        // draws only ~10 arc px); the >6 dB/oct un-veil boundary itself is
+        // exercised dynamically in G6. 6-octave veil rows pin the floor exactly.
         { "notch_static",          kNotch,     false, FREQ | Q },
-        { "lowshelf_static",       kLowShelf,  false, FREQ | GAIN | SLOPE },
-        { "tiltshelf_static",      kTiltShelf, false, SLOPE },
+        { "lowshelf_static",       kLowShelf,  false, FREQ | GAIN | Q | SLOPE, 48.0 },
+        { "lowshelf_static_6oct",  kLowShelf,  false, FREQ | GAIN | SLOPE, 6.0 },
+        { "lowshelf_dynamic",      kLowShelf,  true,  FREQ | GAIN | Q | SLOPE | DYN, 48.0 },
+        { "lowshelf_dynamic_6oct", kLowShelf,  true,  FREQ | GAIN | SLOPE | DYN, 6.0 },
+        { "highshelf_static",      kHighShelf, false, FREQ | GAIN | Q | SLOPE, 48.0 },
+        { "highshelf_dynamic",     kHighShelf, true,  FREQ | GAIN | Q | SLOPE | DYN, 48.0 },
+        { "tiltshelf_static",      kTiltShelf, false, SLOPE, 48.0 },
+        { "tiltshelf_dynamic",     kTiltShelf, true,  SLOPE | DYN, 48.0 },
         { "flattilt_static",       kFlatTilt,  false, GAIN },
+        { "flattilt_dynamic",      kFlatTilt,  true,  GAIN | DYN },
     };
     const int kStateCount = int (sizeof (states) / sizeof (states[0]));
 
@@ -419,7 +433,7 @@ int main (int argc, char** argv) {
     checkBool ("veil mapping: freq->FREQ gain->GAIN q->Q slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM (all 11 dials veiled)", mapOk);
 
     for (const State& st : states) {
-        setState (controls, apvts, st.type, st.dyn);
+        setState (controls, apvts, st.type, st.dyn, st.slope);
         const unsigned mask = controls.activeGroupMask();
         checkInt (String ("group mask [") + st.tag + "] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q)",
                   int (mask), int (st.mask));
@@ -442,7 +456,7 @@ int main (int argc, char** argv) {
     for (auto* ch : controls.getChildren()) base.push_back ({ ch, ch->getBounds() });
     bool geomOk = true, veilOnCell = true;
     for (int s = 1; s < kStateCount; ++s) {
-        setState (controls, apvts, states[s].type, states[s].dyn);
+        setState (controls, apvts, states[s].type, states[s].dyn, states[s].slope);
         auto kids = controls.getChildren();
         if (kids.size() != (int) base.size()) { geomOk = false; continue; }
         for (size_t i = 0; i < base.size(); ++i)
@@ -495,7 +509,7 @@ int main (int argc, char** argv) {
     bool gammaOk = true;
     for (int s = 0; s < kStateCount; ++s) {
         const State& st = states[s];
-        setState (controls, apvts, st.type, st.dyn);
+        setState (controls, apvts, st.type, st.dyn, st.slope);
         const unsigned mask = controls.activeGroupMask();
         const Image img = renderPanel (controls);
         imgs.push_back (img);
@@ -508,7 +522,10 @@ int main (int argc, char** argv) {
             const bool applicable = veilFor (controls, *d) ? (mask & groupOf (controls, *d)) != 0u : true;
             const Annulus a = scanDialAnnulus (img, *d);
             if (applicable) {
-                if (a.bright < 25) activeArcOk = false;
+                // A dial parked at its range floor legitimately draws a
+                // vanishing arc (t_9f12de9c rows pin slope to 6/12 dB/oct);
+                // skip arc sampling there — veil + label contracts still apply.
+                if (d->normValue() > 0.03 && a.bright < 25) activeArcOk = false;
             } else {
                 if (a.bright != 0 || a.ghost < 8) veiledOk = false;
             }
@@ -523,10 +540,22 @@ int main (int argc, char** argv) {
             }
         }
         checkBool (String ("active-group dials show bright band-coloured arc [") + st.tag + "]", activeArcOk);
+        if (!activeArcOk) {
+            const char* dn[] = { "freq", "gain", "q", "slope", "thr", "range", "atk", "rel", "mix", "asym", "grange" };
+            for (int di = 0; di < 11; ++di) {
+                Dial* d = dials[di];
+                const bool applicable = veilFor (controls, *d) ? (mask & groupOf (controls, *d)) != 0u : true;
+                if (!applicable) continue;
+                const Annulus a = scanDialAnnulus (img, *d);
+                printf ("       arc-diag [%s] dial=%s value=%.3f bright=%d\n",
+                        st.tag, dn[di], d->value(), a.bright);
+            }
+        }
         checkBool (String ("veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [") + st.tag + "]", veiledOk);
         checkBool (String ("labels: text.ink active / text.dim inactive, never hidden [") + st.tag + "]", labelOk);
     }
-    checkBool ("software-renderer gamma guard across all 10 renders (panel fill exact)", gammaOk);
+    checkBool (String ("software-renderer gamma guard across all ") + String (kStateCount)
+               + String (" renders (panel fill exact)"), gammaOk);
 
     struct Pair { const char* dial; int before; int after; Dial* d; };
     const Pair pairs[] = {
@@ -540,8 +569,8 @@ int main (int argc, char** argv) {
         { "grange", 4, 0, &controls.grangeDial },
         // t_07089206 dead-dial rows (active render first, veiled render second):
         { "gain",   0, 2, &controls.gainDial   },   // bell gain active -> lowcut gain inactive
-        { "q",      0, 7, &controls.qDial      },   // bell Q active   -> lowshelf Q inactive
-        { "freq",   0, 8, &controls.freqDial   },   // bell freq active -> tiltshelf freq inactive
+        { "q",      7, 8, &controls.qDial      },   // t_9f12de9c: lowshelf Q active @12oct -> lowshelf Q veiled @6oct (same band type)
+        { "freq",   0, 13, &controls.freqDial  },   // bell freq active -> tiltshelf_static (idx 13 after shelf-Q rows) freq inactive
     };
     bool compOk = true;
     for (const Pair& p : pairs) {

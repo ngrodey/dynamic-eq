@@ -136,10 +136,14 @@ struct BandControls : public juce::Component, public juce::Timer
     //                                       Bell; LowCut/HighCut only above
     //                                       6 dB/oct (t_07089206 resonant-cut
     //                                       Q; 6 dB/oct is a true 1-pole — Q
-    //                                       has no degree of freedom there).
-    //                                       Shelves/FlatTilt cascade 1-pole
-    //                                       sections (slope/6 of them) — no Q
-    //                                       dimension at any slope.
+    //                                       Q has no degree of freedom there).
+    //                                       Low/High Shelf from 12 dB/oct up
+    //                                       (t_9f12de9c Option B: Q-aware
+    //                                       second-order shelf pairs; Q = 1
+    //                                       stays the maximally-flat cascade).
+    //                                       TiltShelf/FlatTilt: no Q dimension
+    //                                       (tilt ignores its anchor, flat tilt
+    //                                       has no frequency at all).
     enum ControlGroup : unsigned
     {
         kGroupFreq     = 1u << 0,   // freq — all types except TiltShelf/FlatTilt
@@ -169,8 +173,9 @@ struct BandControls : public juce::Component, public juce::Timer
         switch (typeValue)
         {
             case 0: case 1: case 6: case 9: case 10: return true;     // Bell/Notch/BandPass/AllPass/AsymBell
+            case 2: case 3: return slopeDbOct > 6.0;                  // shelves (t_9f12de9c Option B): Q-aware 2nd-order pairs from 12 dB/oct up; 6 dB/oct = single 1-pole, no Q
             case 4: case 5: return slopeDbOct > 6.0;                  // cuts: 6 dB/oct = 1-pole, no Q
-            default: return false;                                    // shelves/tilts: 1-pole cascade, no Q
+            default: return false;                                    // TiltShelf/FlatTilt: no Q dimension (addTiltSections ignores fMid; FlatTilt has no frequency)
         }
     }
 
