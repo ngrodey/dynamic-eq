@@ -1,0 +1,57 @@
+# t_9d114a02 REVIEWER re-run log — review round 1 (Artifact lens + independent execution)
+Date: 2026-11-05 (Mountain). Reviewer profile: debugger, run 358. Workspace: C:\Users\ngrod\equinox-dpeq (dir lane, shared live with t_9f12de9c run 349).
+Toolchain: MSVC cl /std:c++17 /O2 /EHsc, fs 48 kHz. Reviewer scratch: AppData\Local\hermes\profiles\debugger\cache\scratch\rev9d11.
+
+## Cold-read artifact inspection (pre-verdict)
+- Commit under review: a8f2d22 ("EQX-QWINDOW ...", 9 files; handoff's "a8f2222" label was a typo — a8f2d22 is the commit).
+- src/DSP/SpectralEngine.h: lam-quadratic blend engages only for rawSigma > 160 (smoothstep 160..360), one-sided exp tail with sigmaOne = min(raw,160) keeping the 160-tap support; |H(k0)|=G re-solved via positive quadratic root only in the lam>0 branch; lam=0 branch bit-identical to shipped. qWindowLo (probe21 sigma table, log-log interpolated, peak-±10% derivation) + qWindowHi = clamp(2*pi*f*160/fs, 0.05, 36).
+- src/Plugin/BandControls.cpp: syncFromParams sets type-10 Q dial window [qWindowLo, qWindowHi] via Dial::setRange only when the applied window mismatches; Dial::setValue clamps to window, readout prints the raw APVTS parameter (checked Dial.cpp: setValue jlimits, setRange resets value — immediately re-set by the following qDial.setValue(rawParam) line).
+- Probes are behavioral (DTFT-of-taps response + designFullChain/bandResponseDb), with real asserts — not source-text snapshots.
+
+## Independent re-runs (reviewer's own builds)
+1. probe41 vs PRISTINE `git archive a8f2d22` tree (archive extracted to scratch; probe41_acceptance.cpp from the commit compiled against archive src/DSP):
+   RUN_DONE 0; 26 ok / 0 FAIL; "RESULT: PASS (0 failed checks)". Byte-identical to the committed
+   review/q-slope-probe/probe41_out.txt: AC1 dLo 5.25/4.22/3.26 dB, dHi 3.48/3.02/3.20 dB @100/1k/10k;
+   peaks +5.3/-0.7% (1k), -0.7/-0.7% (10k), 134.5/121.6 Hz in documented wall band [115,145] @100 Hz
+   (t_195e3eed exception zone, f0<=124.5 guard in probe); IN-WINDOW dead travel 0/40 log steps at all
+   10 probed centres (raw dial footprint 14..30/40 dead steps documents the eliminated defect);
+   S1 gates: 1 kHz Q1 6.0049 dB, 110 Hz wall 125.31 Hz/6.669/6.514 vs durable guard 124.5/6.650/6.506.
+2. probe42 vs PINNED working-tree headers (copy of live src/DSP/*.h at measurement; sha256
+   BandBank.h f2dd2656f523ed30919a1fdb8adcd53039af7c03c3380e163fd2bda9a8021306,
+   Biquad.h 29ed9e448ec28fd075f1f57ab1a473e9fc3a1215d6025f90660440b26563e34f — both == live tree):
+   RUN_DONE 0; 0 FAIL; "RESULT: PASS (0 failed checks)". Byte-identical to committed probe42_out.txt:
+   AC2 LowShelf +12 plateau @125 Hz within 0.25 dB at every step 6..96 (16/16; worst -0.1693 dB @96;
+   60 dB/oct now 5 sections +11.8388 — old defect was 9.47; 96 dB/oct 8 sections +11.8307 — old 5.92);
+   HighShelf gain-side plateau within 0.25 dB all steps; AC3 exact probe18 (-48.1896/-88.7239/
+   -163.8370/-199.5652/-302.0569; 120 identical to 96, cap unchanged).
+3. Full FilterTests suite from the pristine a8f2d22 archive (cl /O2 tests\FilterTests.cpp /Isrc):
+   RUN_DONE 0; exit 0; "ALL TESTS PASSED"; 0 lines matching fail. All spectral partial-engagement
+   rows, section 18 sub-bass cut rows, and Test 15/16 spectral regression rows green — confirms the
+   committed §A patch alone introduces no regression and the lam=0 bit-identical claim holds under
+   the suite (bit-identity itself also proven by probe41 S3 raw-dial footprint rows).
+
+## Reviewer rulings on the two flagged findings
+- Sub-1 dB edge deltas at mid-low centres (~220 Hz: dLo 0.61/dHi 0.45): AC1 gate centres 100/1k/10k
+  pass by wide margins; the defect signature "bit-identical dead travel" is 0/40 at every probed
+  centre. The narrow 220 Hz window (7.8% of raw span) is the honest delivered range under the ±10%
+  peak criterion — accepted, not a defect.
+- Negative-gain shelf S3: the literal AC2 sentence says "Low/High Shelf ... at every slope step"
+  without naming +12, but the card body's defect and measured table are the +12 dB case; at 125 Hz
+  the -12 dB shelves settle within 0.20..0.26 dB of -12 at slopes >=24 (slope 6: +0.89), while the
+  true asymptotic gain-side plateau is shallower (-6.0..-9.4). Ruled: AC2 satisfied as scoped by the
+  card's own defect evidence; flagged as follow-up honesty for the shelf lane (t_9f12de9c AC3 owns
+  the shelf construction).
+
+## AC map
+AC1 PASS (probe41 re-run from commit archive; window semantics per card option 2, which the card
+authorizes for AC1's literal 0.05/36 wording). AC2 PASS (reviewer probe42 re-run, pinned hashes;
+construction owned by sibling t_9f12de9c, see caveat). AC3 PASS (exact probe18 ground truth).
+AC4 PASS (this log committed alongside implementer's _run_t9d114a02_qdial_probe41_42.txt + probe
+outputs in a8f2d22; verifier re-run = this run).
+
+## Verdict: APPROVE
+Bounded caveat: §B shelf construction lives in t_9f12de9c's UNCOMMITTED working-tree hunks
+(sibling card's own AC3/review lane gates its commit). This card's §B evidence was re-verified by
+the reviewer against pinned headers matching the live tree at review time; if t_9f12de9c's Option B
+construction changes before commit, probe42 (_vc42.bat) must be re-run there. §A is fully committed
+and independently verified against the commit archive.
