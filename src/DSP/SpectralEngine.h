@@ -89,6 +89,22 @@ inline void fftInplace(std::vector<std::complex<double>>& a, bool inverse) {
 // t is calibrated so |H(f0)| == 10^(gainDb/20); the zero-mean bell leaves the
 // rest of the spectrum flat, gain 0 -> exact identity.
 //
+// DIAL-RANGE HONESTY (card t_9d114a02 §A): raw sigma = fs*Q/(2 pi f0) exceeds
+// 160 taps across large slices of the 0.05..36 Q dial (Q > 20.94 at 1 kHz,
+// Q > 2.09 at 100 Hz) and the Q dial is live for this type at every frequency
+// (BandControls typeUsesQ case 10), so the hard clamp made those dial slices
+// bit-identical — a dead-dial region inside an un-veiled dial (probe17:
+// 1 kHz Q 21..36 -> 0.0000 dB). Above the cap the bell now blends from the
+// two-sided Hann-Gaussian toward a ONE-SIDED exp-decay bell with the same
+// 160-tap time constant (lam smoothsteps 0->1 as raw sigma crosses 160..360);
+// |H(k0)| = G is re-solved for the blended bell so engagement calibration is
+// preserved. Below raw sigma 160 the construction is bit-identical to the
+// shipped one (the lam = 0 branch), so every kernel below the cap — including
+// all ProcessorTests Test 15/16 and FilterTests spectral rows — is unchanged.
+// The companion UI policy (per-band Q dial window, BandControls.cpp +
+// qWindowLo/qWindowHi below) restricts the dial to the range each centre
+// frequency actually delivers; probe21 measures the shipped result.
+//
 // ENGAGEMENT (defect D1 / card t_30706543) blends DRY against this FULL KERNEL
 // with BOTH terms carrying the kernel's 256-sample delay:
 //   response_e(k) = |(1-e) * D[k] + e * H[k]|,  D[k] = exp(-i 2 pi 256 k / N)
@@ -111,8 +127,14 @@ inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
     const double a = std::clamp(asym, 0.25, 4.0);
     const double G = std::pow(10.0, gainDb / 20.0);
 
-    double sigma = fs * std::clamp(q, 0.05, 36.0) / (2.0 * kPi * f0c);
-    sigma = std::clamp(sigma, 6.0, 160.0);
+    const double rawSigma = fs * std::clamp(q, 0.05, 36.0) / (2.0 * kPi * f0c);
+    double sigma = std::clamp(rawSigma, 6.0, 160.0);
+    double lam = 0.0, sigmaOne = 0.0;      // blend zone above the 160-tap cap (t_9d114a02)
+    if (rawSigma > 160.0) {
+        const double r = std::min((rawSigma - 160.0) / 200.0, 1.0);
+        lam = r * r * (3.0 - 2.0 * r);                // smoothstep 0 -> 1
+        sigmaOne = std::min(rawSigma, 160.0);         // one-sided decay keeps the 160-tap support
+    }
 
     std::vector<double> bell(size_t(K), 0.0);
     double sum = 0.0;
@@ -120,8 +142,14 @@ inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
         const double x = double(n) - 256.0;
         const double s = x >= 0.0 ? sigma / a : sigma * a;   // narrow above f0
         const double w = 0.5 + 0.5 * std::cos(kPi * x / 256.0);   // raised-cosine: 1 at centre, 0 at edges
-        bell[size_t(n)] = std::exp(-0.5 * (x / s) * (x / s))
-                        * std::cos(2.0 * kPi * f0c * x / fs) * w;
+        double val = std::exp(-0.5 * (x / s) * (x / s))
+                   * std::cos(2.0 * kPi * f0c * x / fs) * w;
+        if (lam > 0.0) {
+            const double one = x >= 0.0
+                ? std::exp(-x / sigmaOne) * std::cos(2.0 * kPi * f0c * x / fs) * w : 0.0;
+            val = (1.0 - lam) * val + lam * one;
+        }
+        bell[size_t(n)] = val;
         sum += bell[size_t(n)];
     }
     const double mean = sum / K;                 // zero-mean tails -> flat far away
@@ -134,13 +162,70 @@ inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
     // 256-sample delay phase, so |H(k0)| = 1 + t*|B(k0)| = G.
     const int k0 = std::clamp(int(f0c * N / fs + 0.5), 1, N / 2);
     const double bmag = std::abs(B[size_t(k0)]);
-    const double t = bmag > 1e-12 ? (G - 1.0) / bmag : 0.0;
+    double t;
+    if (lam <= 0.0) {
+        t = bmag > 1e-12 ? (G - 1.0) / bmag : 0.0;    // shipped formula: bit-identical
+    } else {
+        // Blended bell: delta and bell no longer share phase at k0, so solve
+        // |D(k0) + t*B(k0)|^2 = G^2 for t >= 0 (quadratic; positive root).
+        const double ang0 = -2.0 * kPi * 256.0 * k0 / N;
+        const std::complex<double> B0 = B[size_t(k0)];
+        const double c = std::cos(ang0) * B0.real() + std::sin(ang0) * B0.imag();
+        const double bb = bmag * bmag;
+        t = bb > 1e-18 ? (-c + std::sqrt(c * c + bb * (G * G - 1.0))) / bb : 0.0;
+    }
 
     H.assign(size_t(N), std::complex<double>(0.0, 0.0));
     for (int k = 0; k < N; ++k) {
         const double ang = -2.0 * kPi * 256.0 * k / N;       // delta@256 spectrum
         H[size_t(k)] = std::complex<double>(std::cos(ang), std::sin(ang)) + t * B[size_t(k)];
     }
+}
+
+// Delivered-Q window for a spectral bell at centre f0 (card t_9d114a02 §A).
+// The dial exposes Q 0.05..36, but sigma_t = fs*Q/(2 pi f0) saturates at the
+// 160-tap cap and the narrow-Q floor at 6 taps, and the 512-tap kernel argmax
+// cannot peak within +-10% of f0 below the exception boundary (the wall of
+// t_195e3eed, documented for 110 Hz and extending down through 100 Hz). Each
+// centre therefore delivers a window of Q; the BandControls dial is restricted
+// to it so the exposed range matches the delivered range (card options
+// (a)+(b); the §A blend keeps the low-frequency top slices live). Tables are
+// probe21 measurements of the shipped kernel (response-argmax deviation from
+// f0), log-log interpolated between samples.
+inline double qWindowLo(double f0, double fs)
+{
+    // smallest sigma_t whose response peak stays within +-10% of f0, per
+    // centre (probe21 sec.2/3); in the exception zone the honest floor is the
+    // sigma=6 clamp crossing itself.
+    static const double hz[]  = {   150.0,   220.0,   311.0,   440.0,  1000.0,  3200.0, 20000.0 };
+    static const double sig[] = {    96.0,    96.0,    48.0,    48.0,    16.0,     6.0,     6.0 };
+    const double f = std::clamp(f0, 20.0, 20000.0);
+    double sp = 6.0;
+    if (f > hz[0] && f < hz[6]) {
+        size_t i = 0;
+        while (i + 1 < 7 && hz[size_t(i + 1)] < f) ++i;
+        const double t = std::log(f / hz[i]) / std::log(hz[i + 1] / hz[i]);
+        sp = std::exp(std::log(sig[i]) + t * (std::log(sig[size_t(i + 1)]) - std::log(sig[i])));
+    }
+    return std::clamp(sp * 2.0 * kPi * f / fs, 0.05, 36.0);
+}
+inline double qWindowHi(double f0, double fs)
+{
+    // The window ends where the 160-tap cap is first reached (raw sigma = 160),
+    // at every centre. Above the cap the blend keeps the kernel *changing* only
+    // in the exception zone, but probe41 measured that change as 0.71/0.67/0.76
+    // dB from the window mid at 100/110/124 Hz (sigma 46 -> lam=1) — under the
+    // card's AC ("max|Delta| >= 1 dB at both dial ends") that band is not
+    // delivered — and it hard-freezes once lam saturates at 1 (raw sigma 360):
+    // probe41 with a hi bound of 36 exposed 30-32% bit-identical dial travel at
+    // 100/110/124 Hz. Below the cap, raw sigma < 160 => lam = 0 and the shipped
+    // Gaussian construction varies strictly monotonically: zero dead travel
+    // inside the window at every centre (probe41 sec.3). The §A blend stays as
+    // the construction guarantee for callers that exceed the window
+    // (automation/pitch paths), keeping the kernel continuous instead of
+    // frozen above the cap.
+    const double f = std::clamp(f0, 20.0, 20000.0);
+    return std::clamp(160.0 * 2.0 * kPi * f / fs, 0.05, 36.0);   // q160 >= 36 clamps to 36
 }
 
 // Spectrum of the kernel's dry delay term delta@256: D[k] = exp(-i 2 pi 256 k/N),

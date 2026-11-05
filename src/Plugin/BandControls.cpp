@@ -9,6 +9,9 @@
 
 #include "BandControls.h"
 #include "EQDisplay.h"   // bandPaletteColour / bandColourT (inline in EQDisplay.h)
+#include "../DSP/SpectralEngine.h"   // t_9d114a02 §A: qWindowLo/qWindowHi dial policy
+#include <algorithm>
+#include <cmath>
 
 using namespace juce;
 
@@ -182,6 +185,33 @@ void BandControls::syncFromParams() {
 
     freqDial.setValue(rawParam(proc, band, "freq"));
     gainDial.setValue(rawParam(proc, band, "gain"));
+    // t_9d114a02 §A: per-band spectral Q dial window. The APVTS q parameter spans
+    // 0.05..36 for every band, but a spectral bell centred at f0 only responds over a
+    // subset of that dial: below qWindowLo the 6-tap narrow-Q floor freezes the kernel,
+    // above qWindowHi the 160-tap cap freezes it (probe17: 1 kHz Q 21..36 bit-identical
+    // 0.0000 dB) — and the Q dial is live at every frequency for this type
+    // (typeUsesQ case 10), so the dead slices showed up as a working Q dial doing
+    // nothing. Restrict the dial to the delivered range; parameter range, automation,
+    // host and preset values are untouched (an out-of-window q still displays honestly
+    // in the readout below, which prints the parameter, not the dial). Dial::setRange
+    // re-defaults the knob, so it is only invoked when the applied window actually
+    // mismatches the dial's current mapping: on any clamping event the window lands
+    // within one 20 Hz sync (self-heals after an out-of-window drag).
+    double qLo = 0.05, qHi = 36.0;
+    if (int(rawParam(proc, band, "type")) == 10) {      // BandType::AsymBell
+        const double qFs = proc.getSampleRateHz();
+        const double qf  = rawParam(proc, band, "freq");
+        qLo = eqx::qWindowLo(qf, qFs);
+        qHi = eqx::qWindowHi(qf, qFs);
+    }
+    {
+        const double qRaw  = rawParam(proc, band, "q");
+        const double qWant = std::clamp(qRaw, qLo, qHi);
+        const double qHave = qDial.value();
+        if (std::abs(qHave - qWant) > 1e-6 * qWant) {   // dial spans another window
+            qDial.setRange(qLo, qHi, std::sqrt(qLo * qHi), true, 110);
+        }
+    }
     qDial.setValue(rawParam(proc, band, "q"));
     slopeDial.setValue(rawParam(proc, band, "slope"));
     thrDial.setValue(rawParam(proc, band, "thr"));

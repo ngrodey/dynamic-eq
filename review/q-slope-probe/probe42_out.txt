@@ -1,0 +1,114 @@
+probe42_shelf v3  t_9d114a02 AC2/AC3 ledger  fs=48000  /O2  current working tree
+
+=== S1 AC2 LowShelf +12 dB @ 1 kHz: plateau @125 Hz (card's literal point) ===
+slope    6: sections  1  plateau @125 +11.9371 dB  err -0.0629
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope  6
+slope   12: sections  1  plateau @125 +11.8996 dB  err -0.1004
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 12
+slope   18: sections  2  plateau @125 +11.8791 dB  err -0.1209
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 18
+slope   24: sections  2  plateau @125 +11.8665 dB  err -0.1335
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 24
+slope   30: sections  3  plateau @125 +11.8581 dB  err -0.1419
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 30
+slope   36: sections  3  plateau @125 +11.8520 dB  err -0.1480
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 36
+slope   42: sections  4  plateau @125 +11.8475 dB  err -0.1525
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 42
+slope   48: sections  4  plateau @125 +11.8440 dB  err -0.1560
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 48
+slope   54: sections  5  plateau @125 +11.8412 dB  err -0.1588
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 54
+slope   60: sections  5  plateau @125 +11.8388 dB  err -0.1612
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 60
+slope   66: sections  6  plateau @125 +11.8369 dB  err -0.1631
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 66
+slope   72: sections  6  plateau @125 +11.8353 dB  err -0.1647
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 72
+slope   78: sections  7  plateau @125 +11.8339 dB  err -0.1661
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 78
+slope   84: sections  7  plateau @125 +11.8327 dB  err -0.1673
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 84
+slope   90: sections  8  plateau @125 +11.8316 dB  err -0.1684
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 90
+slope   96: sections  8  plateau @125 +11.8307 dB  err -0.1693
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 96
+
+=== S2 AC2 HighShelf +12 dB @ 1 kHz: gain-side plateau (2k..23k peak) ===
+slope    6: sections  1  mirror@8k +11.2484 dB
+      (true gain-side plateau +11.9988 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope  6 (HighShelf peak)
+slope   12: sections  1  mirror@8k +11.6766 dB
+      (true gain-side plateau +11.9995 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 12 (HighShelf peak)
+slope   18: sections  2  mirror@8k +11.7517 dB
+      (true gain-side plateau +11.9996 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 18 (HighShelf peak)
+slope   24: sections  2  mirror@8k +11.7814 dB
+      (true gain-side plateau +11.9997 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 24 (HighShelf peak)
+slope   30: sections  3  mirror@8k +11.7971 dB
+      (true gain-side plateau +11.9997 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 30 (HighShelf peak)
+slope   36: sections  3  mirror@8k +11.8068 dB
+      (true gain-side plateau +11.9997 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 36 (HighShelf peak)
+slope   42: sections  4  mirror@8k +11.8134 dB
+      (true gain-side plateau +11.9997 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 42 (HighShelf peak)
+slope   48: sections  4  mirror@8k +11.8181 dB
+      (true gain-side plateau +11.9997 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 48 (HighShelf peak)
+slope   54: sections  5  mirror@8k +11.8217 dB
+      (true gain-side plateau +11.9997 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 54 (HighShelf peak)
+slope   60: sections  5  mirror@8k +11.8245 dB
+      (true gain-side plateau +11.9997 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 60 (HighShelf peak)
+slope   66: sections  6  mirror@8k +11.8267 dB
+      (true gain-side plateau +11.9997 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 66 (HighShelf peak)
+slope   72: sections  6  mirror@8k +11.8286 dB
+      (true gain-side plateau +11.9998 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 72 (HighShelf peak)
+slope   78: sections  7  mirror@8k +11.8301 dB
+      (true gain-side plateau +11.9998 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 78 (HighShelf peak)
+slope   84: sections  7  mirror@8k +11.8314 dB
+      (true gain-side plateau +11.9998 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 84 (HighShelf peak)
+slope   90: sections  8  mirror@8k +11.8326 dB
+      (true gain-side plateau +11.9998 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 90 (HighShelf peak)
+slope   96: sections  8  mirror@8k +11.8335 dB
+      (true gain-side plateau +11.9998 dB at 23000 Hz)
+  [PASS] AC2 |plateau-12| <= 0.25 dB @ slope 96 (HighShelf peak)
+
+=== S3 INFO LowShelf -12 dB @ 1 kHz @125 Hz + true plateau (strictness finding) ===
+slope    6: plateau @125 -11.1087 dB  err +0.8913
+      (true gain-side plateau -6.0179 dB at 500 Hz)
+slope   12: plateau @125 -11.6116 dB  err +0.3884
+      (true gain-side plateau -7.9437 dB at 500 Hz)
+slope   24: plateau @125 -11.7367 dB  err +0.2633
+      (true gain-side plateau -8.8514 dB at 500 Hz)
+slope   48: plateau @125 -11.7808 dB  err +0.2192
+      (true gain-side plateau -9.2501 dB at 500 Hz)
+slope   96: plateau @125 -11.7993 dB  err +0.2007
+      (true gain-side plateau -9.4328 dB at 500 Hz)
+
+=== S4 AC3 LowCut q=1.0 @62.5 Hz — exact probe18 ground truth ===
+slope    12: sections  1  @62.5 Hz   -48.1896 dB  (probe18   -48.19)
+  [PASS] AC3 cut @12 dB/oct matches probe18 within 0.5 dB
+slope    24: sections  2  @62.5 Hz   -88.7239 dB  (probe18   -88.72)
+  [PASS] AC3 cut @24 dB/oct matches probe18 within 0.5 dB
+slope    48: sections  4  @62.5 Hz  -163.8370 dB  (probe18  -163.84)
+  [PASS] AC3 cut @48 dB/oct matches probe18 within 0.5 dB
+slope    60: sections  5  @62.5 Hz  -199.5652 dB  (probe18  -199.57)
+  [PASS] AC3 cut @60 dB/oct matches probe18 within 0.5 dB
+slope    96: sections  8  @62.5 Hz  -302.0569 dB  (probe18  -302.06)
+  [PASS] AC3 cut @96 dB/oct matches probe18 within 0.5 dB
+slope   120: sections  8  @62.5 Hz  -302.0569 dB  (probe18  -302.06)
+  [PASS] AC3 120 dB/oct identical to 96 (cap unchanged)
+  [PASS] AC3 cut @120 dB/oct matches probe18 within 0.5 dB
+
+=== RESULT: PASS (0 failed checks) ===

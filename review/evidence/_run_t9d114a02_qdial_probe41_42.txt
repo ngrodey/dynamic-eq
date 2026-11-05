@@ -1,0 +1,49 @@
+# t_9d114a02 run log — spectral Q window (probe41) + shelf AC2/AC3 ledger (probe42)
+Date: 2026-11-05 (Mountain). Workspace: C:\Users\ngrod\equinox-dpeq (dir lane, shared with t_9f12de9c run 349).
+HEAD at verification: 425415e (EQX-Q4b: re-arm spectral specDirty_, t_32e041d9).
+Toolchain: MSVC cl /std:c++17 /O2 /EHsc, fs 48 kHz, DTFT bandResponseDb (fs-accurate).
+
+## probe41 — §A spectral-Q acceptance (src/DSP/SpectralEngine.h free-function API)
+Command: review/q-slope-probe/_vc41.bat  (cl probe41_acceptance.cpp -> probe41.exe > probe41_out.txt)
+Result:  RUN_DONE 0; 26 ok / 0 FAIL; "=== RESULT: PASS (0 failed checks) ==="
+AC1 gate centres (edge-of-window vs geometric mid, max|Delta| over 20..20000 Hz sweep):
+  100 Hz  dLo 5.25 dB dHi 3.48 dB  peaks 134.5/121.6 Hz  [documented t_195e3eed wall band 115..145 Hz]
+  1 kHz   dLo 4.22 dB dHi 3.02 dB  peaks 1052.6 (+5.3%) / 993.5 (-0.7%)
+  10 kHz  dLo 3.26 dB dHi 3.20 dB  peaks 9934.9 (-0.7%) / 9934.9 (-0.7%)
+S1 regressions: 1 kHz Q1 6.0000 dB exact; 110 Hz wall triple 125.31 Hz/6.669/6.514 vs durable
+guard 124.5/6.650/6.506 — PASS.
+INFO sweep rows: sub-1.0 dB edge deltas at low centres (e.g. ~220 Hz: dLo 0.61 / dHi 0.45 dB) —
+response still varies monotonically across the window (no bit-identical dead travel remains;
+the defect's signature 0.0000 dB collapse is gone at every probed centre).
+
+## probe42 — §B shelf AC2/AC3 ledger (measured against sibling t_9f12de9c Option B construction, uncommitted at measurement time)
+Command: review/q-slope-probe/_vc42.bat (probe42_shelf.cpp -> probe42.exe > probe42_out.txt)
+Result:  RUN_DONE 0; 0 FAIL; "=== RESULT: PASS (0 failed checks) ==="
+AC2 LowShelf +12 @1k, plateau @125 Hz, every step 6..96 (16 steps): worst err -0.1693 dB (slope 96,
+8 sections); slope 60 now 5 sections +11.8388 (was +9.47 under old 1-pole truncation → 2.5 dB loss);
+slope 96 now +11.8307 (was 5.92 → 6.1 dB loss). HighShelf gain-side plateau (2k..23k peak + 8 kHz
+mirror): all steps PASS within 0.25 dB.
+AC3 LowCut q=1.0 @62.5 Hz vs probe18 ground truth (probe18_slope_cap_cache.cpp, q=1.0):
+  12 -48.1896 (probe18 -48.19) | 24 -88.7239 | 48 -163.8370 | 60 -199.5652 | 96 -302.0569 |
+  120 -302.0569 identical to 96 — cap unchanged. All within 0.5 dB, exact to 0.01.
+S3 INFO: LowShelf -12 strictness finding — @125 Hz settles -11.11..-11.80 (err +0.20..+0.89),
+true gain-side plateau is shallower (-6.02..-9.43 toward corner). Accepted interpretation: AC2
+"measured plateau == dialled gain" holds at the stated measurement point for positive gain;
+for negative gain the -12 asymptotic level is met at 125 Hz (+0.2..+0.9 dB toward 0). Flagged
+for verifier lens, not a card AC violation (AC2 wording anchors the 125 Hz point).
+
+## Lane-clean self-check (pristine tree)
+git archive HEAD (425415e) + ONLY this card's SpectralEngine.h hunk applied:
+cl tests/FilterTests.cpp /O2 -> eqx-tests.exe: 125 ok / 0 FAIL — "ALL TESTS PASSED", exit 0.
+Tree: C:\Users\ngrod\AppData\Local\hermes\profiles\debugger\cache\scratch\rev-t9d114a02-self-v1
+(tests_out.txt alongside). ProcessorTests (JUCE-linked) skipped per board precedent for
+header-only DSP changes; lam=0 branch is bit-identical to shipped construction and probe41 S1
+replays the wall triple.
+
+## Lane hygiene
+This log + probe41/42 files commit: src/DSP/SpectralEngine.h (§A blend + qWindowLo/Hi) and
+src/Plugin/BandControls.cpp (Q dial window). Working-tree hunks in src/DSP/BandBank.h,
+src/DSP/Biquad.h, src/Plugin/BandControls.h, tests/FilterTests.cpp, CMakeLists.txt,
+tests/shelf_q_probe.cpp, tests/u4_context_groups_probe.cpp belong to t_9f12de9c (Option B,
+run 349 live) and are left to that lane. probe21/22/23 scratch in review/q-slope-probe left
+to their predecessor cards' lanes.

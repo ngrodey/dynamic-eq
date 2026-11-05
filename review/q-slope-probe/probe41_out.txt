@@ -1,0 +1,78 @@
+probe41_acceptance  t_9d114a02 re-verification  fs=48000  /O2  SHIPPED headers, current working tree
+
+=== S1 gates ===
+1 kHz Q1 +6: @1000 = 6.0049 dB (lam=0.000)
+  [PASS] GATE 1 kHz Q1 calibration 6.000 dB
+110 Hz Q4 +6: peak 125.31 Hz 6.669 dB, @110 6.514 dB (t_195e3eed wall 124.5 / 6.650 / 6.506)
+  [PASS] GATE 110 Hz peak inside durable [118,132] guard
+  [PASS] GATE 110 Hz peak dB 6.650
+  [PASS] GATE 110 Hz @f0 6.506 dB
+
+=== S2 AC1: shipped window edges vs geometric mid (max|Delta| 20..20000 Hz) ===
+f0=   100  window [ 0.0785,  2.0944] mid  0.4056  lam(hi)=0.000  raw sigma lo/mid/hi 6.0/31.0/160.0
+           dLo-mid  5.25 dB   dHi-mid  3.48 dB   peak@lo   134.54 Hz ( +34.5%)   peak@hi   121.61 Hz ( +21.6%)   [EXCEPTION ZONE: t_195e3eed wall]
+  [PASS] AC1 dLo >= 1.0 dB @100 Hz
+  [PASS] AC1 dHi >= 1.0 dB @100 Hz
+  [PASS] AC1 peak inside documented wall band [115,145] @100 Hz
+f0=  1000  window [ 2.0944, 20.9440] mid  6.6231  lam(hi)=0.000  raw sigma lo/mid/hi 16.0/50.6/160.0
+           dLo-mid  4.22 dB   dHi-mid  3.02 dB   peak@lo  1052.56 Hz (  +5.3%)   peak@hi   993.49 Hz (  -0.7%)
+  [PASS] AC1 dLo >= 1.0 dB @1000 Hz
+  [PASS] AC1 dHi >= 1.0 dB @1000 Hz
+  [PASS] AC1 peak within +-10% at lo edge @1000 Hz
+  [PASS] AC1 peak within +-10% at hi edge @1000 Hz
+f0= 10000  window [ 7.8540, 36.0000] mid 16.8150  lam(hi)=0.000  raw sigma lo/mid/hi 6.0/12.8/27.5
+           dLo-mid  3.26 dB   dHi-mid  3.20 dB   peak@lo  9934.86 Hz (  -0.7%)   peak@hi  9934.86 Hz (  -0.7%)
+  [PASS] AC1 dLo >= 1.0 dB @10000 Hz
+  [PASS] AC1 dHi >= 1.0 dB @10000 Hz
+  [PASS] AC1 peak within +-10% at lo edge @10000 Hz
+  [PASS] AC1 peak within +-10% at hi edge @10000 Hz
+f0=   110  window [ 0.0864,  2.3038] mid  0.4461  lam(hi)=0.000  raw sigma lo/mid/hi 6.0/31.0/160.0
+           dLo-mid  5.23 dB   dHi-mid  3.42 dB   peak@lo   133.77 Hz ( +21.6%)   peak@hi   124.45 Hz ( +13.1%)   [EXCEPTION ZONE: t_195e3eed wall]
+f0=   124  window [ 0.0974,  2.5970] mid  0.5029  lam(hi)=0.000  raw sigma lo/mid/hi 6.0/31.0/160.0
+           dLo-mid  4.50 dB   dHi-mid  3.07 dB   peak@lo   134.34 Hz (  +8.3%)   peak@hi   130.52 Hz (  +5.3%)   [EXCEPTION ZONE: t_195e3eed wall]
+f0=   150  window [ 0.1178,  3.1416] mid  0.6084  lam(hi)=0.000  raw sigma lo/mid/hi 6.0/31.0/160.0
+           dLo-mid  4.45 dB   dHi-mid  3.07 dB   peak@lo   134.70 Hz ( -10.2%)   peak@hi   142.70 Hz (  -4.9%)
+f0=   220  window [ 2.7646,  4.6077] mid  3.5691  lam(hi)=0.000  raw sigma lo/mid/hi 96.0/123.9/160.0
+           dLo-mid  0.61 dB   dHi-mid  0.45 dB   peak@lo   212.34 Hz (  -3.5%)   peak@hi   218.57 Hz (  -0.7%)
+f0=   311  window [ 1.9541,  6.5136] mid  3.5676  lam(hi)=0.000  raw sigma lo/mid/hi 48.0/87.6/160.0
+           dLo-mid  2.46 dB   dHi-mid  1.32 dB   peak@lo   318.03 Hz (  +2.3%)   peak@hi   308.97 Hz (  -0.7%)
+f0=   440  window [ 2.7646,  9.2153] mid  5.0474  lam(hi)=0.000  raw sigma lo/mid/hi 48.0/87.6/160.0
+           dLo-mid  2.08 dB   dHi-mid  1.27 dB   peak@lo   443.49 Hz (  +0.8%)   peak@hi   437.13 Hz (  -0.7%)
+f0=  3200  window [ 2.5133, 36.0000] mid  9.5120  lam(hi)=0.000  raw sigma lo/mid/hi 6.0/22.7/85.9
+           dLo-mid  4.71 dB   dHi-mid  4.34 dB   peak@lo  3179.16 Hz (  -0.7%)   peak@hi  3179.16 Hz (  -0.7%)
+
+=== S3 dead-slice ledger (adjacent bit-identical kernels over 41 log steps) ===
+f0=   100  window [ 0.0785,  2.0944] | raw-dial dead steps 14/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @100 Hz
+f0=  1000  window [ 2.0944, 20.9440] | raw-dial dead steps 16/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @1000 Hz
+f0= 10000  window [ 7.8540, 36.0000] | raw-dial dead steps 30/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @10000 Hz
+f0=   110  window [ 0.0864,  2.3038] | raw-dial dead steps 14/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @110 Hz
+f0=   124  window [ 0.0974,  2.5970] | raw-dial dead steps 15/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @124 Hz
+f0=   150  window [ 0.1178,  3.1416] | raw-dial dead steps 14/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @150 Hz
+f0=   220  window [ 2.7646,  4.6077] | raw-dial dead steps 14/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @220 Hz
+f0=   311  window [ 1.9541,  6.5136] | raw-dial dead steps 14/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @311 Hz
+f0=   440  window [ 2.7646,  9.2153] | raw-dial dead steps 14/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @440 Hz
+f0=  3200  window [ 2.5133, 36.0000] | raw-dial dead steps 23/40 | IN-WINDOW dead steps  0/40
+  [PASS] no dead travel inside exposed window @3200 Hz
+
+=== S4 window exposure (window log span / raw 0.05..36 dial log span) ===
+f0=   100  window exposes  49.9% of the raw dial span
+f0=  1000  window exposes  35.0% of the raw dial span
+f0= 10000  window exposes  23.1% of the raw dial span
+f0=   110  window exposes  49.9% of the raw dial span
+f0=   124  window exposes  49.9% of the raw dial span
+f0=   150  window exposes  49.9% of the raw dial span
+f0=   220  window exposes   7.8% of the raw dial span
+f0=   311  window exposes  18.3% of the raw dial span
+f0=   440  window exposes  18.3% of the raw dial span
+f0=  3200  window exposes  40.5% of the raw dial span
+
+=== RESULT: PASS (0 failed checks) ===
