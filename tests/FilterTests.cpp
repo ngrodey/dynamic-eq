@@ -295,6 +295,70 @@ int main() {
         check(boostLoud > 8.0, "dyn bell: loud signal boosted", boostLoud, 12.0);
     }
 
+    // ---- 21. Sustained-tone detector level must not diverge (t_8c56a1f2).
+    // Regression for the reported "+90 dB/0.17 s ramp": that ramp was PROVEN to
+    // be a harness feedback artifact — probe23_dyn.cpp called
+    // processStereo(L.data(), ...) without advancing the pointer, so the same
+    // 512-sample block was re-filtered 94 times: level grew +5.53 dB/pass
+    // (measured) = the engaged bell's magnitude at 1 kHz, |H| = 1.868 = +5.41 dB
+    // (6 dB dial, Q=4 RBJ bell) plus block-boundary phase rotation.
+    // Feed-forward streaming (pointer advanced every 512-block) is stable and
+    // settles at true level - 1.16 dB for ANY sustained tone duration. This
+    // section guards the acceptance directly: level within a few dB of the true
+    // tone level at 1 s AND 3 s, and engagement stable + monotonic in amplitude
+    // across threshold..threshold+range. Harness lesson baked into the loop
+    // shape below: when streaming through processStereo, advance the buffer
+    // pointer every call — re-passing an already-filtered block closes a
+    // feedback loop around any gain > 1 band and fakes DSP divergence.
+    {
+        static BandBank bank;
+        bank.init(fs);
+        bank.autoGain = false;
+        BandParams p; p.type = BandType::Bell; p.freq = 1000.0; p.gainDb = 6.0; p.q = 4.0;
+        p.dynamic = true; p.thresholdDb = -40.0; p.rangeDb = 12.0;
+        p.attackMs = 5.0; p.releaseMs = 50.0; p.peakRmsMix = 1.0;
+        bank.setBandParams(0, p);
+
+        const int kChunk = 512, nSec = 3, n = fs * nSec;
+        for (double amp : {0.001, 0.014, 0.2, 1.0}) {
+            std::vector<double> L(size_t(n), 0.0), R(size_t(n), 0.0);
+            double ph = 0.0;
+            for (int i = 0; i < n; ++i) { ph += 2.0 * kPi * 1000.0 / fs; L[size_t(i)] = R[size_t(i)] = amp * std::sin(ph); }
+            double lvl1 = 0.0;
+            for (int off = 0; off < n; off += kChunk) {      // advance the pointer every call
+                const int len = std::min(kChunk, n - off);
+                bank.processStereo(L.data() + off, R.data() + off, len, nullptr, nullptr);
+                if (off < fs && off + kChunk >= fs) lvl1 = bank.bands[0].detectorLevelDb();  // ~1 s mark
+            }
+            const double trueDb = 20.0 * std::log10(amp);
+            const double lvl3 = bank.bands[0].detectorLevelDb();
+            check(near(lvl1, trueDb - 1.16, 1.5), "dyn: sustained 1 s tone level ~true", lvl1 - trueDb, -1.16);
+            check(near(lvl3, trueDb - 1.16, 1.5), "dyn: sustained 3 s tone level ~true", lvl3 - trueDb, -1.16);
+            check(lvl3 - lvl1 < 0.5, "dyn: level does not climb 1s->3s", lvl3 - lvl1, 0.0);
+        }
+
+        // engagement: stable, monotonic in amp across threshold..threshold+range
+        double prevE = -1.0; bool engMono = true; double eQuiet = 0.0, eMid = 0.0, eFull = 0.0;
+        for (double amp : {0.005, 0.010, 0.015, 0.025, 0.040, 0.080}) {
+            bank.setBandParams(0, p);
+            std::vector<double> L(size_t(n), 0.0), R(size_t(n), 0.0);
+            double ph = 0.0;
+            for (int i = 0; i < n; ++i) { ph += 2.0 * kPi * 1000.0 / fs; L[size_t(i)] = R[size_t(i)] = amp * std::sin(ph); }
+            for (int off = 0; off < n; off += kChunk)
+                bank.processStereo(L.data() + off, R.data() + off, std::min(kChunk, n - off), nullptr, nullptr);
+            const double e = bank.bandEngagement(0);
+            if (e < prevE - 1e-12) engMono = false;
+            prevE = e;
+            if (near(amp, 0.005, 1e-9)) eQuiet = e;   // -46 dBFS: below threshold
+            if (near(amp, 0.025, 1e-9)) eMid   = e;   // -33 dBFS: mid range
+            if (near(amp, 0.080, 1e-9)) eFull  = e;   // -23 dBFS: above thr+range
+        }
+        check(engMono, "dyn: engagement monotonic in amp across range", engMono ? 1.0 : 0.0, 1.0);
+        check(eQuiet < 0.01,  "dyn: engagement 0 below threshold", eQuiet, 0.0);
+        check(near(eMid, 0.599, 0.1), "dyn: engagement ~0.6 at mid range", eMid, 0.599);
+        check(eFull > 0.95,  "dyn: engagement saturates above thr+range", eFull, 1.0);
+    }
+
     // ---- 12. Mid/Side routing: side band leaves mid alone ----
     {
         static BandBank bank;
