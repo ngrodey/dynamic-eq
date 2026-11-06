@@ -1,0 +1,27 @@
+DVQ-REGATE Debug battery capture (t_c6ee6b60)
+HEAD: b59bc1ff16d9f27a964be66527ca90c6654d3b77
+Tree: second pristine `git archive HEAD` extraction at C:/Users/ngrod/dvqrg/src-d (isolated so Debug renders never touch the Release golden tree)
+Build: same CMake build dir (multi-config); full Debug build exit 0, 0 error/LNK lines, 14/14 test targets linked + Debug VST3 (26,511,872 B)
+Battery: 3 full runs from CI-neutral cwd = archive-tree root; run1+run2 double-run, run3 manifest-capture
+Run3 manifest (exit codes recorded per-suite during the run):
+eqx-analyzer-tests     exit=0 stdout_sha12=85bbbffe493d fail_lines=0
+eqx-cd-probe           exit=0 stdout_sha12=27845583fd9c fail_lines=0
+eqx-d1-probe           exit=0 stdout_sha12=17bbabf213f9 fail_lines=0
+eqx-gui-tests          exit=0 stdout_sha12=42881fcdb97c fail_lines=0
+eqx-processor-tests    exit=0 stdout_sha12=89148ada7b28 fail_lines=0
+eqx-shelf-q-probe      exit=0 stdout_sha12=59f9fb4d2a90 fail_lines=0
+eqx-spectral-probe     exit=0 stdout_sha12=16fcf9045da4 fail_lines=0
+eqx-tests              exit=0 stdout_sha12=f9424461d38d fail_lines=0
+eqx-u2b-probe          exit=0 stdout_sha12=9d8747311cde fail_lines=0
+eqx-u2-probe           exit=0 stdout_sha12=78d36c9186b2 fail_lines=0
+eqx-u3b-probe          exit=0 stdout_sha12=768bc60d456a fail_lines=0
+eqx-u3-probe           exit=0 stdout_sha12=1085f4310a38 fail_lines=0
+eqx-u4-probe           exit=0 stdout_sha12=f86f16ebb861 fail_lines=0
+eqx-u5-probe           exit=0 stdout_sha12=94b37414fee2 fail_lines=0
+Determinism: run1==run2 stdout byte-identical x14; run3==run1 stdout byte-identical x14
+Zero FAIL/FAILURE substrings across all 42 Debug suite invocations
+eqx-cd-probe 69 ok lines / 0 FAIL; stdout 27845583fd9c identical to Release (config-independent parity)
+AC-H4 ok in Debug CI-neutral cwd run too (probe's own _deps tree)
+gui/u3b/u4 stdout hashes differ from Release only via embedded build-config exe paths; 11/14 sha12 identical across configs
+Goldens re-render byte-identical on every Debug run (12-hex): 2772a4ef91b4 / 4376d7108edb / 628a97abb25a / 378531607559 / 229553fa0df6 / d3c9d11e17d6 (== committed HEAD blobs == Release renders)
+Captured 2026-11-06 (Mountain) by @verifier regate run

@@ -1,0 +1,27 @@
+DVQ-REGATE Release battery capture (t_c6ee6b60)
+HEAD: b59bc1ff16d9f27a964be66527ca90c6654d3b77 (chain 1642c80 -> 33c5250 -> a6a05a1 -> 888605e -> bf4b00f -> b59bc1ff)
+Tree: pristine `git archive HEAD` extracted to C:/Users/ngrod/dvqrg/src (worktree NOT used per t_12de19ca heads-up: main-tree CMakeLists carries a foreign uncommitted revert)
+Build: fresh CMake configure exit 0 (generator: Visual Studio 17 2022); full Release build exit 0, 0 error/LNK lines, 14/14 test targets linked + VST3 artifact
+VST3: 6,906,880 B  sha256=baa5b9967af5a254f089184276602c7bbe1572b59b561de95126dc5785bb3ddc
+Battery: 3 full runs from CI-neutral cwd = archive-tree root (no repo-root build/, no .worktrees/gui-harness fallback available)
+Run3 manifest (exit codes recorded per-suite during the run):
+eqx-analyzer-tests     exit=0 stdout_sha12=85bbbffe493d fail_lines=0
+eqx-cd-probe           exit=0 stdout_sha12=27845583fd9c fail_lines=0
+eqx-d1-probe           exit=0 stdout_sha12=17bbabf213f9 fail_lines=0
+eqx-gui-tests          exit=0 stdout_sha12=c1d1fe750c74 fail_lines=0
+eqx-processor-tests    exit=0 stdout_sha12=89148ada7b28 fail_lines=0
+eqx-shelf-q-probe      exit=0 stdout_sha12=59f9fb4d2a90 fail_lines=0
+eqx-spectral-probe     exit=0 stdout_sha12=16fcf9045da4 fail_lines=0
+eqx-tests              exit=0 stdout_sha12=f9424461d38d fail_lines=0
+eqx-u2b-probe          exit=0 stdout_sha12=9d8747311cde fail_lines=0
+eqx-u2-probe           exit=0 stdout_sha12=78d36c9186b2 fail_lines=0
+eqx-u3b-probe          exit=0 stdout_sha12=5a18a5378a93 fail_lines=0
+eqx-u3-probe           exit=0 stdout_sha12=1085f4310a38 fail_lines=0
+eqx-u4-probe           exit=0 stdout_sha12=9d92a56b6216 fail_lines=0
+eqx-u5-probe           exit=0 stdout_sha12=94b37414fee2 fail_lines=0
+Determinism: run1==run2 stdout byte-identical x14; run3 re-verified equal to run1 x14 (0 RUN_NEQ lines)
+Manifest cross-check vs committed review/evidence/_gate_dvqfix4_manifest.txt: 11/14 stdout sha12 raw-equal; eqx-gui-tests / eqx-u3b-probe / eqx-u4-probe raw hashes differ ONLY due to embedded evidence-tree absolute paths (this tree vs dvq4-rebase drill tree) — with absolute evidence paths normalized, stdout is byte-identical to the committed _gate_dvqfix4_*_run1.txt logs (0 diff lines)
+AC-H4: 'ok stock tooltip rule present in this JUCE' in all 3 runs, resolved from the probe's OWN FetchContent _deps tree (CI-neutral cwd proves no hardcoded fallback)
+Canvas parity: eqx-cd-probe 69 ok lines / 0 FAIL lines; stdout 27845583fd9c byte-equal to committed gate records
+Goldens re-render byte-identical on every run (12-hex): u4_s1_bell_static 2772a4ef91b4 | u4_s2_bell_dynamic 4376d7108edb | u4_s3_lowcut_static 628a97abb25a | u4_s4_lowcut_dynamic 378531607559 | u6b_r9_nodes_selected 229553fa0df6 | u6b_r9_nodes_unselected d3c9d11e17d6 (== committed HEAD blobs)
+Captured 2026-11-06 (Mountain) by @verifier regate run
