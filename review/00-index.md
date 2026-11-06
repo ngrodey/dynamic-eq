@@ -256,3 +256,23 @@ implementation lane (t_73048665); an assessed-declined closure annotation applie
 at lane closure. Routed follow-ons: **t_87f150c6** (HZ5 canvas node-drag vs
 veiled freq owner decision, gated by t_548358cb); HZ8 dyn-gated variant deferred
 to a future copy/re-gate cycle.
+
+---
+
+## Canvas-drag-veil addendum — HZ5 canvas drag-policy owner decision (t_87f150c6, 2026-11-05, appended by @ux-designer)
+
+**HZ5 DECIDED: CANVAS-WRITE PARITY (option (a), generalized).** Every canvas gesture
+write to a band parameter must satisfy the same applicability mask that governs the panel
+veil — read from the shipped `BandControls::typeUsesFreq/Gain/Q` single-source-of-truth
+predicates, never re-derived in `EQDisplay`; gated writes are **skipped, not clamped**.
+Tilt Shelf becomes a display-and-select-only node (both drag axes audibly dead, S10/S9);
+Flat Tilt keeps its live gain axis; dynamic tilt freq is locked too — the veil is mirrored
+in both modes (U4 masks idx 22–25 carry no FREQ). Placement (double-click) `freq` stays
+ungated for every type (CA9 Hz-as-identity, SO-2); CA9 KEEP and all canvas paint are
+untouched — editability, not readout. Zero new strings (hover reuses the lane's landed
+27-string reason matrix verbatim; CA5 freeze). Sub-pyramid: **`review/canvas-drag-veil/`** —
+`00-index.md` · `01-decision.md` (CD-1..CD-13) · `02-grounding.md` (S1..S12; 52 pinned
+excerpts auto-verified 52/52, BandControls quotes pinned via `git show HEAD:` after live
+mid-run lane drift was observed in the CA8 hotspot — follow-on must re-anchor post-landing).
+Routed follow-on: **t_8af305da** (backend-engineer; parent-gated by t_73048665 AND
+t_87f150c6; AC-CD1..AC-CD8; starts strictly after the lane lands + re-gates green, CA8/AC-U4).
