@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flat Tilt single-dial treatment — design mock (t_07c29bb9)</title>
+<style>
+  /* Tokens mirror src/Plugin/UiTokens.h exactly:
+     surfacePanel #171c23 · borderHairline #2a323c · textPrimary #e6eaf0
+     textSecondary #9aa4b2 · textDim #6b7480 · accent = bandPalette orange #f4a83d
+     veil fill = surfacePanel @ 0.55 alpha (BandControls.h DimVeil)          */
+  :root {
+    --panel:#171c23; --hair:#2a323c; --t1:#e6eaf0; --t2:#9aa4b2; --dim:#6b7480;
+    --accent:#f4a83d; --veil:rgba(23,28,35,.55);
+  }
+  body { background:#0d1014; color:var(--t1); font-family:"Segoe UI Variable Text","Segoe UI",sans-serif;
+         margin:24px; }
+  h2 { font-size:15px; font-weight:600; color:var(--t2); margin:26px 0 8px; }
+  .panel { position:relative; width:660px; height:198px; background:var(--panel);
+           border:1px solid rgba(244,168,61,.55); border-radius:10px; }
+  .panel::before { content:""; position:absolute; inset:0; border-radius:10px;
+           background:rgba(244,168,61,.08); pointer-events:none; }
+  .bar { position:absolute; left:5px; top:10px; width:3px; height:178px; border-radius:1.5px;
+           background:rgba(244,168,61,.9); }
+  .pill { position:absolute; left:4px; top:2px; width:652px; height:20px; border-radius:6px;
+           background:rgba(244,168,61,.2); }
+  .title { position:absolute; left:14px; top:3px; font-size:13px; color:var(--t1); }
+  .type  { position:absolute; right:14px; top:5px; font-size:11px; color:var(--accent); }
+  .sep   { position:absolute; left:8px; top:50px; width:644px; height:1px; background:var(--hair); }
+  .row1  { position:absolute; left:6px; top:24px; width:648px; display:flex; gap:6px; }
+  .combo { height:26px; background:#20262e; border:1px solid var(--hair); border-radius:4px;
+           color:var(--t1); font-size:11px; display:flex; align-items:center; padding:0 6px; gap:5px;
+           box-sizing:border-box; flex:0 1 auto; min-width:0; white-space:nowrap; overflow:hidden; }
+  .combo.sel { background:#28303a; }
+  .combo i { color:var(--t2); font-style:normal; font-size:9px; }
+  .cell { position:absolute; }
+  .cell .lab { font-size:11px; color:var(--t2); height:12px; }
+  .cell.dim .lab { color:var(--dim); }
+  .dial { position:relative; }
+  .veil { position:absolute; inset:0; background:var(--veil); border-radius:6px; }
+  .cell.halo .veil { outline:1px solid var(--dim); }          /* DR3 hairline token */
+  .cell.hot .dial { filter:drop-shadow(0 0 6px rgba(244,168,61,.35)); } /* live-dial hover */
+  .cell.vhot .veil { outline:1px solid var(--dim); box-shadow:0 0 8px rgba(107,116,128,.45); }
+  .tip { position:absolute; background:#141a22; border:1px solid var(--hair); border-radius:5px;
+         padding:6px 9px; font-size:11px; color:var(--t1); box-shadow:0 3px 10px rgba(0,0,0,.5);
+         line-height:1.45; z-index:5; }
+  .note { width:660px; font-size:12px; color:var(--t2); line-height:1.5; margin-top:10px; }
+  .note b { color:var(--t1); }
+</style>
+</head>
+<body>
+
+<h2>A · Flat Tilt, static — today's state (unchanged static layer): 1 live dial, 10 veiled cells</h2>
+<div id="pA" class="panel"></div>
+<div class="note">Correct per the DSP (Flat Tilt consumes only <b>Gain</b>) but <b>unreadable</b>:
+the lone small live knob sits beside a dimmed headline dial and nine more dimmed cells.
+This is the card's premise; the treatment below changes <b>only the hover layer</b>.</div>
+
+<h2>B · FT3 live-dial halo — pointer hovering the live Gain dial</h2>
+<div id="pB" class="panel"></div>
+<div class="note">Hovering the <b>one live dial</b> outlines every visible veil with the DR3
+<i>textDim</i> hairline (already the affordance lane's hover token): the ten dim cells read as
+<b>one whole-band gesture governed by one knob</b>. Static render stays byte-identical (gate FH3).</div>
+
+<h2>C · FT5 per-cell answer — pointer hovering the veiled Slope cell (after 700 ms)</h2>
+<div id="pC" class="panel"></div>
+<div class="note">Inherited affordance machinery unchanged: reason-on-hover veil surface + 700 ms
+tooltip with the canonical copy-matrix string. The tooltip covers only its own cell, as real tooltips do.</div>
+
+<h2>D · FT4 selector sentence — pointer hovering the type box (after 700 ms)</h2>
+<div id="pD" class="panel"></div>
+<div class="note">Hovering the <b>type selector</b> (live, un-veiled, a JUCE 9 SettableTooltipClient) answers
+the mode question in one sentence — placed over the empty (0,1) cell here for legibility; in use it follows the cursor.
+Shown here in a mid-tilt gain state (−3.0 dB) to show the mode is doing something.</div>
+
+<script>
+const X0=6, COLW=108, GRID=68, PITCH=62, LABH=12;
+const CELLS=[
+ {l:"Frequency (Hz)",c:0,r:0,g:"dim",big:true, v:"2.40 kHz", n:.55},
+ {l:"Gain (dB)",     c:1,r:0,g:"live",        v:"+2.5",     n:.62},
+ {l:"Q",             c:2,r:0,g:"dim",         v:"6.41",     n:.55},
+ {l:"Slope (dB/oct)",c:3,r:0,g:"dim",         v:"12.0",     n:.13},
+ {l:"Threshold (dB)",c:4,r:0,g:"dim",         v:"-40",      n:.30},
+ {l:"Range (dB)",    c:5,r:0,g:"dim",         v:"24",       n:.50},
+ {l:"Attack (ms)",   c:1,r:1,g:"dim",         v:"49.7",     n:.25},
+ {l:"Release (ms)",  c:2,r:1,g:"dim",         v:"199.3",    n:.60},
+ {l:"Peak/RMS",      c:3,r:1,g:"dim",         v:"50%",      n:.50},
+ {l:"Asymmetry",     c:4,r:1,g:"dim",         v:"0.91",     n:.65},
+ {l:"Gate Range (st)",c:5,r:1,g:"dim",        v:"24.2",     n:.40}
+];
+function svgDial(w,h,n,live,big){
+  const cx=w/2, cy=h/2+1, R=big?20:16, r0=R-3.5;
+  const a0=135, sweep=270;
+  const P=(a,rr)=>[cx+rr*Math.cos(a*Math.PI/180), cy+rr*Math.sin(a*Math.PI/180)];
+  const arc=(a1,a2,rr)=>{const[x1,y1]=P(a1,rr),[x2,y2]=P(a2,rr);
+    return `M${x1} ${y1} A${rr} ${rr} 0 ${a2-a1>180?1:0} 1 ${x2} ${y2}`;};
+  const col=live? "var(--accent)" : "rgba(154,164,178,.42)";
+  const [px,py]=P(a0+sweep*n,R-7);
+  return `<svg width="${w}" height="${h}" style="display:block">
+    <path d="${arc(a0,a0+sweep,r0)}" stroke="var(--hair)" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="${arc(a0,a0+sweep*n,r0)}" stroke="${col}" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${px}" y2="${py}" stroke="${col}" stroke-width="1.6"/>
+  </svg>`;
+}
+function build(panel, opts){
+  opts = opts || {};
+  panel.innerHTML =
+   `<div class="bar"></div><div class="pill"></div>
+    <div class="title">Band 1&nbsp;&nbsp;2400.0 Hz&nbsp;&nbsp;${opts.gain||"2.50"} dB</div>
+    <div class="type">Flat Tilt</div>
+    <div class="row1">
+      <div class="combo sel" id="${panel.id}-type" style="width:100px">Flat Tilt <i>▾</i></div>
+      <div class="combo" style="width:66px">EQ <i>▾</i></div>
+      <div class="combo" style="width:78px">Static <i>▾</i></div>
+      <div class="combo" style="width:73px">Off <i>▾</i></div>
+      <div class="combo" style="width:78px">Gate <i>▾</i></div>
+      <div class="combo" style="width:71px">Src <i>▾</i></div>
+      <div class="combo" style="width:66px">Dynamic</div>
+      <div class="combo" style="width:71px">Delete band</div>
+    </div><div class="sep"></div>`;
+  for (const c of CELLS){
+    const w=COLW-6, h=c.r===0?(c.big?50:42):40;
+    const d=document.createElement("div");
+    const halo = opts.halo && c.g==="dim";
+    const vhot = opts.vhot===c.l;
+    const hot  = opts.hot===c.l;
+    d.className=`cell ${c.g==="dim"?"dim":""} ${halo||vhot?"halo":""} ${hot?"hot":""} ${vhot?"vhot":""}`;
+    d.style.left=(X0+c.c*COLW)+"px";
+    d.style.top=(GRID+c.r*PITCH)+"px";
+    d.style.width=COLW+"px";
+    const n = c.l==="Gain (dB)" && opts.gainN!==undefined ? opts.gainN : c.n;
+    const v = c.l==="Gain (dB)" && opts.gainV !== undefined ? opts.gainV : c.v;
+    d.innerHTML=`<div class="lab">${c.l}</div>
+      <div class="dial" style="width:${w}px;height:${h}px;position:relative">
+        ${svgDial(w,h,n,c.g==="live",c.big)}
+        <div style="position:absolute;left:0;right:0;top:${h-12}px;text-align:center;font-size:11px;color:${c.g==="live"?"var(--t1)":"var(--dim)"}">${v}</div>
+        ${c.g==="dim"?`<div class="veil" style="top:-2px;height:${h+2}px"></div>`:""}
+      </div>`;
+    panel.appendChild(d);
+  }
+  if(opts.slopeTip){
+    const t=document.createElement("div"); t.className="tip";
+    t.style.maxWidth="216px";
+    t.style.left=(X0+3*COLW-12)+"px"; t.style.top=(GRID+16)+"px";  // over its own Slope cell
+    t.textContent="Slope: N/A — Flat Tilt is a fixed-gain tilt; Gain sets the amount";
+    panel.appendChild(t);
+  }
+  if(opts.modeTip){
+    const t=document.createElement("div"); t.className="tip";
+    t.style.width="92px";
+    t.style.left="7px"; t.style.top=(GRID+PITCH+2)+"px";           // over the (0,1) empty cell — zero occlusion
+    t.textContent="Flat Tilt spans 20 Hz–Nyquist — no centre frequency; Slope follows Gain";
+    panel.appendChild(t);
+  }
+}
+build(document.getElementById("pA"));
+build(document.getElementById("pB"), {halo:true, hot:"Gain (dB)"});
+build(document.getElementById("pC"), {vhot:"Slope (dB/oct)", slopeTip:true});
+build(document.getElementById("pD"), {halo:true, modeTip:true, gain:"−3.0", gainN:0.43, gainV:"−3.0"});
+</script>
+</body>
+</html>
