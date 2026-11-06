@@ -241,3 +241,18 @@ exit codes), `Debug_<suite>.log` / `Release_<suite>.log` (full per-suite outputs
 `build_debug.log` / `build_release.log` / `configure.log` / `build_exits.txt` (worktree-pinned full
 rebuild logs). Install provenance: mtime + sha256 verification recorded in the V3 card metadata and
 HANDOFF.md.
+
+---
+
+## Title-strip-hz addendum — CA9 owner decision signed (t_548358cb, 2026-11-05, appended by @ux-designer)
+
+**CA9 DECIDED: KEEP.** Title-strip Hz stays on veiled-frequency types for every
+band type; the `kGroupFreq`-gated suppression candidate is recorded, not adopted
+(FIX cost priced at 4 of 30 U4 corpus rows, ~0.5–1.0 engineer-day — priced, not
+incurred). Sub-pyramid: **`review/title-strip-hz/`** — `00-index.md` signed-off
+index · `01-decision.md` ratified draft TD-1..TD-10 · `02-signoff.md` owner
+ruling SO-1..SO-7 with sign-off re-verification log. OS-6 stays in force for the
+implementation lane (t_73048665); an assessed-declined closure annotation applies
+at lane closure. Routed follow-ons: **t_87f150c6** (HZ5 canvas node-drag vs
+veiled freq owner decision, gated by t_548358cb); HZ8 dyn-gated variant deferred
+to a future copy/re-gate cycle.

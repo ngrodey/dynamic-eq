@@ -145,6 +145,14 @@ verified against the 2026-11-05 tree, not a frozen commit.
   and a change re-baselines the title zone in every corpus PNG. Candidate fix
   recorded for a future card: suppress the Hz segment when `kGroupFreq` is
   inactive. Board card created for the owner decision (see completion metadata).
+  **Status 2026-11-05 (owner gate t_548358cb): assessed, DECLINED — KEEP** the
+  title-strip Hz as drawn for every band type; candidate recorded, not adopted;
+  HZ8 dyn-gated variant deferred to a future copy/re-gate cycle. Full decision
+  record + sign-off re-verification: `review/title-strip-hz/` (01-decision.md
+  TD-1..TD-10 ratified; 02-signoff.md SO-1..SO-7). OS-6 row closure annotation
+  ("assessed, declined") applies at applicability-lane closure per SO-4. The
+  "probe-locked" wording above is superseded by that record's TD-6/HZ7 (no probe
+  assertion reads the strip literal).
 - **Footer stays reserved for the live pitch readout** — static Flat Tilt footer
   is legitimately empty; do **not** use it for a mode caption (FT8) — adopted as
   a lane-wide prohibition.
