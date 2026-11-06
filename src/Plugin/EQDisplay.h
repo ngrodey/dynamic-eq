@@ -81,7 +81,25 @@ inline void fillAnalyzerNotches(std::vector<float>& y, const std::vector<char>& 
 //     parameter gesture pair on AudioProcessorParameter (verified in
 //     build/_deps/juce-src .../juce_AudioProcessorParameter.h:149/156). The
 //     parameters are still APVTS-managed, looked up through the APVTS.
-class EQDisplay : public juce::Component, public juce::Timer
+// CANVAS-WRITE PARITY (card t_8af305da, ruling CD-1..CD-13 in
+// review/canvas-drag-veil/01-decision.md): every canvas gesture WRITE to a band
+// parameter passes the same applicability mask that governs the panel veil —
+// the shipped BandControls::typeUsesFreq/Gain/Q predicates (single source of
+// truth, BandControls.h; never re-derived here). Gated writes are SKIPPED, not
+// clamped (CD-2): beginGestureBracket arms only the parameters the gesture can
+// actually move, so a locked-axis gesture emits zero APVTS begin/end pairs and
+// no undo item. Write-gating ONLY (CD-3/OS-1/OS-2): no dial is ever un-veiled,
+// enabled, repainted or armed by this lane; node paint is unchanged (CD-4/CA9
+// KEEP). Cues reuse the ratified vocabulary with zero new strings (CD-5/CA5):
+//   * hover on a display-and-select-only node (Tilt Shelf: both drag axes
+//     locked, CD-7) surfaces the landed 27-string reasonForVeiledDial matrix
+//     verbatim via the stock SettableTooltipClient path (the same stock
+//     hover-tooltip mechanism the veil cells use, AC-H1);
+//   * a drag attempt against a fully locked node fires the ratified transient
+//     event-flash layer — a 30-tick outline envelope on the existing 30 Hz
+//     canvas timer (q-slope-coupling-cue precedent: full alpha 30..21, x0.5
+//     tail, idle at 0; event-gated only, zero paint at rest).
+class EQDisplay : public juce::Component, public juce::Timer, public juce::SettableTooltipClient
 {
 public:
     explicit EQDisplay(EquinoxProcessor& p);
@@ -91,6 +109,8 @@ public:
     void mouseDrag(const juce::MouseEvent&) override;
     void mouseUp(const juce::MouseEvent&) override;
     void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+    void mouseMove(const juce::MouseEvent&) override;   // CD-5: hover tracking for the node-reason tooltip
+    void mouseExit(const juce::MouseEvent&) override;   // AC-H3 mirror: drop the hover identity on exit
     void timerCallback() override;
 
     void setAnalyzerEnabled(bool on) { analyzerOn = on; repaint(); }
@@ -151,6 +171,25 @@ public:
     // eqx-u3b-probe seam: 1.0 = hint fully shown, 0.0 = faded out.
     float probeHintAlpha() const noexcept { return hintAlpha; }
 
+    // ---- CANVAS-WRITE PARITY probe seams (card t_8af305da, AC-CD7) --------
+    // Read-only / state-driving seams (same pattern as the pumpAutoFit /
+    // couplingFlashTicks seams of the panel lane): no production consumer.
+    // CD-5 hover reason for the node currently under the cursor — "" unless
+    // the node is display-and-select-only (both drag axes locked); the string
+    // is BandControls::reasonForVeiledDial output verbatim (the landed 27-row
+    // matrix), zero new copy. getTooltip() (the SettableTooltipClient
+    // override) answers the SAME expression live for the stock tooltip window.
+    juce::String nodeHoverReason() const;
+    juce::String getTooltip() override;   // the landed stock hover path (AC-H1 mirror): TooltipWindow polls getTooltip() (juce_TooltipClient.h:57)
+    // Event-flash envelope: tick counter (30 armed .. 1 idle, 0 = idle) and a
+    // pump that drives it without a real timer (mirrors timerCallback's
+    // decrement exactly), so the probe can verify the envelope deterministically.
+    int gestureFlashTicks() const noexcept { return gestureFlashTicks_; }
+    void pumpGestureFlash(int ticks);
+    // CD-5 hover seam: arm the hover state at a canvas position (equivalent to
+    // the live mouseMove/hit-test path) and read the node reason it resolves.
+    void probeHoverAt(const juce::Point<float>& pos) { hoverPos = pos; updateHover(); }
+
 private:
     EquinoxProcessor& processor;
 
@@ -195,6 +234,30 @@ private:
     std::vector<juce::AudioProcessorParameter*> gestureParams;
     void beginGestureBracket(int band, DragMode mode);
     void endGestureBracket();
+
+    // ---- CANVAS-WRITE PARITY state (card t_8af305da) ----
+    // Band index the current node gesture must SKIP writing (locked axes per
+    // BandControls::typeUsesFreq/Gain; -1 = none). mouseDown computes it from
+    // the SAME shipped predicates the panel veil derives its mask from;
+    // mouseUp arms the event flash iff a drag sample actually arrived against a
+    // fully locked node AND the gesture wrote nothing (CD-5 event-gated cue; a
+    // select-only click arms nothing, mirroring the veil's AC-H4 press
+    // immunity).
+    int lockedGestureBand = -1;
+    bool gestureDragged = false;
+    // CD-5 hover state: last pointer position over the canvas + the enabled
+    // node it covers (-1 = none). Recomputed on mouseMove/mouseDown and from
+    // the timer so live drags and automoved nodes stay honest.
+    juce::Point<float> hoverPos { -1.0e6f, -1.0e6f };   // qualified: this header is included from TUs without 'using namespace juce'
+    int hoveredBand = -1;
+    // Event-flash envelope (CD-5 cue 2; q-slope-coupling-cue envelope reused:
+    // 30 armed, full alpha for the first 10 ticks, x0.5 tail, cleared at 0).
+    // Rides the EXISTING 30 Hz canvas timer — no new timer/thread.
+    static constexpr int kFlashTicks = 30, kFlashTailTicks = 10;
+    int gestureFlashTicks_ = 0;
+    int gestureFlashBand = -1;
+    void armGestureFlash(int band);
+    void updateHover();
 
     int selectedBand = 0;
     bool analyzerOn = true;

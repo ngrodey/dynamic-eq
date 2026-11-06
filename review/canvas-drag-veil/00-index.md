@@ -81,3 +81,13 @@ probe assertion; no tilt type appears in any tests/*.cpp file.
   route to live dynamic-detector retune affordance (CD-9/CD-11). Not opened now.
 - **Future copy/re-gate cycle (CA5)**: any canvas-specific lock label candidate (CD-12). Not
   opened now.
+
+## Addendum (2026-11-06, t_8af305da closure — append-only per CD-13)
+
+**IMPLEMENTED.** t_8af305da landed against post-`1642c80` HEAD: gating in
+`src/Plugin/EQDisplay.{h,cpp}` (mask calls only, zero re-derived rules, skip-not-clamp), new
+canvas gesture probe `tests/canvas_write_parity_probe.cpp` (`eqx-cd-probe`, 69 checks / 0 fails,
+double run byte-identical `27845583fd9c…`), 11-suite regression battery byte-identical to
+committed goldens. Full record: `03-implementation.md` (surface map, AC-CD1..AC-CD8 evidence,
+probe-side calibration log, pre-existing PNG-golden drift drill proof + re-baseline
+recommendation, CA8 hotspot flag).

@@ -1,4 +1,9 @@
 #include "EQDisplay.h"
+#include "BandControls.h"   // CANVAS-WRITE PARITY (t_8af305da): the shipped
+                           // typeUsesFreq/Gain/Q + reasonForVeiledDial single
+                           // source of truth — EQDisplay never re-derives type
+                           // rules (CD-1/CD-6). No circular include: BandControls
+                           // does not include EQDisplay.
 #include <algorithm>
 #include <cmath>
 
@@ -138,17 +143,33 @@ void EQDisplay::setRawParam(const juce::String& id, double v) {
         p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
 }
 
+// CANVAS-WRITE PARITY (CD-1/CD-2/CD-6): each axis is written only where the
+// shipped mask says the design consumes it. Gated writes are SKIPPED — the
+// parameter is left untouched (no clamp-to-current, no write-then-restore), so
+// a locked axis produces zero APVTS churn and zero undo items. Node paint and
+// selection semantics stay exactly as before (CD-4/CD-7: click-to-select is
+// untouched).
 void EQDisplay::updateBandFromDrag(int band, const Point<float>& pos) {
-    const double f = std::clamp(xToFreq(pos.x), 20.0, 24000.0);
-    const double g = std::clamp(yToDb(pos.y), -36.0, 36.0);
-    setRawParam(EquinoxProcessor::bandParamId(band, "freq"), f);
-    setRawParam(EquinoxProcessor::bandParamId(band, "gain"), g);
+    const auto bp = displayBandParams(processor, band);
+    const int type = int (bp.type);
+    if (BandControls::typeUsesFreq (type))
+        setRawParam(EquinoxProcessor::bandParamId (band, "freq"),
+                    std::clamp (xToFreq (pos.x), 20.0, 24000.0));
+    if (BandControls::typeUsesGain (type))
+        setRawParam(EquinoxProcessor::bandParamId (band, "gain"),
+                    std::clamp (yToDb (pos.y), -36.0, 36.0));
 }
 
 int EQDisplay::hitTestQRing(const Point<float>& pos) const {
     for (int i = 0; i < eqx::kMaxBands; ++i) {
         const auto bp = displayBandParams(processor, i);
         if (!bp.enabled) continue;
+        // CANVAS-WRITE PARITY (CD-6, Q-ring row): a band whose chain has no Q
+        // dimension never arms a Q gesture — the ring VISUAL stays painted
+        // (CD-4: paint unchanged), only the write path is gated. A press on a
+        // locked ring falls through to node/empty-space handling (select),
+        // exactly like every other locked canvas axis.
+        if (!BandControls::typeUsesQ(int (bp.type), bp.slopeDbOct)) continue;
         const float bx = freqToX(bp.freq);
         const float by = dbToY(bp.gainDb);
         const float r = bandRadiusPx(i);
@@ -594,6 +615,24 @@ void EQDisplay::paint(Graphics& g) {
             g.drawText(hint, 4, 4, pillW - 8, 12, Justification::centredLeft, false);
         }
     }
+
+    // CANVAS-WRITE PARITY (CD-5 cue 2): the transient event-flash outline on a
+    // node whose locked axes a drag attempt just hit. Wordless — pure geometry
+    // in the existing textDim ink, mirroring the panel lane's ratified coupling
+    // flash vocabulary (full alpha 30..21 ticks, x0.5 tail 20..1, zero at idle;
+    // the coupling cue's own comment marks that tail "not spec-mandated" so the
+    // tail alpha is free to reuse textDim). Zero paint whenever ticks == 0 —
+    // static-capture quiescence untouched (node PAINT itself is unchanged,
+    // CD-4/CA9 KEEP: this is a separate event layer).
+    if (gestureFlashTicks_ > 0 && gestureFlashBand >= 0 && gestureFlashBand < eqx::kMaxBands) {
+        const auto bp = displayBandParams (processor, gestureFlashBand);
+        if (bp.enabled) {
+            const float bx = freqToX (bp.freq), by = dbToY (bp.gainDb);
+            const float alpha = gestureFlashTicks_ > kFlashTailTicks ? 1.0f : 0.5f;
+            g.setColour (Colour (eqxui::textDim).withAlpha (alpha));
+            g.drawEllipse (bx - 16.0f, by - 16.0f, 32.0f, 32.0f, 2.0f);   // sits just outside the 10px node + 9/11px rings
+        }
+    }
 }
 
 void EQDisplay::selectBand(int band) {
@@ -603,8 +642,61 @@ void EQDisplay::selectBand(int band) {
     if (onBandSelected) onBandSelected(band);
 }
 
+// ---- CANVAS-WRITE PARITY hover + cue machinery (card t_8af305da, CD-5) ----
+// Locked-axis hover reuses the panel veil's copy contract verbatim: the reason
+// comes from the LANDED 27-string reasonForVeiledDial matrix (BandControls.h,
+// shipped by lane t_73048665) — EQDisplay contains ZERO new strings (CA5 31-
+// string freeze). Delivery rides the stock SettableTooltipClient path, the
+// same stock hover-tooltip mechanism the veil cells use (AC-H1 precedent); the
+// matrix's own per-cell phrasing ("This control has no effect on ...") is the
+// copy's stance, so it is honest for the node too.
+juce::String EQDisplay::nodeHoverReason() const {
+    if (hoveredBand < 0 || hoveredBand >= eqx::kMaxBands) return {};
+    const auto bp = displayBandParams (processor, hoveredBand);
+    if (! bp.enabled) return {};
+    const int type = int (bp.type);
+    // Only the display-and-select-only node is fully locked on the canvas
+    // (CD-7: Tilt Shelf — both drag axes gated). A half-locked node (Flat Tilt
+    // gain axis, Notch-class freq axis) still MOVES on its live axis, so no
+    // tooltip — the gesture itself answers the question (mirrors the veil's
+    // AC-H2 rule: armed/live cells never show a reason).
+    if (BandControls::typeUsesFreq (type) || BandControls::typeUsesGain (type)) return {};
+    return BandControls::reasonForVeiledDial (BandControls::kGroupFreq, type, bp.dynamic != 0.0, bp.slopeDbOct);   // canonical FREQ row of the landed matrix: the horizontal axis is the identity axis (CD-8/CA9 SO-2), so its row is the node's reason
+}
+
+juce::String EQDisplay::getTooltip() { return isMouseOver (true) ? nodeHoverReason() : juce::String(); }
+
+void EQDisplay::mouseMove(const MouseEvent& e) {
+    hoverPos = e.position;
+    updateHover();
+}
+
+void EQDisplay::mouseExit(const MouseEvent&) {
+    // AC-H3 mirror: the reason vanishes the moment the pointer leaves the
+    // canvas — no stale hover identity survives a mouseExit.
+    hoverPos = Point<float> ( -1.0e6f, -1.0e6f );
+    hoveredBand = -1;
+}
+
+void EQDisplay::updateHover() {
+    hoveredBand = hitTestBand(hoverPos);   // node hit only (same path mouseDown uses); rings/threshold are gesture affordances, not hover identities
+}
+
+void EQDisplay::armGestureFlash(int band) {
+    gestureFlashTicks_ = kFlashTicks;   // re-arm replaces (mirrors the panel cue's replacement semantics, CC-V2)
+    gestureFlashBand = band;
+}
+
+void EQDisplay::pumpGestureFlash(int ticks) {
+    for (int i = 0; i < ticks && gestureFlashTicks_ > 0; ++i) {
+        if (--gestureFlashTicks_ == 0) gestureFlashBand = -1;
+    }
+}
+
 void EQDisplay::mouseDown(const MouseEvent& e) {
     const Point<float> pos = e.position;
+    hoverPos = pos;
+    hoveredBand = -1;   // re-armed below by the hit paths (CD-5 hover bookkeeping)
 
     int band = hitTestBand(pos);
     if (band >= 0) {
@@ -614,6 +706,14 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
         const auto bp = displayBandParams(processor, band);
         dragStartFreq = bp.freq;
         dragStartGain = bp.gainDb;
+        // CANVAS-WRITE PARITY (CD-6/CD-7): remember a FULLY locked node (both
+        // drag axes gated — the Tilt Shelf display-and-select-only node) so
+        // mouseUp can tell a drag attempt (flash cue) from a select-only click
+        // (no cue; select stays live per CD-7).
+        lockedGestureBand = (!BandControls::typeUsesFreq (int (bp.type))
+                             && !BandControls::typeUsesGain (int (bp.type))) ? band : -1;
+        gestureDragged = false;
+        hoveredBand = band;
         return;
     }
 
@@ -631,15 +731,19 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
         selectBand(band);
         dragMode = DragMode::threshold;
         beginGestureBracket(band, DragMode::threshold);   // R6
+        lockedGestureBand = -1; gestureDragged = false; hoveredBand = band;  // dynamic row: threshold is an audit-only axis, never flash-armed (CD-6)
         return;
     }
 
-    // Q ring of a band? (drag to widen/narrow the bell)
+    // Q ring of a band? (drag to widen/narrow the bell). hitTestQRing now
+    // returns -1 for Q-inapplicable types (CD-6 gate above): a press on such a
+    // ring falls through to the empty-space paths exactly as before.
     band = hitTestQRing(pos);
     if (band >= 0) {
         selectBand(band);
         dragMode = DragMode::q;
         beginGestureBracket(band, DragMode::q);   // R6
+        lockedGestureBand = -1; gestureDragged = false; hoveredBand = band;  // Q gestures are hit-test-gated; no flash vocabulary needed (CD-5)
         return;
     }
 
@@ -652,9 +756,19 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
         for (int i = 0; i < eqx::kMaxBands; ++i) {
             if (!displayBandParams(processor, i).enabled) {
                 setRawParam(EquinoxProcessor::bandParamId(i, "en"), 1.0);
+                // CANVAS-WRITE PARITY placement rule (CD-8): the freq write is
+                // UNGATED for EVERY type — the canvas click IS the identity of
+                // the band being born (CA9 SO-2 "Hz-as-identity stands"); a
+                // Tilt Shelf node lands at the clicked position like any other
+                // node. The GAIN write, however, IS mask-gated: it lands at the
+                // canonical default for gain-inapplicable types (the band's
+                // existing value is preserved — skip-not-clamp, CD-2).
                 setRawParam(EquinoxProcessor::bandParamId(i, "freq"), xToFreq(pos.x));
-                setRawParam(EquinoxProcessor::bandParamId(i, "gain"),
-                            std::clamp(yToDb(pos.y), -36.0, 36.0));
+                const int type = int (processor.getAPVTS().getParameter (EquinoxProcessor::bandParamId (i, "type"))
+                                          ->getValue());   // type lands at the panel's last selection (P-4)
+                if (BandControls::typeUsesGain (type))
+                    setRawParam(EquinoxProcessor::bandParamId(i, "gain"),
+                                std::clamp(yToDb(pos.y), -36.0, 36.0));
                 selectBand(i);
                 break;
             }
@@ -670,10 +784,20 @@ void EQDisplay::mouseDrag(const MouseEvent& e) {
         case DragMode::threshold: updateThresholdFromDrag(dragBand, e.position); break;
         default: break;
     }
+    gestureDragged = true;   // CD-5: a drag sample arrived (flash cue is armed on mouseUp only for a locked node that wrote nothing)
     repaint();
 }
 
 void EQDisplay::mouseUp(const MouseEvent&) {
+    // CANVAS-WRITE PARITY cue (CD-5): a genuine drag ATTEMPT against a fully
+    // locked node (Tilt Shelf, both axes gated, gesture wrote nothing) fires
+    // the ratified transient event-flash layer — wordless, 30 ticks, rides the
+    // existing canvas timer. A select-only click arms nothing (mirrors the
+    // veil's ratified press immunity, AC-H4). No new strings, no new timer.
+    if (gestureDragged && lockedGestureBand >= 0 && gestureParams.empty())
+        armGestureFlash(lockedGestureBand);
+    lockedGestureBand = -1;
+    gestureDragged = false;
     endGestureBracket();              // R6: closes exactly the bracket mouseDown armed (no-op if none was armed)
     dragBand = -1;
     dragMode = DragMode::none;
@@ -690,6 +814,14 @@ void EQDisplay::timerCallback() {
         hintAlpha = std::max(0.0f, hintAlpha - 0.05f);
         if (hintAlpha <= 0.0f) { hintAlpha = 0.0f; hintFading = false; }
     }
+    // CANVAS-WRITE PARITY (CD-5): event-flash decay envelope on the EXISTING
+    // 30 Hz canvas timer — zero paint at rest (the tick counter is 0 whenever
+    // no locked drag attempt happened; static-capture quiescence untouched).
+    if (gestureFlashTicks_ > 0 && --gestureFlashTicks_ == 0)
+        gestureFlashBand = -1;
+    // Keep the hover node honest under live drags / automoved nodes (the stock
+    // TooltipWindow polls getTooltip() on its own ~300 ms timer).
+    if (hoveredBand < 0 && isMouseOver(true)) updateHover();
     repaint();
 }
 
@@ -774,6 +906,12 @@ double EQDisplay::probeAutoHeadroom() const {
 // the parameters that gesture will move, closed in mouseUp (or defensively at
 // the next arm). Discrete edits (double-click add-band) stay unbracketed — a
 // click is already a single automation event. No DSP touched.
+// CANVAS-WRITE PARITY arming rule (CD-2, card t_8af305da): "the parameters
+// that gesture will move" is now decided by the shipped applicability mask —
+// the bracket arms ONLY the parameters the gesture can actually write. A
+// locked axis is never armed, so a locked-axis gesture emits zero begin/end
+// pairs: no automation churn, no undo item for a parameter the product
+// declares inapplicable (the point of skip-not-clamp).
 void EQDisplay::beginGestureBracket(int band, DragMode mode) {
     endGestureBracket();   // belt-and-braces: an open bracket can never leak into the next gesture
     auto& apvts = processor.getAPVTS();
@@ -784,10 +922,16 @@ void EQDisplay::beginGestureBracket(int band, DragMode mode) {
             gestureParams.push_back(p);
         }
     };
+    const auto bp = displayBandParams(processor, band);
+    const int type = int (bp.type);
     switch (mode) {
-        case DragMode::node:      grab("freq"); grab("gain"); break;
-        case DragMode::q:         grab("q"); break;
-        case DragMode::threshold: grab("thr"); break;
+        // node drag arms freq/gain only where the mask consumes them (CD-2/CD-6)
+        case DragMode::node:
+            if (BandControls::typeUsesFreq (type)) grab ("freq");
+            if (BandControls::typeUsesGain (type)) grab ("gain");
+            break;
+        case DragMode::q:         grab("q"); break;   // hitTestQRing already gate-tested typeUsesQ (CD-6)
+        case DragMode::threshold: grab("thr"); break; // threshold line exists only for dynamic bands (hit-test gate; CD-6 audit-only row)
         default: break;
     }
 }

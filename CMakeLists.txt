@@ -186,6 +186,32 @@ target_link_libraries(eqx-u4-probe PRIVATE
 )
 target_compile_definitions(eqx-u4-probe PRIVATE JUCE_USE_DIRECT2D=0)
 
+# CA8 copy-frozen gate (t_73048665): frozen copy contains em/en dashes. Without
+# an explicit /utf-8, MSVC interprets the UTF-8 source bytes through the ANSI
+# codepage AND re-encodes literals through it, so every dash in narrow string
+# literals becomes 3-char mojibake in BOTH the plugin copy and the probe table
+# (they only matched each other by sharing the same mangling). Pin the execution
+# charset to UTF-8 on the two targets that carry the frozen copy so the binary
+# copy is byte-for-byte identical to 03-grounding.md / 02-copy-matrix.md.
+target_compile_options(equinox-dpeq-plugin PRIVATE /utf-8)
+target_compile_options(eqx-u4-probe PRIVATE /utf-8)
+
+# CANVAS-WRITE PARITY acceptance probe (card t_8af305da, AC-CD1..AC-CD8):
+# synthetic-mouse machine-check of the EQDisplay gesture gates (CD-1..CD-9),
+# the CD-5 hover/cue surfaces and the CD-8 placement rule. Exit code ==
+# failure count. /utf-8 required for byte-exact comparison against the
+# shipped frozen copy (same reason as the two targets above).
+add_executable(eqx-cd-probe tests/canvas_write_parity_probe.cpp)
+target_include_directories(eqx-cd-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-cd-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-cd-probe PRIVATE JUCE_USE_DIRECT2D=0)
+target_compile_options(eqx-cd-probe PRIVATE /utf-8)
+
 # Shelf-Q acceptance probe (card t_9f12de9c, Option B): full response sweeps
 # of Q-consuming Low/High Shelf in static (e=1.0) + dynamic blend (e=0.5)
 # mode, Q=1 preset guard vs the legacy 1-pole cascade, plateau and fcHint
@@ -206,11 +232,3 @@ target_link_libraries(eqx-u5-probe PRIVATE
     juce::juce_gui_extra
 )
 target_compile_definitions(eqx-u5-probe PRIVATE JUCE_USE_DIRECT2D=0)
-
-# Copy-lane encoding pin (t_73048665): the frozen copy carries em/en dashes as
-# UTF-8 bytes in these sources. Without an explicit /utf-8, MSVC interprets the
-# UTF-8 source bytes through the ANSI codepage and the string literals arrive
-# mojibake at runtime (V1 byte-equality gates fail). Pin both the plugin and
-# the U4 probe executables.
-target_compile_options(equinox-dpeq-plugin PRIVATE /utf-8)
-target_compile_options(eqx-u4-probe PRIVATE /utf-8)
