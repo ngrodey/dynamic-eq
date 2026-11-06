@@ -377,9 +377,48 @@ static bool gammaGuard (const Image& img, const Colour& accent) {
 }
 
 // ---------------------------------------------------------------------------
+// AC-H4 gate source resolution (fix for dvq-verify issue 3, card t_ab6d42f6):
+// the stock press-immunity rule lives in the JUCE tree THIS probe's own build
+// fetched via FetchContent (CMakeLists: JUCE 9.0.4 zip -> <build>/_deps/
+// juce-src). The exe lands at <build>/<Config>/eqx-u4-probe.exe, so walking
+// up from the executable locates that tree from ANY cwd — CI checkout, fresh
+// worktree, build overlay. The original gate hardcoded the cwd-relative
+// ".worktrees/gui-harness/build/_deps/..." sibling-worktree path, which made
+// the check silently false-fail whenever cwd was not the main repo root
+// (the behavioral guard itself was always present — dvq-verify §1). Repo-root
+// fallbacks are kept; when no candidate exists the full candidate list is
+// printed, so a genuine guard absence fails loudly instead of masquerading
+// as a path artifact.
+// ---------------------------------------------------------------------------
+static File probeRoot;   // argv[1] repo root (set in main)
+
+static File juceTooltipWindowIn (const File& buildTree) {
+    return buildTree.getChildFile ("_deps/juce-src/modules/juce_gui_basics/windows/juce_TooltipWindow.cpp");
+}
+
+static File resolveJuceTooltipWindowSource (String& diag) {
+    std::vector<File> candidates;
+    File dir = File::getSpecialLocation (File::currentExecutableFile).getParentDirectory();
+    for (int hop = 0; hop < 8; ++hop) {   // <build>/<Config>/exe -> <build> and further up
+        candidates.push_back (juceTooltipWindowIn (dir));
+        const File parent = dir.getParentDirectory();
+        if (parent.getFullPathName() == dir.getFullPathName()) break;   // filesystem root
+        dir = parent;
+    }
+    candidates.push_back (juceTooltipWindowIn (probeRoot.getChildFile ("build")));                        // repo-root build tree
+    candidates.push_back (juceTooltipWindowIn (probeRoot.getChildFile (".worktrees/gui-harness/build"))); // legacy repo-root contract
+    for (const File& c : candidates)
+        if (c.existsAsFile()) return c;
+    diag = "JUCE TooltipWindow source unresolved; candidates tried:";
+    for (const File& c : candidates) diag += "\n         " + c.getFullPathName();
+    return File();
+}
+
+// ---------------------------------------------------------------------------
 int main (int argc, char** argv) {
     ScopedJuceInitialiser_GUI gui;   // MessageManager for BandControls' startTimerHz(20)
-    evidenceDir = File (argc > 1 ? argv[1] : ".").getChildFile ("review/evidence");
+    probeRoot   = File (argc > 1 ? argv[1] : ".");
+    evidenceDir = probeRoot.getChildFile ("review/evidence");
     evidenceDir.createDirectory();
 
     auto proc = std::make_unique<EquinoxProcessor>();
@@ -1090,11 +1129,23 @@ int main (int argc, char** argv) {
             // drag aimed at the veil cell dispatches to the veil (the disabled
             // Dial underneath is hit-test-dead) and must move nothing and arm
             // no hover cue.
-            std::ifstream tj (".worktrees/gui-harness/build/_deps/juce-src/modules/juce_gui_basics/windows/juce_TooltipWindow.cpp");
+            // Path-independent resolution (t_ab6d42f6 / dvq-verify issue 3):
+            // scan THIS build's own FetchContent JUCE tree, located from the
+            // probe executable's directory — see resolveJuceTooltipWindowSource.
+            String acH4Diag;
+            const File twSrc = resolveJuceTooltipWindowSource (acH4Diag);
             bool immunityFound = false;
-            for (std::string ln; std::getline (tj, ln); )
-                if (ln.find ("isAnyMouseButtonDown") != std::string::npos
-                 && ln.find ("getCurrentModifiers") != std::string::npos) immunityFound = true;
+            if (twSrc.existsAsFile())
+            {
+                std::ifstream tj (twSrc.getFullPathName().toRawUTF8());
+                for (std::string ln; std::getline (tj, ln); )
+                    if (ln.find ("isAnyMouseButtonDown") != std::string::npos
+                     && ln.find ("getCurrentModifiers") != std::string::npos) immunityFound = true;
+            }
+            if (! immunityFound)
+                printf ("       AC-H4 diag: %s\n",
+                        (twSrc.existsAsFile() ? "guard rule NOT present in " + twSrc.getFullPathName()
+                                              : acH4Diag).toRawUTF8());
             checkBool ("AC-H4 stock tooltip rule present in this JUCE (TooltipWindow button-held guard)", immunityFound);
             // Press-drag ONTO the veil: the press must START OFF the veil cell
             // (90px above the dial centre — over the panel, hit-test-dead for
