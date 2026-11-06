@@ -21,6 +21,7 @@ Four decision lanes, all authored 2026-11-05, all presentation-only:
 2. `02-acceptance-spec.md` — the normative acceptance spec: AC-1..AC-6 criteria groups with binary verdicts, implementation boundaries, out-of-scope register, verification matrix.
 3. `03-grounding.md` — dossier: consolidated copy inventory (31 strings, measured), shared cue-vocabulary token inventory, live-tree verification evidence captured 2026-11-05, parent-artifact provenance.
 4. `03-dossiers/consol_copy_lens.py` — the script that produced the copy-budget measurements (re-runnable).
+5. `04-root-closure.md` — root card t_4a283cc3 closure note: matrix corrected for landed Option B (`d27a46c` shelf Q), intended matrix per type × mode, affordance summary, the 26-state U4 table, gate re-verification (199 checks / 0 fail, byte-identical), harness screenshots, and the 4-row coverage residual routed to t_73048665.
 
 ## Provenance
 
@@ -38,3 +39,6 @@ C:/Users/ngrod/equinox-dpeq/review/control-applicability/02-acceptance-spec.md
 
 C:/Users/ngrod/equinox-dpeq/review/control-applicability/03-grounding.md
  -> Copy inventory, token inventory, live-tree verification excerpts, parent provenance
+
+C:/Users/ngrod/equinox-dpeq/review/control-applicability/04-root-closure.md
+ -> Root card t_4a283cc3 closure: corrected post-Option-B matrix, 26-state U4 table, gate re-run evidence, screenshots, coverage residual
