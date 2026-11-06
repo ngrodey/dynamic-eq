@@ -48,9 +48,12 @@ target_sources(equinox-dpeq-plugin PRIVATE
     src/Plugin/Dial.cpp
     src/Plugin/BandControls.h
     src/Plugin/BandControls.cpp
-    # U5/R5 (t_c17993bc): band overview panel
-    src/Plugin/BandListPanel.h
-    src/Plugin/BandListPanel.cpp
+    # U5/R5 (t_c17993bc) + owner directive 2026-11-02 (3cf4fdf): the band
+    # overview is the numbered BandTabStrip docked under the spectrum; the old
+    # right-rail BandListPanel.{h,cpp} files remain tracked but are dead and
+    # deliberately NOT compiled (Editor.h includes BandTabStrip.h).
+    src/Plugin/BandTabStrip.h
+    src/Plugin/BandTabStrip.cpp
     src/Plugin/UiGeometry.h
     src/Plugin/JuceHeader.h
 )
@@ -143,6 +146,13 @@ target_link_libraries(eqx-u2b-probe PRIVATE
 
 add_executable(eqx-spectral-probe tests/SpectralProbe.cpp)
 target_link_libraries(eqx-spectral-probe PRIVATE eqx_dsp)
+
+# D1 repro/verification probe (kanban t_30706543): spectral partial-engagement
+# engagement->gain linearity, centre-grid comb, swept ripple, GUI-vs-audio.
+# Exit code == failure count. Target hunk was left uncommitted by 3cf4fdf
+# lane_hygiene while the probe source was tracked — wired here (dvqfix).
+add_executable(eqx-d1-probe tests/D1ReproProbe.cpp)
+target_link_libraries(eqx-d1-probe PRIVATE eqx_dsp)
 
 # V1 GUI evidence harness (card t_2783c2af, open UI issue #3 / P-10): tiered
 # T-B geometry + T-C synthetic-mouse + T-D paint-contract pixel probes for
