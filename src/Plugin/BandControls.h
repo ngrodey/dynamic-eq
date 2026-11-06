@@ -180,9 +180,110 @@ struct BandControls : public juce::Component, public juce::Timer
     }
 
     unsigned activeGroupMask() const noexcept { return activeGroups; }
+
+    // Ghost-veil overlay painted OVER a dial cell of an inapplicable group.
+    // The veil is z-ordered above its dial (added after it in the ctor): a
+    // translucent fill of the panel's own surface colour dims everything
+    // beneath — band-coloured value arc, chrome pointer, hub dot, track,
+    // value text — and swallows mouse events for the cell. Because the veil
+    // colour equals the panel fill, the veil introduces no new visual edge
+    // over blank background: dimmed content reads as inactive, never gone.
+    // control-applicability UI lane (review/control-applicability/02-
+    // acceptance-spec.md AC-H1/AC-H3/AC-A1): the veil is also the reason
+    // carrier — a SettableTooltipClient whose tooltip/helpText/description is
+    // the applicable-elsewhere reason for its cell (set verbatim from
+    // reasonForVeiledDial in updateGroupStates), plus a 1 px textDim hover
+    // hairline, the ONLY visual cue a veil cell may produce. NO press/drag/
+    // wheel/focus handler is ever added here: hovering explains, touching
+    // still does nothing (AC-H2 negative contract).
+    struct DimVeil : public juce::Component, public juce::SettableTooltipClient
+    {
+        void paint(juce::Graphics& g) override
+        {
+            g.setColour(juce::Colour(eqxui::surfacePanel).withAlpha(0.55f));   // surface.panel veil (U4 dimming rule: dimmed != hidden)
+            g.fillRect(getLocalBounds());
+            if (hoverOutline_)   // hover hairline: 1 px textDim stroke on the cell
+            {
+                g.setColour(juce::Colour(eqxui::textDim));   // same rounded cell geometry as its Dial
+                g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f, 0.5f), 10.0f, 1.0f);
+            }
+        }
+        // Outline state is set only through the veil's own hover or BandControls::
+        // setPanelHalo (dial-hover halo); veilHoverOutline(i) reads it back.
+        void setHoverOutline(bool on) { if (hoverOutline_ != on) { hoverOutline_ = on; repaint(); } }
+        bool isHoverOutline() const noexcept { return hoverOutline_; }
+        // No explicit show/hide: this JUCE surfaces a SettableTooltipClient's
+        // non-empty getTooltip() via the stock hover timer (AC-H1 stock path).
+        void setOnHover(std::function<void(bool, juce::ModifierKeys)> cb) { onHover_ = std::move(cb); }
+        // The event's OWN modifier keys travel with the cue: AC-H4 press
+        // immunity must read what the dispatching source reports, not a global
+        // snapshot (getCurrentModifiers() re-queries the live OS state and
+        // would miss a synthetic/programmatic press).
+        void mouseEnter(const juce::MouseEvent& e) override { if (onHover_) onHover_(true, e.mods); }
+        void mouseExit(const juce::MouseEvent& e) override { if (onHover_) onHover_(false, e.mods); }
+    private:
+        bool hoverOutline_ = false;
+        std::function<void(bool, juce::ModifierKeys)> onHover_;
+    };
+
     bool groupActive(ControlGroup g) const noexcept
         { return (activeGroups & static_cast<unsigned>(g)) != 0u; }
     void updateGroupStates();   // applies band state to dim/disable/veil state
+
+    // ---- control-applicability UI lane (review/control-applicability/02-
+    // acceptance-spec.md; card t_73048665) -----------------------------------
+    // Three-layer cue vocabulary on top of the frozen veil mechanics (record
+    // CA2/CA3, spec OS-1/OS-2): veil = already there; reason-on-hover + halo
+    // + coupling event-flash are PURE ADDITIONS. No veil alpha, no enable
+    // semantics, no mask rule, no DSP behaviour changes here — a cue never
+    // un-dims, enables or moves a control whose group bit is absent.
+    //
+    // reasonForVeiledDial: the canonical veil reason for a cell — pure static
+    // lookup of the frozen 27-row reason matrix (review/dim-reason-cue/02-
+    // copy-matrix.md; copy byte-frozen, em/en dashes included). Inputs: group
+    // bit + band type + Dynamic + slope, i.e. exactly the state the veil
+    // visibility already derives from. "" = cell applicable / no reason text.
+    static juce::String reasonForVeiledDial(ControlGroup group, int typeValue,
+                                            bool dyn, double slopeDbOct);
+    // Slope coupling tooltip for the LIVE Slope dial (review/q-slope-coupling-
+    // cue/02-coupling-copy.md): the Q-consequence sentence for LowCut/HighCut/
+    // LowShelf/HighShelf, "" for every other type. Set on the Slope dial as
+    // tooltip + helpText + description (AC-A2), so the coupling text is
+    // screen-reader reachable too.
+    static juce::String couplingTooltipForSlope(int typeValue);   // spec seam: CC5; "" if no coupling
+    // The Flat Tilt selector sentence (review/flat-tilt-single-dial, copy
+    // byte-frozen): set on typeBox as tooltip + helpText whenever Flat Tilt is
+    // the shown type, "" otherwise (selector carries only the one sentence).
+    juce::String selectorTooltipText() const;
+
+    // Canonical 27-row lookup keyed by the frozen display name the row carries
+    // (copy-matrix table order: Q 1-6, Slope 7-12, Frequency 13-14, Gain
+    // 15-20, Asymmetry 21, Gate Range 22, Threshold/Range/Attack/Release/
+    // Peak-RMS 23-27). The veil loop's single string source (DR5); exposed so
+    // the V1 copy gate can exercise EVERY row through a program seam.
+    static juce::String veilReasonForParam(const juce::String& param, ControlGroup group,
+                                           int typeValue, bool dyn, double slopeDbOct);
+    // Full veil-cell seam for the probe gates (V2/AT text readback, V3/FH1
+    // hover drills via DimVeil::onHover / setHoverOutline).
+    DimVeil& veilCell(int i) { return *veiledDials[size_t (i)].veil; }
+    const DimVeil& veilCell(int i) const { return *veiledDials[size_t (i)].veil; }
+
+    // Probe readback seams (tests/u4_context_groups_probe.cpp — V1/V2,
+    // CC-V1/V2, FH1/FH2, AT): outline state per veil cell, coupling flash
+    // tick counter (30..11 active, <=10 cleared; 0 when idle), and whether
+    // the event outline is currently active. No production consumer.
+    bool veilHoverOutline(int i) const { return veiledDials[i].veil->isHoverOutline(); }
+    int couplingFlashTicks() const noexcept { return couplingFlashTicks_; }
+    bool flashOutlineActive() const { return flashVeilIdx_ >= 0 && couplingFlashTicks_ > kFlashTailTicks; }
+
+    // Single serialized hover entry points (called only from the Dial/DimVeil
+    // onHover hooks): dial hover lights the halo on every visible veil cell;
+    // veil-cell hover owns its own single hairline and clears the halo. A cell
+    // can therefore never carry two outlines at once.
+    void dialHovered(Dial& d, bool entering);
+    void veilHovered(int veilIdx, bool entering, juce::ModifierKeys mods);
+
+    void paintOverChildren(juce::Graphics&) override;   // coupling event outline (event-gated only)
 
     int selectedBand() const noexcept { return band; }   // U5/R5 hub state readback
 
@@ -212,22 +313,6 @@ struct BandControls : public juce::Component, public juce::Timer
     Dial* veiledDialAt(int i) const noexcept { return veiledDials[i].dial; }
     unsigned veiledGroupAt(int i) const noexcept { return veiledDials[i].group; }
     Component* veilAt(int i) const noexcept { return veiledDials[i].veil.get(); }   // DimVeil* upcast
-
-    // Ghost-veil overlay painted OVER a dial cell of an inapplicable group.
-    // The veil is z-ordered above its dial (added after it in the ctor): a
-    // translucent fill of the panel's own surface colour dims everything
-    // beneath — band-coloured value arc, chrome pointer, hub dot, track,
-    // value text — and swallows mouse events for the cell. Because the veil
-    // colour equals the panel fill, the veil introduces no new visual edge
-    // over blank background: dimmed content reads as inactive, never gone.
-    struct DimVeil : public juce::Component
-    {
-        void paint(juce::Graphics& g) override
-        {
-            g.setColour(juce::Colour(eqxui::surfacePanel).withAlpha(0.55f));   // surface.panel veil (U4 dimming rule: dimmed != hidden)
-            g.fillRect(getLocalBounds());
-        }
-    };
 
     // Label ink tokens: normal label colour vs text.dim #6B7480
     // (review/ui-redesign.md §5.1 palette; dimmed labels are NEVER hidden).
@@ -263,6 +348,32 @@ struct BandControls : public juce::Component, public juce::Timer
     struct VeiledDial { Dial* dial; unsigned group; std::unique_ptr<DimVeil> veil; };
     std::vector<VeiledDial> veiledDials;
     unsigned activeGroups = kGroupFreq | kGroupGain | kGroupQ | kGroupSlope | kGroupAsymGate | kGroupDynamics;
+
+    // ---- control-applicability lane state (card t_73048665) ----------------
+    // Coupling event-flash: armed ONLY on a slope-caused Q group-bit flip
+    // observed between two consecutive updateGroupStates() calls on the SAME
+    // shown band (classifier in updateCoupling) — never on a type or Dynamic
+    // change, never from a cue path, never on panel show/reshow. 30-tick
+    // envelope at the existing 20 Hz sync timer: 30..11 outline active,
+    // 10..1 tail (no outline), 0 idle. Timer-driven expiry only: no new
+    // timer, thread or wall clock — the envelope is pure state, so static
+    // captures (quiescence >= 1600 ms after the last slope write) always
+    // land on ticks==0, keeping the static corpus byte-identical.
+    static constexpr int kFlashTicks = 30, kFlashTailTicks = 10;
+    int flashVeilIdx_ = -1;          // veil index the event outline rings
+    int couplingFlashTicks_ = 0;     // couplingFlashTicks() seam
+    int shownType_ = -1;             // shown band's type at the previous update (-1 = first)
+    void updateCoupling(unsigned prev, int prevType, unsigned now, int nowType, double slope);
+    void setPanelHalo(bool on);
+    // AC-A1 short mirror + AC-A2 coupling short form (screen-reader channels).
+    static juce::String shortReasonForVeiledDial(ControlGroup group, int typeValue,
+                                                  bool dyn, double slopeDbOct);
+    static juce::String couplingShortForSlope(int typeValue, double slopeDbOct);
+    static juce::String shortMirrorOf(const juce::String& canonical);
+    static const char* canonicalParamName(ControlGroup group);
+    const char* dialParamName(const Dial* d) const;
+    Component* veilForDial(const Dial* d) const;   // dial -> its veil cell (nullptr if none)
+    int veilHoverIdx_ = -1;                        // veil cell currently pointer-over
 
     void syncFromParams();
 

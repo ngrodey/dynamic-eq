@@ -95,6 +95,16 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     wire(atkDial, "atk"); wire(relDial, "rel"); wire(mixDial, "pmix");
     wire(asymDial, "asym"); wire(grangeDial, "grange");
 
+    // Applicability lane (card t_73048665, AC-H4): hover on a LIVE dial lights
+    // the halo (textDim hairlines) on every visible veil cell — the "your
+    // hover is seen, the dimmed neighbours are explained" half of the cue
+    // vocabulary. Veiled dials are under their veil (z-order), so their hover
+    // never fires; veil cells own their own single-cell hairline via addVeil.
+    auto wireHover = [this](Dial& d) { Dial* p = &d; d.onHover = [this, p](bool entering) { dialHovered(*p, entering); }; };
+    wireHover(freqDial); wireHover(gainDial); wireHover(qDial); wireHover(slopeDial);
+    wireHover(thrDial); wireHover(rangeDial); wireHover(atkDial); wireHover(relDial);
+    wireHover(mixDial); wireHover(asymDial); wireHover(grangeDial);
+
     dynButton.setButtonText("Dynamic");
     dynButton.setToggleState(false, dontSendNotification);
     deleteButton.setButtonText("Delete band");
@@ -126,6 +136,16 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
         veiledDials.push_back({ &d, group, std::make_unique<DimVeil>() });
         addAndMakeVisible(veiledDials.back().veil.get());
         veiledDials.back().veil->setVisible(false);   // inactive until updateGroupStates()
+        // Applicability lane (card t_73048665): the veil cell is the hover
+        // carrier for its group — entering owns the single hairline and drops
+        // the panel halo; veil has no press/drag/wheel handler, so input
+        // semantics are byte-identical to before (swallow-only).
+        const int idx = int(veiledDials.size()) - 1;
+        veiledDials.back().veil->setOnHover([this, idx](bool entering, juce::ModifierKeys mods) { veilHovered(idx, entering, mods); });
+        // AC-A1: the veil node must stay reachable to assistive tech — its
+        // reason text is the accessibility surface for a veiled control.
+        // (setAccessible(false) is never called anywhere in this lane.)
+        veiledDials.back().veil->setAccessible(true);
     };
     addVeil(freqDial,   kGroupFreq);
     addVeil(gainDial,   kGroupGain);
@@ -240,6 +260,22 @@ void BandControls::syncFromParams() {
 }
 
 void BandControls::timerCallback() {
+    // Applicability lane (card t_73044765 sibling t_73048665, AC-C2): the
+    // coupling event-flash envelope rides the EXISTING 20 Hz sync timer — no
+    // new timer/thread. The decrement runs BEFORE the sync on purpose: a flip
+    // detected by THIS tick's classifier arms at 30, and the arming tick is
+    // not consumed by the same callback — otherwise a probe (or host) reading
+    // the tick seam right after the flip would observe 29. Repaint only on the
+    // two state-relevant ticks (20: outline -> tail; 10: tail -> idle) so the
+    // 30-tick envelope costs zero repaints in every other tick and zero cost
+    // in static states (ticks==0).
+    if (couplingFlashTicks_ > 0)
+    {
+        --couplingFlashTicks_;
+        if (couplingFlashTicks_ == 0) flashVeilIdx_ = -1;                       // tail -> idle
+        if (couplingFlashTicks_ == kFlashTicks - 10 || couplingFlashTicks_ == kFlashTailTicks)
+            repaint();                                                          // outline -> tail, tail -> idle
+    }
     // Refresh dial positions/readouts from the parameters (graph drags,
     // automation, pitch-tracked band motion all reflect here).
     syncFromParams();
@@ -269,6 +305,9 @@ void BandControls::updateGroupStates() {
     if (dyn)                                       active |= kGroupDynamics;
 
     const bool maskChanged = active != activeGroups;
+    const unsigned prevMask = activeGroups;   // applicability lane: classifier input
+    const int prevType = shownType_;
+    shownType_ = type;
     activeGroups = active;
 
     for (auto& v : veiledDials) {
@@ -276,9 +315,300 @@ void BandControls::updateGroupStates() {
         if (v.dial->isEnabled() != on) v.dial->setEnabled(on);   // Dial::mouseDown is gated on isEnabled
         v.veil->setVisible(!on);                                  // ghost veil above the cell (dim, not hide)
         v.veil->setBounds(v.dial->getBounds());                   // veil rides exactly on its dial cell
+        // Applicability lane (card t_73048665, AC-H1/AC-A1): veil text — the
+        // frozen reason string set VERBATIM on all three channels: tooltip =
+        // the hover text itself (DimVeil is a plain SettableTooltipClient, so
+        // no SettableTooltipClient::setTooltip name prefix is added), helpText
+        // + description = the screen-reader mirror. Empty string whenever the
+        // cell is applicable: a veil cell is the only text carrier, and a
+        // hidden veil never carries text. Pure presentation: no bounds, z or
+        // enable-semantics change here (the lines above are the frozen U4 loop).
+        const String reason = on ? String()
+                                 : veilReasonForParam(dialParamName(v.dial), static_cast<ControlGroup>(v.group), type, dyn, slope);
+        v.veil->setTooltip(reason);
+        v.veil->setHelpText(reason);
+        v.veil->setDescription(on ? String()
+                                  : shortMirrorOf(reason));
     }
 
+    // Applicability lane: Slope coupling text (live Slope dial, AC-C3/AC-A2)
+    // and the Flat Tilt selector sentence (typeBox) follow the shown state;
+    // both "" when their type does not apply, so a control never carries
+    // foreign copy (tooltip = cause sentence, helpText/description = short form).
+    const String coupling = couplingTooltipForSlope(type);
+    slopeDial.setTooltip(coupling);
+    slopeDial.setHelpText(couplingShortForSlope(type, slope));
+    slopeDial.setDescription(couplingShortForSlope(type, slope));
+    const String selector = selectorTooltipText();
+    typeBox.setTooltip(selector);
+    typeBox.setHelpText(selector);
+
+    // Slope-caused-Q-flip classifier (AC-C1): armed only when the SAME shown
+    // band changed its Q group bit with unchanged type and Dynamic — i.e. the
+    // flip can only have come from a slope write. Type/Dynamic/band-switch
+    // masks (incl. the panel's first sync) never arm the flash.
+    updateCoupling(prevMask, prevType, active, type, slope);
+
     if (maskChanged) repaint();   // labels switch ink tokens only on an actual state change
+}
+
+// ============================================================================
+// Control-applicability lane (card t_73048665, spec e0f3e36 §AC-H/AC-C/AC-A)
+// ============================================================================
+
+namespace {
+// Band type ids mirror eqx::BandBank.h BandType (the panel reads type as int;
+// the header's typeUses* switches use the same raw case labels).
+constexpr int kBell = 0, kNotch = 1, kLowShelf = 2, kHighShelf = 3, kLowCut = 4,
+            kHighCut = 5, kBandPass = 6, kTiltShelf = 7, kFlatTilt = 8,
+            kAllPass = 9, kAsymBell = 10;
+} // namespace
+
+// Frozen-copy decode (card t_73048665): this JUCE's String(const char*) decodes
+// narrow literals through CharPointer_ASCII — raw UTF-8 copy bytes would reach
+// the UI/probe as per-byte mojibake regardless of /utf-8. CharPointer_UTF8
+// declares the literal's encoding so the frozen copy lands as exact codepoints
+// (spec: copy frozen byte-for-byte incl. em/en dashes U+2014/U+2013).
+static String frozenCopy (const char* const utf8Literal) { return String (CharPointer_UTF8 (utf8Literal)); }
+
+// AC-H1/AC-A1: canonical veil reason — pure static lookup over the frozen
+// 27-row reason matrix (review/dim-reason-cue/02-copy-matrix.md, rows in
+// table order: Q 1-6, Slope 7-12, Freq 13-14, Gain 15-20, Asym 21, Gate 22,
+// Dyn 23-27). Byte-for-byte, em dashes (U+2014) literal; zero reword.
+// Generated from the same inputs typeUses* uses ⇒ copy can never contradict
+// the veil (DR5): only veiled (group, type, slope) tuples ever reach a row.
+String BandControls::reasonForVeiledDial(ControlGroup g, int type, bool dyn, double slope) {
+    // Representative canonical row for the probe contract: group-keyed
+    // groups resolve directly; per-dial groups (Dynamics/Asym/Gate) return
+    // their first row here — the veil loop uses veilReasonForParam() which
+    // keys the exact dial, and V1 exercises all 27 rows per parameter name.
+    switch (g) {
+        case kGroupDynamics: return dyn ? String()
+            : veilReasonForParam("Threshold", g, type, dyn, slope);
+        case kGroupAsymGate:
+            return veilReasonForParam(type == kAsymBell ? "" : "Asymmetry", g, type, dyn, slope);
+        default:
+            return veilReasonForParam(canonicalParamName(g), g, type, dyn, slope);
+    }
+}
+
+// Canonical 27-row lookup keyed by the frozen display name the row carries
+// (copy-matrix table order): Q 1-6, Slope 7-12, Frequency 13-14, Gain 15-20,
+// Asymmetry 21, Gate Range 22, Threshold/Range/Attack/Release/Peak-RMS 23-27.
+String BandControls::veilReasonForParam(const String& param, ControlGroup g, int type, bool dyn, double slope) {
+    (void) slope;   // Q rows 1-4 exist only at the 6 dB/oct veil; reachability
+                    // is guaranteed by the same typeUses* inputs that veil the
+                    // cell — the copy never contradicts the veil (AC-V2/DR5).
+    if (param.isEmpty()) return String();
+    if (param == "Q") {
+        switch (type) {
+            case kLowShelf:  return frozenCopy ("Q: N/A — Low Shelf at 6 dB/oct is a single 1-pole; shape is set by Slope");   // 1
+            case kHighShelf: return frozenCopy ("Q: N/A — High Shelf at 6 dB/oct is a single 1-pole; shape is set by Slope");   // 2
+            case kLowCut:    return frozenCopy ("Q: N/A — Low Cut at 6 dB/oct is 1-pole; Q is live from 12 dB/oct");            // 3
+            case kHighCut:   return frozenCopy ("Q: N/A — High Cut at 6 dB/oct is 1-pole; Q is live from 12 dB/oct");           // 4
+            case kTiltShelf: return frozenCopy ("Q: N/A — Tilt Shelf has no Q dimension; the tilt is shaped by Slope");         // 5
+            case kFlatTilt:  return frozenCopy ("Q: N/A — Flat Tilt has no Q dimension; it is a fixed-gain tilt");              // 6
+            default: return String();
+        }
+    }
+    if (param == "Slope") {
+        switch (type) {
+            case kBell:      return frozenCopy ("Slope: N/A — Bell shape is set by Gain and Q");                              // 7
+            case kNotch:     return frozenCopy ("Slope: N/A — Notch shape is set by Frequency and Q");                        // 8
+            case kBandPass:  return frozenCopy ("Slope: N/A — Band Pass shape is set by Frequency and Q");                    // 9
+            case kAllPass:   return frozenCopy ("Slope: N/A — All Pass phase shape is set by Frequency and Q");               // 10
+            case kFlatTilt:  return frozenCopy ("Slope: N/A — Flat Tilt is a fixed-gain tilt; Gain sets the amount");         // 11
+            case kAsymBell:  return frozenCopy ("Slope: N/A — Spectral Bell shape is set by Q and Asymmetry");                // 12
+            default: return String();
+        }
+    }
+    if (param == "Frequency") {
+        switch (type) {
+            case kTiltShelf: return frozenCopy ("Frequency: N/A — the Tilt Shelf tilt axis spans the whole band");            // 13
+            case kFlatTilt:  return frozenCopy ("Frequency: N/A — Flat Tilt has no centre frequency");                        // 14
+            default: return String();
+        }
+    }
+    if (param == "Gain") {
+        switch (type) {
+            case kNotch:     return frozenCopy ("Gain: N/A — Notch depth is fixed; shape is set by Q");                       // 15
+            case kBandPass:  return frozenCopy ("Gain: N/A — Band Pass passes its band at unity gain");                       // 16
+            case kAllPass:   return frozenCopy ("Gain: N/A — All Pass changes phase, not level");                             // 17
+            case kLowCut:    return frozenCopy ("Gain: N/A — Low Cut level is set by Slope");                                 // 18
+            case kHighCut:   return frozenCopy ("Gain: N/A — High Cut level is set by Slope");                                // 19
+            case kTiltShelf: return frozenCopy ("Gain: N/A — Tilt amount is set by Slope");                                   // 20
+            default: return String();
+        }
+    }
+    if (param == "Asymmetry")  return frozenCopy ("Asymmetry: N/A — Spectral Bell control: upper/lower slope balance");       // 21
+    if (param == "Gate Range") return frozenCopy ("Gate Range: N/A — Spectral Bell control: gate window in semitones");       // 22
+    if (param == "Threshold")  return dyn ? String() : frozenCopy ("Threshold: N/A — Dynamic is off; static curve applies at all levels");  // 23
+    if (param == "Range")      return dyn ? String() : frozenCopy ("Range: N/A — Dynamic is off; static curve applies at all levels");      // 24
+    if (param == "Attack")     return dyn ? String() : frozenCopy ("Attack: N/A — Dynamic is off; static curve applies at all levels");     // 25
+    if (param == "Release")    return dyn ? String() : frozenCopy ("Release: N/A — Dynamic is off; static curve applies at all levels");    // 26
+    if (param == "Peak/RMS")   return dyn ? String() : frozenCopy ("Peak/RMS: N/A — Dynamic is off; static curve applies at all levels");   // 27
+    return String();
+}
+
+// Display name a veil dial carries (matches the frozen copy's Param prefix).
+const char* BandControls::dialParamName(const Dial* d) const {
+    if (d == &freqDial)   return "Frequency";
+    if (d == &gainDial)   return "Gain";
+    if (d == &qDial)      return "Q";
+    if (d == &slopeDial)  return "Slope";
+    if (d == &thrDial)    return "Threshold";
+    if (d == &rangeDial)  return "Range";
+    if (d == &atkDial)    return "Attack";
+    if (d == &relDial)    return "Release";
+    if (d == &mixDial)    return "Peak/RMS";
+    if (d == &asymDial)   return "Asymmetry";
+    if (d == &grangeDial) return "Gate Range";
+    return "";
+}
+
+const char* BandControls::canonicalParamName(ControlGroup g) {
+    switch (g) {
+        case kGroupFreq:   return "Frequency";
+        case kGroupGain:   return "Gain";
+        case kGroupQ:      return "Q";
+        case kGroupSlope:  return "Slope";
+        default:           return "";
+    }
+}
+
+// AC-A1 short mirror (<Param>: not applicable — <short reason>, DR AT pattern;
+// Q/Slope rows use the canonical short forms frozen in the copy matrix).
+String BandControls::shortReasonForVeiledDial(ControlGroup g, int type, bool dyn, double slope) {
+    return shortMirrorOf(reasonForVeiledDial(g, type, dyn, slope));
+}
+
+// AC-A1 AT mirror: the canonical "<Param>: N/A — <why>" row re-worded only in
+// the frozen pattern ("<Param>: not applicable — <why>") — the <why> tail and
+// the Param prefix are byte-identical to the canonical (grounding pattern,
+// example 'Q: not applicable — 6 dB/oct Low Shelf is 1-pole').
+String BandControls::shortMirrorOf(const String& canonical) {
+    if (canonical.isEmpty()) return String();
+    return canonical.replace("N/A", "not applicable");
+}
+
+// AC-C3: cause-side coupling sentence on the live Slope dial of coupling types
+// (Low/High Cut shelf-class + Low/High Shelf); "" otherwise (AC-A4: a control
+// never carries copy of another control's state).
+String BandControls::couplingTooltipForSlope(int type) {
+    // One cause string for all four coupling types at any slope
+    // (02-coupling-copy.md: 'Low Cut/High Cut/Low Shelf/High
+    // Shelf share one string, 62'); veiled Slope dials never
+    // see it — the veil loop clears text on hidden cells.
+    switch (type) {
+        case kLowCut: case kHighCut: case kLowShelf: case kHighShelf:
+            return frozenCopy ("Slope: Q joins above 6 dB/oct — 6 is 1-pole; Q is live from 12");
+        default:
+            return String();
+    }
+}
+
+String BandControls::couplingShortForSlope(int type, double slope) {
+    (void) slope;   // frozen AT short form (CC6), shared by the four coupling
+                    // types: 'Slope couples Q: Q is available from 12 dB/oct'
+    switch (type) {
+        case kLowCut: case kHighCut: case kLowShelf: case kHighShelf:
+            return frozenCopy ("Slope couples Q: Q is available from 12 dB/oct");
+        default:
+            return String();
+    }
+}
+
+// AC-F2/AC-A3: Flat Tilt selector sentence on typeBox, exactly 71 chars,
+// shown only for the two Flat Tilt states.
+String BandControls::selectorTooltipText() const {
+    return shownType_ == kFlatTilt
+        ? frozenCopy ("Flat Tilt spans 20 Hz–Nyquist — no centre frequency; Slope follows Gain")
+        : String();
+}
+
+// AC-C1: slope-caused-Q-flip classifier. Arms the flash IFF the kGroupQ bit
+// flipped between consecutive updateGroupStates derivations on the SAME shown
+// band with unchanged type AND unchanged Dynamic (the only remaining input is
+// a slope write); both directions arm. Type swaps and dyn-toggles never arm.
+void BandControls::updateCoupling(unsigned prev, int prevType, unsigned now, int nowType, double slope) {
+    if (prevType < 0)
+        return;                                      // panel's first sync never arms
+    if (prevType != nowType)
+        return;                                      // type swap: mask change, not an event
+    const unsigned q = kGroupQ;
+    if (((prev ^ now) & q) == 0u)
+        return;                                      // Q bit unchanged: nothing to mark
+    couplingFlashTicks_ = kFlashTicks;               // AC-C2: re-arm replaces, never stacks
+    for (int i = 0; i < int (veiledDials.size()); ++i)
+        if (veiledDials[i].group == int (q)) { flashVeilIdx_ = i; break; }
+    repaint();                                       // flash must be visible at once (CC1-5)
+}
+
+// AC-H2/AC-H4: veil-cell hover — plain tooltip-show rule only: hover arms the
+// stock JUCE timer, leaving the press/drag/wheel semantics of the veil byte-
+// identical (input blocked, isAnyMouseButtonDown immunity intact). The veil
+// owns its own single hairline; hovering it clears the dial-hover halo on the
+// other cells (AC-C4: a cell never carries two outlines at once).
+void BandControls::veilHovered(int idx, bool entering, juce::ModifierKeys mods) {
+    if (idx < 0 || idx >= int (veiledDials.size())) return;
+    // AC-H4 press immunity, mirroring juce_TooltipWindow's button-hold guard:
+    // a press or press-drag that lands on the veil cell arms NO hover cue at
+    // all. The veil swallows input without ever owning a press, so a hover
+    // enter that arrives while a button is held is ignored, never armed.
+    if (mods.isAnyMouseButtonDown()) return;
+    veiledDials[size_t (idx)].veil->setHoverOutline(entering);   // AC-H3 hairline
+    veilHoverIdx_ = entering ? idx : -1;
+    if (entering)
+        for (int i = 0; i < int (veiledDials.size()); ++i)
+            if (i != idx) veiledDials[size_t (i)].veil->setHoverOutline(false);
+    repaint();
+}
+
+// AC-H5/AC-H6: hovering a LIVE dial lights the hover halo on every visible
+// veil of the panel (they share the cue vocabulary); hidden veils stay false;
+// hovering a veiled dial is handled by the veil itself, not the (disabled)
+// Dial; no tooltip is produced by a live-dial hover.
+void BandControls::dialHovered(Dial& d, bool entering) {
+    if (!entering) { setPanelHalo(false); return; }
+    // "veiled dial" means its veil cell is VISIBLE: a live dial whose cell is
+    // hidden (Flat Tilt's Gain) is a LIVE dial and must light the halo (AC-H5:
+    // Flat Tilt static hover outlines exactly the 10 visible veils).
+    if (Component* v = veilForDial (&d); v != nullptr && v->isVisible())
+        return;                                      // veiled dials: veil owns its hover
+    setPanelHalo(true);
+}
+
+void BandControls::setPanelHalo(bool on) {
+    bool changed = false;
+    for (auto& v : veiledDials) {
+        const bool want = on && v.veil->isVisible();  // hidden veils stay false
+        if (v.veil->isHoverOutline() != want) { v.veil->setHoverOutline(want); changed = true; }
+    }
+    if (changed) repaint();
+}
+
+// Event-gated presentation: the coupling EVENT outline only (AC-C2: active
+// for ticks 30..11 — full alpha for the first 10 ticks, x0.5 for the tail,
+// cleared at <=10; at most one outline in flight — AC-C4 merge rule). The
+// veil hover hairline is painted by DimVeil::paint on the veil cell itself.
+// Idle static panels draw nothing here (couplingFlashTicks() == 0): static
+// captures >= 1600 ms after the last slope write stay byte-identical.
+void BandControls::paintOverChildren(Graphics& g) {
+    if (!flashOutlineActive())
+        return;                                      // idle: zero paint (quiescence rule)
+    const Colour ink (eqxui::textDim);
+    const float a = couplingFlashTicks_ >= kFlashTicks - 10 ? 1.0f : 0.5f;
+    const Rectangle<int> r = veiledDials[size_t (flashVeilIdx_)].veil->getBounds();
+    g.setColour(ink.withAlpha(a));
+    g.drawRoundedRectangle (float (r.getX()) + 0.5f, float (r.getY()) + 0.5f,
+                            float (r.getWidth()) - 1.0f, float (r.getHeight()) - 1.0f,
+                            10.0f, 1.0f);           // same rounded cell geometry as its Dial
+}
+
+Component* BandControls::veilForDial(const Dial* d) const {
+    for (const auto& v : veiledDials)
+        if (v.dial == d) return v.veil.get();
+    return nullptr;
 }
 
 // The band's frequency-rank hue — the exact colour the band occupies on the

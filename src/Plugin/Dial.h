@@ -9,7 +9,7 @@
 #include "UiTokens.h"   // U6/R9 (card t_40e9f378): named colour/typography tokens
 #include <functional>
 
-struct Dial : public juce::Component
+struct Dial : public juce::Component, public juce::SettableTooltipClient   // control-applicability lane (card t_73048665, AC-C3/AC-A2): Dial gains setTooltip/getTooltip hover text (SettableTooltipClient is a pure tooltip mixin in this JUCE). Press/drag/wheel/dbl-click behaviour untouched; Component already derives from MouseListener, so adding it again would be a C4584 double-base
 {
     void setRange(double lo, double hi, double def = 0.0, bool log = false, int travel = 120);
     void setColour(juce::Colour c) { colour_ = c; repaint(); }
@@ -35,6 +35,15 @@ struct Dial : public juce::Component
 
     void armGestureBracket() { if (!gestureOpen_) { if (onGestureBegin) onGestureBegin(); gestureOpen_ = true; } }
     void closeGestureBracket() { if (gestureOpen_) { if (onGestureEnd) onGestureEnd(); gestureOpen_ = false; } }
+
+    // control-applicability UI lane (card t_73048665, spec AC-H4): opt-in hover
+    // hook, wired by the BandControls ctor to BandControls::dialHovered — the
+    // dial-hover veil halo. Purely additive: hover fires the hook, nothing
+    // else; press/drag/wheel/dbl-click behaviour is untouched, and an unwired
+    // Dial (any other host) behaves exactly as before.
+    std::function<void(bool)> onHover;
+    void mouseEnter(const juce::MouseEvent&) override { if (onHover) onHover(true); }
+    void mouseExit(const juce::MouseEvent&) override { if (onHover) onHover(false); }
 
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;

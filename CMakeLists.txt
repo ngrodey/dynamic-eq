@@ -196,3 +196,11 @@ target_link_libraries(eqx-u5-probe PRIVATE
     juce::juce_gui_extra
 )
 target_compile_definitions(eqx-u5-probe PRIVATE JUCE_USE_DIRECT2D=0)
+
+# Copy-lane encoding pin (t_73048665): the frozen copy carries em/en dashes as
+# UTF-8 bytes in these sources. Without an explicit /utf-8, MSVC interprets the
+# UTF-8 source bytes through the ANSI codepage and the string literals arrive
+# mojibake at runtime (V1 byte-equality gates fail). Pin both the plugin and
+# the U4 probe executables.
+target_compile_options(equinox-dpeq-plugin PRIVATE /utf-8)
+target_compile_options(eqx-u4-probe PRIVATE /utf-8)
