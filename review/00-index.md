@@ -52,6 +52,15 @@ confirmed root causes (P-3/P-4/P-5/P-6), and zero GUI verification capability (P
 7. `02-analysis/card-map.md` — the 9 fix cards, ordering, dependency chain
 8. `03-dossiers/evidence.md` — raw run outputs + probe output + code excerpts with line numbers
 
+## Follow-on lanes (post-D1, 2026-11-05)
+
+- **Control-applicability UX lane — consolidated decision record & acceptance spec:**
+  `control-applicability/00-index.md` → `01-record.md` (CA1–CA10, capability
+  boundary + Q degree-of-freedom gate) → `02-acceptance-spec.md` (AC-B/H/C/M/F/U/A,
+  normative for the implementation card). Consolidates `dim-reason-cue/`,
+  `q-slope-coupling-cue/`, `flat-tilt-single-dial/` and the U4 26-state gate
+  (t_887cc11b).
+
 ## SOURCES
 
 - `C:/Users/ngrod/equinox-dpeq/HANDOFF.md` — project record: verified build state, 3 OPEN UI issues
