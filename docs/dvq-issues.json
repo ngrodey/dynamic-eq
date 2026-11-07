@@ -1,42 +1,12 @@
 [
   {
     "n": 1,
-    "title": "HEAD build gap: pristine 1642c80 cannot link 8/12 test suites or the VST3 binary",
-    "severity": "high",
-    "evidence": "build-verify-release_ptarget.log (LNK1120 x8 Editor-consuming suites); CMakeLists.txt:52-53 at 1642c80 lists BandListPanel (dead refs) and omits tracked src/Plugin/BandTabStrip.cpp (tracked since 3cf4fdf; Editor.h:13 includes BandTabStrip.h); tests/D1ReproProbe.cpp present but no CMake target",
-    "repro": "git archive --format=tar 1642c80 | tar -x -C /tmp/x && cd /tmp/x && cmake -S . -B b && cmake --build b --config Release && cmake --build b --config Release --target eqx-processor-tests",
-    "expected": "Pristine HEAD checkout configures, builds the VST3 plugin, and links all 12 test suites",
-    "actual": "Plugin/4 non-Editor suites build; all Editor-consuming suites fail LNK1120; VST3 target unbuildable; seed-HEAD archive overlay with ONLY the uncommitted CMakeLists plumbing hunk links 13/13 and batteries pass (12/13 behavioral-green, 13th path-fragile) — defect is plumbing, not DSP/UI content",
-    "recommended_profile": "platform-engineer"
-  },
-  {
-    "n": 2,
-    "title": "Canvas-write parity gate (t_8af305da CD-1..CD-13) exists only uncommitted; HEAD drag path ungated",
+    "title": "t_32e041d9 Auto-Gain spectral re-arm has no committed regression test at HEAD (fix behavior verified only by scratch probe)",
     "severity": "medium",
-    "evidence": "src/Plugin/EQDisplay.cpp:788 at 1642c80 (grab(\"freq\")/grab(\"gain\") unconditional); dirty tree: M EQDisplay.cpp +164 / EQDisplay.h +65, M FilterTests.cpp +148, ?? tests/canvas_write_parity_probe.cpp (69-check parity probe, card-reported 69/69 green on working tree)",
-    "repro": "git show 1642c80:src/Plugin/EQDisplay.cpp | grep -n 'grab(\"freq\")'; git status --porcelain -- src/Plugin/EQDisplay.cpp tests/canvas_write_parity_probe.cpp",
-    "expected": "CD-1..CD-13 applicability-gated canvas writes + parity probe committed at HEAD",
-    "actual": "Implementation and probe live only in the uncommitted working tree (card's own lane convention left them for the acceptance commit); ungated writes remain at HEAD",
-    "recommended_profile": "platform-engineer"
-  },
-  {
-    "n": 3,
-    "title": "AC-H4 gate false-fails outside the gui-harness cwd (hardcoded probe path)",
-    "severity": "medium",
-    "evidence": "tests/u4_context_groups_probe.cpp:1093 (ifstream on .worktrees/gui-harness/build/_deps/juce-src/modules/juce_gui_basics/windows/juce_TooltipWindow.cpp); overlay battery runs: 'FAIL AC-H4' + 'U4 probe: 1 failure(s)' both configs from any other root",
-    "repro": "cd <fresh-worktree> && <build>/Release/eqx-u4-probe.exe .   # AC-H4 fails; cd repo-root-with-.worktrees/gui-harness && same exe -> 'U4 probe: 0 failure(s)'",
-    "expected": "Probe resolves the JUCE source dir from its own build (FetchContent location) or resolves the guard behaviorally; passes from any valid cwd",
-    "actual": "Static path scan silently false-fails when the hardcoded worktree is absent; guard rule itself verified present at juce_TooltipWindow.cpp:164 in both fetched JUCE trees (behavior green; gate not portable to CI/fresh worktrees)",
-    "recommended_profile": "platform-engineer"
-  },
-  {
-    "n": 4,
-    "title": "review/evidence PNG golden drift in main tree (u4_s*/u5_a*/u3b_s5/qsc) awaiting intentional rebase",
-    "severity": "low",
-    "evidence": "git status --porcelain -- review/evidence (6 M PNGs); t_8af305da stash drill: HEAD-only tree regenerates the committed goldens byte-identical => drift is introduced by the uncommitted parity impl, environment-clean",
-    "repro": "git stash && <battery run> && git status --porcelain -- review/evidence   # goldens regenerate identical; git stash pop",
-    "expected": "Goldens rebased deliberately (one 'gate-' commit) at acceptance of the canvas-parity lane",
-    "actual": "Drifted goldens sit dirty alongside the parity implementation; unaddressed before merge they would silently mask future golden mismatches",
+    "evidence": "grep 't_32e041d9' tests/ empty at d23361d; tests/FilterTests.cpp section markers end at 19 (no 20); dirty main tree carries M tests/FilterTests.cpp with the uncommitted section-20 re-arm hunk; review/evidence/_run_dvq2_autogain_probe.txt — scratch probe vs pure HEAD sources: 0 failures (trim tracks 2->12->-8 dB program, re-arms 4.32 dB on retune jump, releases on disable)",
+    "repro": "git archive --format=tar d23361d | tar -x -C X && cd X && grep -rn 't_32e041d9' tests/ ; git status --porcelain -- tests/FilterTests.cpp (worktree M)",
+    "expected": "HEAD-committed FilterTests section covering spectralEngagementGain/autoGainTrimDb re-arm + disable release (the t_32e041d9 lane's own section-20 test) so the verified behavior is regression-protected",
+    "actual": "Behavior present and green vs HEAD (probe 0 failures + Test 11 spectral-through-processor rows green), but no committed test exists at HEAD — future edits can silently re-break the re-arm",
     "recommended_profile": "platform-engineer"
   }
 ]

@@ -1,0 +1,13 @@
+  gain=   2.00 dB -> autoGainTrimDb=  -1.1443 dB
+  gain=  12.00 dB -> autoGainTrimDb=  -7.0956 dB
+  gain=  -8.00 dB -> autoGainTrimDb=   4.7008 dB
+ok    A spectral gain programme moves autoGainTrimDb   got=18.8919
+  retune 200 Hz -> 8 kHz: trim    2.4329 ->    0.3975 dB
+ok    B retune re-arms spectral curve trim             got=-2.0353
+  Q 1 -> 12: trim    0.3975 ->    0.2053 dB
+ok    C spectral-Q retune re-arms trim                 got=-0.1922
+  after disableBand: trim   -0.0000 dB
+ok    D disabled spectral band releases trim           got=-0.0000
+ok    E auto gain trim non-zero for boosted spectral band got=-1.8249
+ok    E cached trim stable when nothing changed        got=0.0000
+PROBE: 0 FAILURES
