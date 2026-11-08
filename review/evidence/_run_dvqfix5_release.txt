@@ -1,0 +1,57 @@
+FIX-DVQ-5 Release battery capture (kanban t_ed355f62)
+HEAD drilled: 44354eeb5d8f716d61216c52e6dd2cc0eeb5ec97 (dvqfix-5 test commit on 7d9a7b2; `git archive` taken at this HEAD). Note: concurrent golden-lane commits 364f786 + 996d418 (card t_dab6bf2b; docs/.gitignore/review-evidence-PNG only) landed on main during the drill; verified git diff 44354ee..HEAD over src/ tests/ CMakeLists.txt == 0 files and HEAD tests/FilterTests.cpp blob still 601154668964f8f4e65c5b5d7833499168eb92c2, so this drill exactly covers the current HEAD's build content.
+Tree: pristine `git archive HEAD` extracted to C:/Users/ngrod/dvqfix5/rel/src (working tree NOT built; main-tree dirty files — tests/FilterTests.cpp now committed, foreign CMakeLists comment-revert left untouched)
+Build: fresh CMake configure exit 0 (generator: Visual Studio 17 2022, MSVC 19.35.32217.1); full Release build exit 0, 0 error/LNK lines, 14/14 test targets linked + VST3 artifact
+VST3: 6906880 B  sha256=bbaeecafa987e38edc534746506bf58e67ae53c37366e4eb62c54f3fdb02d629
+Battery: 2 full runs x 14 suites from CI-neutral cwd = archive-tree root (no repo-root build/ or .worktrees fallback available)
+Manifest (exit codes + stdout sha12 recorded per-suite during the run):
+SUITE=eqx-analyzer-tests RUN=1 EXITCODE=0 STDOUT_SHA12=caa77cd8e84a FAIL_LINES=0
+SUITE=eqx-cd-probe RUN=1 EXITCODE=0 STDOUT_SHA12=258aac9ac2e7 FAIL_LINES=0
+SUITE=eqx-d1-probe RUN=1 EXITCODE=0 STDOUT_SHA12=55bd751ef8dd FAIL_LINES=0
+SUITE=eqx-gui-tests RUN=1 EXITCODE=0 STDOUT_SHA12=1205d8362854 FAIL_LINES=0
+SUITE=eqx-processor-tests RUN=1 EXITCODE=0 STDOUT_SHA12=e285a3ec78bf FAIL_LINES=0
+SUITE=eqx-shelf-q-probe RUN=1 EXITCODE=0 STDOUT_SHA12=82512e8fbc76 FAIL_LINES=0
+SUITE=eqx-spectral-probe RUN=1 EXITCODE=0 STDOUT_SHA12=a5ab7812ae63 FAIL_LINES=0
+SUITE=eqx-tests RUN=1 EXITCODE=0 STDOUT_SHA12=13ce6743bc1a FAIL_LINES=0
+SUITE=eqx-u2-probe RUN=1 EXITCODE=0 STDOUT_SHA12=5f8214e03295 FAIL_LINES=0
+SUITE=eqx-u2b-probe RUN=1 EXITCODE=0 STDOUT_SHA12=81353f7a00a6 FAIL_LINES=0
+SUITE=eqx-u3-probe RUN=1 EXITCODE=0 STDOUT_SHA12=7db986f3c466 FAIL_LINES=0
+SUITE=eqx-u3b-probe RUN=1 EXITCODE=0 STDOUT_SHA12=52f6251b43fa FAIL_LINES=0
+SUITE=eqx-u4-probe RUN=1 EXITCODE=0 STDOUT_SHA12=ab8e83f4a2d6 FAIL_LINES=0
+SUITE=eqx-u5-probe RUN=1 EXITCODE=0 STDOUT_SHA12=c092b834cb7b FAIL_LINES=0
+SUITE=eqx-analyzer-tests RUN=2 EXITCODE=0 STDOUT_SHA12=caa77cd8e84a FAIL_LINES=0
+SUITE=eqx-cd-probe RUN=2 EXITCODE=0 STDOUT_SHA12=258aac9ac2e7 FAIL_LINES=0
+SUITE=eqx-d1-probe RUN=2 EXITCODE=0 STDOUT_SHA12=55bd751ef8dd FAIL_LINES=0
+SUITE=eqx-gui-tests RUN=2 EXITCODE=0 STDOUT_SHA12=1205d8362854 FAIL_LINES=0
+SUITE=eqx-processor-tests RUN=2 EXITCODE=0 STDOUT_SHA12=e285a3ec78bf FAIL_LINES=0
+SUITE=eqx-shelf-q-probe RUN=2 EXITCODE=0 STDOUT_SHA12=82512e8fbc76 FAIL_LINES=0
+SUITE=eqx-spectral-probe RUN=2 EXITCODE=0 STDOUT_SHA12=a5ab7812ae63 FAIL_LINES=0
+SUITE=eqx-tests RUN=2 EXITCODE=0 STDOUT_SHA12=13ce6743bc1a FAIL_LINES=0
+SUITE=eqx-u2-probe RUN=2 EXITCODE=0 STDOUT_SHA12=5f8214e03295 FAIL_LINES=0
+SUITE=eqx-u2b-probe RUN=2 EXITCODE=0 STDOUT_SHA12=81353f7a00a6 FAIL_LINES=0
+SUITE=eqx-u3-probe RUN=2 EXITCODE=0 STDOUT_SHA12=7db986f3c466 FAIL_LINES=0
+SUITE=eqx-u3b-probe RUN=2 EXITCODE=0 STDOUT_SHA12=52f6251b43fa FAIL_LINES=0
+SUITE=eqx-u4-probe RUN=2 EXITCODE=0 STDOUT_SHA12=ab8e83f4a2d6 FAIL_LINES=0
+SUITE=eqx-u5-probe RUN=2 EXITCODE=0 STDOUT_SHA12=c092b834cb7b FAIL_LINES=0
+TOTAL nonzero-exits+fail-lines: 0
+Determinism: run1==run2 stdout byte-identical x14 (identical STDOUT_SHA12 per suite)
+Cross-config: eqx-tests stdout sha12 13ce6743bc1a identical in Release and Debug (section-20 output identical both configs); analyzer/cd/d1/processor/shelf-q/spectral/u2/u2b/u3/u5 also Release==Debug
+Section 20 (Auto-Gain spectral re-arm, t_32e041d9): 17 ok rows, 0 fails, tail:
+ok    spectral curve follows param change in one updateAutoGain (0.0000 dB)
+ok    auto gain sees spectral band gain programme >=1 dB (1.7417 dB)
+ok    net trim follows the dial (was 0.0000 in probe19) (0.4627 dB)
+ok    AsymBell trim follows like Bell control          (1.7417 dB)
+ok    LowShelf control matches probe19 reference 5.27  (5.2788 dB)
+ok    retuned spectral band matches model              (0.0000 dB)
+ok    auto gain sees spectral band retune >=1 dB       (4.5695 dB)
+ok    dyn spectral band fully engaged on sustained tone (1.0000 dB)
+ok    member curve == engine taps at live e            (0.0000 dB)
+ok    e=0.5 blend follows gain change (not frozen)     (9.5083 dB)
+ok    e=0.5 blend restores original after retune       (0.0000 dB)
+ok    trim == -composite integral (dynamic)            (-0.6623 dB)
+ok    dynamic spectral band moves auto gain            (2.9681 dB)
+eqx-tests: ALL TESTS PASSED (152 ok rows); eqx-cd-probe: 69 ok rows / OVERALL: ALL PASS; U4 probe: 0 failure(s) incl. AC-H4 tooltip-rule ok (resolved from own FetchContent _deps tree)
+Goldens: the six rebased review/evidence goldens in the drill tree (rel/src and dbg/src) remain byte-identical to their HEAD blobs (git hash-object: u4_s1 1e5d9660c8c9, u4_s2 8b8d4b7dc0e1, u4_s3 ebc4b0c66cdf, u4_s4 cad0176bfee2, u6b_r9_sel f5968c344f29, u6b_r9_unsel 143f8443c7b6) — this battery did not re-render captures into review/evidence; main-tree 12 drift PNGs are issue 2 (low), out of this card's scope
+Contract: no GUI/Reaper; installed VST3 bundle untouched (drill binaries under /c/Users/ngrod/dvqfix5 only)
+Scratch: /c/Users/ngrod/dvqfix5 (rel/src+rel/build/Release, dbg/src+dbg/build/Debug, bat_rel/run1+run2 per-suite stdout/stderr, cfg_rel.log, build_rel.log, battery_rel.log, run_battery.sh)
+Captured 2026-11-08 11:42 MST by @platform-engineer FIX-DVQ-5 run
