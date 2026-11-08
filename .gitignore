@@ -7,6 +7,67 @@ out/
 # Logs
 *.log
 
+# Transient battery/gate run logs + completion markers (FIX-DVQ-6 golden contract;
+# see docs/dvq-verify.md "Golden contract"). Tracked evidence files are unaffected;
+# deliberate evidence under these names requires `git add -f` or a non-underscore name.
+review/evidence/_run_*.txt
+review/evidence/_gate_*
+review/evidence/_dvqrel_*
+review/evidence/_build_gate_*
+review/evidence/_gw*_done
+review/evidence/*.bak-*
+review/evidence/dvq-gate-consumed
+
+# Quarantine (t_dab6bf2b): battery-written capture variants and pre-existing foreign
+# one-offs parked so the review/evidence porcelain gate stays clean. None of these
+# are goldens (only tracked review/evidence PNGs are goldens - see docs/dvq-verify.md S6).
+# An owning lane promotes one by unignoring it + git add in its acceptance commit.
+review/evidence/docked_editor_1600x760.png
+review/evidence/docked_editor_720x420.png
+review/evidence/docked_menu_hue_15khz.png
+review/evidence/docked_menu_hue_30hz.png
+review/evidence/u2_panel_after_strip_drag.png
+review/evidence/u2_panel_docked_static.png
+review/evidence/u4_s5_lowcut_static_6oct.png
+review/evidence/u4_s6_lowcut_dynamic_6oct.png
+review/evidence/u4_s7_spectral_bell_static.png
+review/evidence/u4_s8_spectral_bell_dynamic.png
+review/evidence/u4_s9_notch_static.png
+review/evidence/u4_s9_tiltshelf_static.png
+review/evidence/u4_s10_flattilt_static.png
+review/evidence/u4_s10_notch_dynamic.png
+review/evidence/u4_s11_lowshelf_static.png
+review/evidence/u4_s12_lowshelf_static_6oct.png
+review/evidence/u4_s13_lowshelf_dynamic.png
+review/evidence/u4_s14_lowshelf_dynamic_6oct.png
+review/evidence/u4_s15_highshelf_static.png
+review/evidence/u4_s16_highshelf_dynamic.png
+review/evidence/u4_s17_highshelf_static_6oct.png
+review/evidence/u4_s18_highshelf_dynamic_6oct.png
+review/evidence/u4_s18_highcut_static_6oct.png
+review/evidence/u4_s19_highcut_static.png
+review/evidence/u4_s20_highcut_dynamic.png
+review/evidence/u4_s21_highcut_static_6oct.png
+review/evidence/u4_s22_highcut_dynamic_6oct.png
+review/evidence/u4_s23_bandpass_static.png
+review/evidence/u4_s23_tiltshelf_static.png
+review/evidence/u4_s24_bandpass_dynamic.png
+review/evidence/u4_s24_tiltshelf_dynamic.png
+review/evidence/u4_s25_allpass_static.png
+review/evidence/u4_s25_flattilt_static.png
+review/evidence/u4_s26_allpass_dynamic.png
+review/evidence/u4_s26_flattilt_dynamic.png
+review/evidence/u4_s27_bandpass_static.png
+review/evidence/u4_s28_bandpass_dynamic.png
+review/evidence/u4_s29_allpass_static.png
+review/evidence/u4_s30_allpass_dynamic.png
+review/evidence/_zoom_hint.png
+review/evidence/_zoom_outgain.png
+review/evidence/u5_tab_strip_mock.html
+review/evidence/qsc_mock.html
+review/evidence/qsc_mock.png
+review/evidence/dvq-baseline.txt
+
 # Scratch artifacts (manual repro/probe .cpp files at repo root)
 scratch_*.cpp
 

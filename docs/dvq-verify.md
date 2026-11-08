@@ -51,7 +51,7 @@ Compiled from gate/regression/conformance parent outputs (t_d2da23f9, t_62d03b3b
 1. t_32e041d9 section-20 regression test still an uncommitted worktree hunk — medium issue open in docs/dvq-issues.json; commit to make the guard durable.
 2. t_9d114a02 spectral-Q-window guard lives in review-side probe41, not the gate battery — promote to eqx-tests.
 3. t_6cc756a8 archived with no landed commit; partial behavior landed via 694937b (guards green) — needs explicit disposition: accept 694937b as covering B3 intent, or re-scope the unproven bin-interpolation half.
-4. 12 review/evidence capture PNGs re-dirty after every battery run at 45fda42 (no byte-compare in harness) — routed as low issue 2 in docs/dvq-issues.json: rebase deliberately or declare non-golden.
+4. 12 review/evidence capture PNGs re-dirty after every battery run at 45fda42 (no byte-compare in harness) — routed as low issue 2 in docs/dvq-issues.json: rebase deliberately or declare non-golden. RESOLVED 2026-11-08 via disposition A (rebase 364f786 + golden_check gate step) — see §6 addendum.
 5. Citation fix vs attempt 2: NOTE-FOLLOW relock Test 15/15b rows are in ProcessorTests.cpp, not FilterTests.
 
 ## §5 Verdict
@@ -64,3 +64,18 @@ Gate GREEN both configs (14/14 + 14/14 suite exits 0; 1103 ok checks each; 0 FAI
 - review/regression-coverage-t013e4837/00-index.md — §2 matrix (t_013e4837).
 - review/probe-design-conformance/00-index.md + 01-evidence-grounding.md — §3 table (t_15c685ef).
 - Live re-verification this run (t_0af3100b): git rev-parse/status, git hash-object blobs, sha256sum of the Release .vst3, ok/FAIL/EXITCODE recounts on both battery logs.
+
+## §6 Golden contract addendum — FIX-DVQ-6 disposition (2026-11-08, card t_dab6bf2b; supersedes flag §4.4)
+
+Disposition A (deliberate rebase) executed. Rebase commit 364f786246e51a0f55e690cde24ac117370352c2 (parent 7d9a7b2): the twelve drifting gui-capture goldens (auto_range_* x3, b1fix_* x2, u1_* x5, u3_display_* x2) rebased to the deterministic render set of the committed environment; per-class byte deltas (all visual, zero behavioral) recorded in the commit message: stale Oct blobs from 5ee66fd/694937b vs 3cf4fdf (U5/U7 redesign: docked BandTabStrip + Segoe UI typography - the redesign itself left the regenerated PNG churn uncommitted), 1642c80 (U4 dial chrome), 888605e (canvas-write parity rewrite of src/Plugin/EQDisplay.{h,cpp} paint).
+Determinism drill: aggregate sha256 over the 12 PNGs identical across 45fda42 battery bytes, fresh Release runs x2 (stdout byte-identical) and Debug run x1 (7e309e6f055be6bc...).
+
+Acceptance at new HEAD 364f786: Release battery 14/14 EXITCODE=0, 1103 ok checks, 0 FAIL (review/evidence/_run_gw6r_*.txt); Debug battery 14/14 EXITCODE=0, 1103 ok checks, 0 FAIL, all acceptance markers green (_run_gw6d_*.txt). After both batteries: zero modified rows under review/evidence; git diff HEAD -- review/evidence PNGs clean.
+
+Contract now (all 54 tracked review/evidence PNGs are goldens):
+- HEAD == environment (b59bc1ff) re-established and mechanically gated: scripts/golden_check.bat runs after every full battery (both configs); exit 0 = all tracked review/evidence goldens byte-match HEAD; exit 1 = real golden regression. A genuine rendering change must land with its own deliberate rebase commit naming each byte-delta class (precedents b59bc1f, 364f786) - undeclared drift is no longer tolerated.
+- Regenerated captures continue to be written in place under review/evidence/ (battery cwd) by the harness/probe suites - they are byte-compared against HEAD blobs, never relocated. No PNG was untracked; disposition B was not chosen.
+- Transient battery/gate run logs (_run_*.txt, _gate_*, _dvqrel_*, _build_gate_*, _gw*_done, *.bak-*) are gitignored so the porcelain gate stays clean; already-tracked evidence logs are unaffected; deliberate durable evidence takes a non-underscore name or git add -f. Battery-written capture variants of the current probe state-matrices (u4_s5..s30 renames, u2_panel_docked_*/after_strip_drag, docked_editor_*/menu_hue_*) and pre-existing foreign one-offs (qsc_mock.*, u5_tab_strip_mock, _zoom_*, dvq-baseline.txt, dvq-gate-consumed) are parked in an explicit per-file quarantine block in .gitignore — they are NOT goldens (only tracked review/evidence PNGs are); an owning lane promotes any of them by unignoring + git add in its acceptance commit. Net effect: git status --porcelain -- review/evidence is fully empty after a double-config battery.
+- Hardening scope kept trivial per card: byte-compare is a gate step (git diff --quiet over review/evidence/*.png in scripts/golden_check.bat), not a tests/ harness code change - src/ and tests/ untouched.
+
+SOURCES (§6): docs/dvq-issues.json issue-2 disposition fields; git log 364f786 (full byte-delta-class message + 12 rebased blob sha256 prefixes); review/evidence/_run_gw6r_*.txt + _run_gw6d_*.txt (acceptance batteries @ 364f786); scripts/golden_check.bat; determinism drill stdout captures (release/gui_run1-2, debug/gui_run3, aggregate sha 7e309e6f055be6bc...).

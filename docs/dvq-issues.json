@@ -17,6 +17,9 @@
     "repro": "run the 14-suite battery at HEAD 45fda42, then git status --porcelain -- review/evidence (12 M rows) ; git diff --stat HEAD -- review/evidence",
     "expected": "Either committed goldens byte-match battery regeneration at HEAD (per the b59bc1ff contract), or the capture PNGs are explicitly declared non-golden so they no longer masquerade as regression signal",
     "actual": "12 tracked goldens drift after every battery run; harness exit codes cannot detect a real golden regression because comparison is absent and the baseline is already mismatched",
-    "recommended_profile": "platform-engineer"
+    "recommended_profile": "platform-engineer",
+    "disposition": "A - deliberate rebase (card t_dab6bf2b, 2026-11-08)",
+    "disposition_commit": "364f786246e51a0f55e690cde24ac117370352c2",
+    "disposition_note": "12 gui-capture goldens rebased to the deterministic render set of the committed environment (deltas all visual: 3cf4fdf UI redesign churn that the redesign itself left uncommitted, 1642c80 U4 dial chrome, 888605e EQDisplay canvas parity rewrite; behavioral values identical to capture day). Acceptance double-config batteries at 364f786: 14/14 exit0 + 1103 ok each, review/evidence goldens byte-match HEAD after both. Post-battery byte-compare gate step scripts/golden_check.bat added (exit 1 on golden mismatch); contract updated in docs/dvq-verify.md S6."
   }
 ]
