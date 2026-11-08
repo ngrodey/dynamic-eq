@@ -1,53 +1,66 @@
-# DVQ Dynamic EQ full-functionality verification vs design — @verifier t_ff05b75e (attempt 2, 2026-11-07)
+# DVQ Dynamic EQ verification report — @verifier t_0af3100b (attempt 3, 2026-11-07)
+Compiled from gate/regression/conformance parent outputs (t_d2da23f9, t_62d03b3b, t_b229b2e2, t_013e4837, t_15c685ef); every anchor below live-verified against the raw logs this run. Supersedes the attempt-2 report (stale baseline d23361d; backup: /tmp/dvq-verify-attempt2-backup.md). No fixes made; src/, tests/, CMakeLists.txt and the installed VST3 bundle untouched.
 
-## §0 Baseline
-- HEAD = d23361dba66b794168495d8b5b8f7c5e2f816095 (main, 2026-11-06 15:06 'dvqrg-' regate docs commit atop b59bc1f; supersedes seed 1642c80 after the DVQ fix wave a6a05a1/888605e/bf4b00f/b59bc1f — all four attempt-1 issues closed).
-- Dirty tracked files (report-only, not mine to commit): M CMakeLists.txt (lane residue — uncommitted revert of the dvqfix-1 comment/target plumbing text vs the committed version; per platform-engineer heads-up), M tests/FilterTests.cpp (t_32e041d9 section-20 test hunk left uncommitted by its lane). Untracked: build dirs, probe scratch, evidence PNGs, review logs.
-- All gate builds from pristine `git archive d23361d` trees (C:/Users/ngrod/dvq2/src, C:/Users/ngrod/dvq2/src-d) per the regate heads-up — the worktree copy was deliberately NOT used.
+## §0 Baseline (re-verified live 2026-11-07)
+- HEAD 45fda4281e396717687134325c6ac5e9733c6758 (main, tree 2f59d82); prev gate b59bc1ff is a verified ancestor (review/evidence/dvq-baseline.txt).
+- Built revision = HEAD + dirty worktree: M CMakeLists.txt (comment-only) + M tests/FilterTests.cpp (+148-line section-20 t_32e041d9 test). Worktree blobs re-hashed this run: b0c0e49b99861403efcc328de0b0ef10c528f9d1 / 601154668964f8f4e65c5b5d7833499168eb92c2 — exact match to the baseline record; nothing staged.
+- Porcelain now 156 entries (15 M + 141 ??, incl. this report file); the 12 extra M entries are gate-capture review/evidence PNGs (byte-changed, verified via git diff --stat) — src/ and tests/ deltas remain the two baseline files.
 
-## §1 Gate (mirrors B2-GATE)
-- Attempt 1 configure (both configs): FAILED — worker environment exported `RC=0`, breaking the fresh CMake configure (env pollution in the dispatch shell; infrastructure observation, not a repo defect). Logs: dvq2/logs/cfg_{release,debug}.log.
-- Attempt 2 (max 2 reached): `unset RC` + `cmake --fresh`, VS2022/MSVC 19.35, JUCE 9.0.4 FetchContent: Release exit 0 (0 error/LNK lines, 14/14 suites linked); Debug exit 0 (0 error/LNK lines, 14/14). Build dirs: build-verify-release / build-verify-debug. Logs: dvq2/logs/{cfg,build}_{release,debug}2.log.
-- Battery both configs from each archive root (14 suites; per-suite invocation — runtests.{ps1,bat} hardcode single-suite ./build paths, no edits made): Release 14/14 exit 0, 0 FAIL lines; Debug 14/14 exit 0, 0 FAIL lines. Evidence: review/evidence/_run_dvq2_release.txt, _run_dvq2_debug.txt.
-- Suites: eqx-tests ALL TESTS PASSED; analyzer ALL PASSED; processor ALL PROCESSOR TESTS PASSED; spectral-probe impulse@768; d1 ACCEPTANCE: PASS (0 cell failures, ripple 2.86 dB); shelf-q ALL CRITERIA; u2/u2b/u3/u3b/u4/u5 each 0 failure(s); gui OVERALL core + extended PASS (B1FIX 7, AUTO-RANGE 17+21 checks); cd-probe OVERALL: ALL PASS (69 checks, CD-A..CD-H), idle render byte-identical to baseline.
-- Release VST3: C:/Users/ngrod/dvq2/src/build-verify-release/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3/Contents/x86_64-win/equinox-dpeq-plugin.vst3 — 6,906,880 B, sha256 78e0d583231a520c370f6dc60724c1161abc13ab0a32c1e9bb98a0c627360eb7 (hash build-path dependent; byte-size matches the dvqfix-1 manifest artifact).
-- u4 AC-H4 portability (attempt-1 issue 3): probe passed from the fresh archive cwd — closed at HEAD. Goldens: cd-probe CD-H byte-identical + main-tree review/evidence porcelain unchanged by these runs — closed.
+## §1 Gate results (both configs, identical revision)
+- Release battery t_62d03b3b (review/evidence/_run_dvq_release.txt + _dvqrel_*.txt): fresh build-verify-release (VS2022); 14/14 suites EXITCODE=0 re-counted this run; rollup 0 FAIL lines, 1103 ok checks; gui OVERALL: PASS.
+- Debug battery t_b229b2e2 (review/evidence/_run_dvq_debug.txt, 1527 lines): BATTERY_SUMMARY suites=14 exit0=14 fail_lines=0; `^ok` re-counted 1103 this run; markers ALL TESTS/ANALYZER/PROCESSOR PASSED, gui OVERALL: PASS, d1 ACCEPTANCE: PASS (0 cell failures), cd-probe OVERALL: ALL PASS, SHELF-Q PROBE: ALL CRITERIA PASSED.
+- Release VST3 binary (6,906,880 B) at build-verify-release\equinox-dpeq-plugin_artefacts\Release\VST3\equinox-dpeq-plugin.vst3\Contents\x86_64-win\equinox-dpeq-plugin.vst3 — sha256 b4b477866945b634ea468c7bca1c1e548a71e8cde9acd8569f66023f5904f7db (recomputed this run; matches log record).
+- Blocked build logs (all recovered, final gates green): Release configure attempt 1 exit 1 — worker env exported RC=0, poisoned CMakeDetermineRCCompiler (build-verify-release_cfg.log; attempt 2 `unset RC` exit 0). Release battery driver attempt 1 swallowed manifest echo lines (cmd digit-before->> parse bug; rerun as attempt 2, _dvqrel_manifest.txt). Debug in-run `git -C` used an MSYS path unreadable by native git — repaired post-run (log header note).
 
-## §2 Regression checklist (all citations from the pristine-HEAD battery, both configs exit 0 unless noted)
-| card | verdict | test / evidence |
+## §2 Regression coverage — 16 GREEN / 1 MISSING-TEST / 0 RED (t_013e4837; anchors into _run_dvq_debug.txt)
+| card | verdict | test name (evidence) |
 |---|---|---|
-| t_02fa5d52 | GREEN | eqx-processor-tests Test 9 (P-1 disable last spectral band → zero residual boost) + eqx-tests spectral-disable row (3.4001→1.0000) |
-| t_32123882 | GREEN | eqx-processor-tests Test 10 (P-2: latency 0 bypassed / 768 while spectral active / 0 after disable); spectral impulse@768 |
-| t_c8244fb9 | GREEN | eqx-processor-tests Test 11 spectral state round-trip (+6 dB @200, auto-track pitch, latency 768), Test 13 MIDI tracking, Test 14 side-chain routing |
-| t_dab460e0 + t_aae5825d | GREEN | root cause landed via t_3c4111c8 lane: eqx-analyzer-tests floor rows (-120 dB) + analyzer 300 Hz/12 kHz peak detection + gui B1FIX group |
-| t_def0174f | GREEN | eqx-gui-tests "B1FIX analyzer floor paint + range-default coverage (t_3c4111c8): PASS (7 checks, 0 failed)" |
-| t_777acb1e | GREEN | eqx-gui-tests "OVERALL core acceptance … + B1FIX: PASS (0 failed core checks)" + analyzer floor gate |
-| t_6cc756a8 | GREEN | gui AUTO-RANGE window 17 checks + AUTO-RANGE high-frequency coverage 21 checks + wash rows green both configs |
-| t_07089206 | GREEN | eqx-tests "cut Q: dial live (12.69 dB)" + "shelf Q live: Low 12dB/oct Q1->Q12 >=3 dB (17.70 dB)"; shelf-q ALL CRITERIA; u4 s9–s26 shelf/cut static+dynamic rows 0 failures |
-| t_2d6c6fa5 | GREEN | eqx-tests Test 15 relock + Test 15b drift relock (ALL TESTS PASSED) + processor "D2 sweep note-follow tracked pitch" (369.9/698.7 Hz ±2%) |
-| t_30706543 | GREEN | eqx-d1-probe committed at HEAD: "ACCEPTANCE: PASS (0 cell failures)", ripple min 0.69/max 2.86 dB; blend vs ideal 0.5057 dB |
-| t_929da0ce | GREEN | processor "model curve == measured audio gain (1100 Hz: audio +5.69 dB, curve +5.69 dB)" + model-curve guard rows (Test 16) |
-| t_195e3eed | GREEN | Test 16/17 argmax kernel-peak guard rows green; u6b nodes-selected group in battery green |
-| t_9f12de9c | GREEN | CA9 Option B predicates live at HEAD (BandControls.h:159–178 typeUsesQ = slope>6 for shelf/cut, false for tilts); u4 veil matrix + live drags 0 failures; shelf Q live rows |
-| t_9d114a02 | GREEN | eqx-shelf-q-probe ALL CRITERIA PASSED (60/96 dB/oct shelf gain swing + sigma-clamp rows); eqx-tests shelf swing rows |
-| t_32e041d9 | MISSING-TEST | behavior verified vs pure HEAD by scratch probe (review/evidence/_run_dvq2_autogain_probe.txt, 0 failures: trim tracks 2→12→-8 dB program, re-arms 4.32 dB on retune jump, releases on disable) — but NO committed test at HEAD (grep 't_32e041d9' tests/ empty; FilterTests sections end at 19; section-20 hunk still uncommitted in worktree). Issue 1. |
-| t_8af305da | GREEN | eqx-cd-probe committed at HEAD (888605e): CD-A..CD-H 69 checks OVERALL: ALL PASS; EQDisplay.cpp:713–714/930–931 applicability-gated grabs (attempt-1 ungated :788 closed) |
+| t_02fa5d52 | GREEN | eqx-tests 'P-1 spectral path inactive after disable' (L190) |
+| t_32123882 | GREEN | eqx-tests 'P-2 latency 0/bypassed, 768 active, 0 after disable' (L192–195) |
+| t_c8244fb9 | GREEN | eqx-tests state-tree ×11 / round-trip / MIDI kernel / side-chain groups (L196–218) |
+| t_dab460e0 | GREEN | gui 'B1FIX analyzer floor paint + range-default coverage: PASS (7 checks, 0 failed)' (L457) |
+| t_aae5825d | GREEN | gui 'AUTO-RANGE window follows signal peak…: 17 checks' (L483) + 'AUTO-RANGE high-frequency coverage: 21 checks' (L516) |
+| t_def0174f | GREEN | gui B1FIX group incl. 'counterfactual: peak mapped off-canvas pre-clamp' (L446) |
+| t_777acb1e | GREEN | gate itself re-verified: 14/14 exit 0 double-config batteries |
+| t_6cc756a8 | MISSING-TEST (card lane) | B3 archived, NO B3 commit (card runs timed_out/blocked; docs/b2-gate.md:7). Correction this run: partial intent landed at HEAD via wp4-rev3 694937b ('less square' Catmull-Rom trace + notch fill; verified ancestor), guarded green — gui NOTCH-1..4 (DBG L479–482, REL gui L186–189) + AUTO-RANGE 17/21. B3's background-bin-interpolation contract unproven → disposition needed (§4.3) |
+| t_07089206 | GREEN | FilterTests cut-Q corner-invariant/live-Q/peak/bounded rows (L102–109) + veil 'all 11 dials veiled' (L819) |
+| t_2d6c6fa5 | GREEN | processor 'D2 note-follow tracked pitch' sweeps + 'D2 full 1..24 semitone sweep (24/24 rows)' (L220–260) |
+| t_30706543 | GREEN | FilterTests 'D1 @1031.25 Hz e=0.315 (was -24.70 dB comb null)' (L126) + d1-probe 'ACCEPTANCE: PASS (0 cell failures)' (L645) |
+| t_929da0ce | GREEN | 't_929da0ce model-curve guard suite (0 check(s) failed)' (L290) |
+| t_195e3eed | GREEN | Test16 [118,132] exception-guard rows 'pk 126.0, trk 110.0' (L279–282) |
+| t_9d114a02 | GREEN | battery shelf-Q rows (L138–147) + SHELF-Q PROBE ALL CRITERIA (L1406); spectral-Q-window acceptance = review-side probe41 (_run_t9d114a02_qdial_probe41_42.txt RESULT: PASS) |
+| t_9f12de9c | GREEN | 'shelf Q=1 == legacy cascade', 'shelf slope 6: Q sweep inert', 'tilt shelf stays Q-inert' (L136–149) + gui veil q->Q rows |
+| t_32e041d9 | GREEN | FilterTests §20 rows (L150–162) — uncommitted worktree test present in BOTH batteries; flag: commit it |
+| t_8af305da | GREEN | eqx-cd-probe CD-1..CD-13 'OVERALL: ALL PASS' (L1324), CD-H idle render byte-identical |
 
-## §3 Design conformance (intended → observed → verdict)
-| feature | intended (source) | observed (evidence @ d23361d) | verdict |
+## §3 Design conformance — 10/10 rows (t_15c685ef; DBG L=n → _run_dvq_debug.txt; REL → _run_dvq_release.txt + _dvqrel_*)
+| feature | intended (source) | observed (evidence) | verdict |
 |---|---|---|---|
-| Mode gating EQ/Dyn/EQ+Dyn | CA1/CA9 record (review/control-applicability/01-record.md); kGroupDynamics dyn-only (BandControls.h) | u4 17-state applicability probe 0 failures both configs; processor dyn-model disengaged=flat rows; gui U3-2 threshold-beats-Q row | PASS |
-| Band-type Q live/dead + Flat Tilt single dial | CA9 Option B (t_9f12de9c) + t_7d27ad5d UX record | predicates BandControls.h:159–178 (freq: not tilt types; gain: bell/shelf/FlatTilt; Q: slope>6, never tilts); u4 veil-boundary + live-drag rows 0 failures; cd CD-E2/E3/E5, CD-F2 | PASS |
-| Auto Gain accounts for spectral bands | t_32e041d9 design; BandBank.h specDirty_/updateAutoGain | scratch probe 0 failures vs pure HEAD; spectral gain-through-processor Test 11 green — but committed test missing (issue 1) | PASS (test gap §2) |
-| NOTE-FOLLOW relock tolerance | t_2d6c6fa5 (±1% relock; ±2% sweep) | Test 15/15b + D2 sweep 369.9/698.7 Hz within ±2% | PASS |
-| Latency display reflects spectral-path activity | t_32123882 (reported latency from spectral activity, not static 768) | Test 10 (P-2) headless contract: 0 bypassed / 768 active / 0 after disable; the numeric GUI label itself is UNVERIFIABLE_HEADLESS | PASS (headless contract); GUI label UNVERIFIABLE_HEADLESS |
-| Partially engaged spectral bands do not comb-cancel | t_30706543 (dry vs delayed kernel alignment) | Test 9 (P-1) engagement blend + d1 acceptance matrix 0 cell failures across engagement levels | PASS |
-| Display shows content 40 Hz–20 kHz | t_dab460e0/t_aae5825d (full log-axis coverage) | EQDisplay.cpp:12 axis 20 Hz–24 kHz; analyzer detects 300 Hz and 12 kHz peaks; B1FIX floor coverage 7 checks; pixel-level interactive display UNVERIFIABLE_HEADLESS | PASS (headless scope) |
-| Canvas drag writes gated by panel applicability mask (CD-1..CD-13) | t_8af305da parity table (review/canvas-drag-veil/00-index.md) | EQDisplay.cpp:713–714 lockedGestureBand + :930–931 gated grabs; cd probe 69/69 ALL PASS incl. CD-H idle render byte-identical | PASS |
-| State save/load round-trip preserves spectral settings | t_c8244fb9 | Test 11: spectral band state re-applied (+6 dB @200), auto-track pitch preserved, latency 768 restored; u2b persistence green | PASS |
+| Mode gating (veil mode-blind; only DYN group flips) | review/control-applicability CA-3 Option A | U4 per-state masks: static→dynamic delta = DYN bit only (bell 49→57, lowshelf@48 51→59); 30-state veil/dial equalities; DBG L814–1039, REL u4 360 ok | PASS |
+| Band-type Q live/dead | CA-9 Option B, src/Plugin/BandControls.h:166–172 typeUsesFreq/Gain/Q | mask bit-32 matches predicate every row; veil qDial drags inert (+0.0000); shelf-q C1–C5 ALL PASSED (DBG L1346–1406) | PASS |
+| Flat Tilt single dial | review/flat-tilt-single-dial D1/D4 — landed, not undecided | flatTilt masks 16/24 (GAIN-only live dial); FH1 selector = exact 71-char frozen sentence; veil-count 10==10 | PASS |
+| Auto Gain spectral accounting | docs/dvq-issues.json t_32e041d9 (specDirty_ re-arm) | §20 rows green both configs 'auto gain sees spectral band gain programme >=1 dB' (DBG L150–162 ≈ REL eqx-tests L143–154) | PASS (uncommitted-test caveat) |
+| NOTE-FOLLOW relock | dvq-verify regression 4 (±1% jumps, ±2% 24-semitone sweep); ProcessorTests.cpp (Test 15 ~L721) | 8× D2 jump rows want ±1%; 'D2 full 1..24 semitone sweep (24/24 rows)' green (DBG L260, REL processor L83) | PASS |
+| Latency display (spectral → 768/16 ms) | P-2 (t_32123882, HANDOFF.md) | engine 'P-2 bypassed 0 / active 768 reported / round-trip reported' green both configs (DBG L214–216) | PASS engine; GUI label UNVERIFIABLE_HEADLESS |
+| Spectral comb cancellation | dvq regression 12 (t_95064693 lineage); blend (1-e)·dry + e·wet (FilterTests.cpp:802) | 'no null deeper than 0.5 dB' (deepest -0.00), 'gain follows (1-e)*dry+e*wet' <0.5 dB; d1 ACCEPTANCE 0 cell failures (DBG L540–651) | PASS |
+| Display content 40 Hz–20 kHz | docs/b1-dpeq-range-diagnosis.md; EQDisplay.cpp:12 axis 20–24 kHz | low: analyzer +3.07 dB peak, floor-valued bins painted, B1FIX 300 Hz peak +26.4 dB; high: AUTO-RANGE 1k/2k/10k, 20 kHz corner drift <=2.3% (FilterTests.cpp:117) | PASS within harness coverage (endpoint boundary) |
+| Canvas drag CD-1..CD-13 mask | review/canvas-drag-veil records; EQDisplay.cpp:713–714,734,746,797–798 + BandControls.h single source | cd-probe groups A–H: veil drags inert, active drags move; 69 checks 'OVERALL: ALL PASS' (DBG L1253–1324, REL cd L71) | PASS |
+| State save/load spectral settings | t_c8244fb9 lineage, dvq-verify regression 11 | spectralAutoRelock 1.0000 / mix 0.3000 / gateWidth 10.0000 restored exact, 'spectral curve re-applied after load', latency 768 re-reported | PASS |
 
-## §4 Issues (machine-readable: docs/dvq-issues.json)
-1. MEDIUM — t_32e041d9 regression test still uncommitted: fix behavior verified at HEAD via scratch probe (0 failures), but no HEAD-committed test covers the auto-gain re-arm; the section-20 FilterTests hunk sits uncommitted in the worktree. Route: platform-engineer (acceptance commit).
+## §4 Flags / open items (no fixes, per scope)
+1. t_32e041d9 section-20 regression test still an uncommitted worktree hunk — medium issue open in docs/dvq-issues.json; commit to make the guard durable.
+2. t_9d114a02 spectral-Q-window guard lives in review-side probe41, not the gate battery — promote to eqx-tests.
+3. t_6cc756a8 archived with no landed commit; partial behavior landed via 694937b (guards green) — needs explicit disposition: accept 694937b as covering B3 intent, or re-scope the unproven bin-interpolation half.
+4. 12 review/evidence capture PNGs re-dirty after every battery run at 45fda42 (no byte-compare in harness) — routed as low issue 2 in docs/dvq-issues.json: rebase deliberately or declare non-golden.
+5. Citation fix vs attempt 2: NOTE-FOLLOW relock Test 15/15b rows are in ProcessorTests.cpp, not FilterTests.
 
 ## §5 Verdict
-Gate GREEN both configs (14/14 + 14/14, exit 0, 0 FAIL lines); 15/16 regression rows GREEN, 1 MISSING-TEST (t_32e041d9, behavior green); 9/9 conformance rows PASS (2 GUI-label rows UNVERIFIABLE_HEADLESS within PASS-scope rows); 1 MEDIUM issue → ORCHESTRATOR-ROUTED.
+Gate GREEN both configs (14/14 + 14/14 suite exits 0; 1103 ok checks each; 0 FAIL lines). Regression 16 GREEN / 1 MISSING-TEST (t_6cc756a8) / 0 RED. Conformance 10/10 PASS (GUI latency label UNVERIFIABLE_HEADLESS sub-item; display endpoint coverage boundary). Release binary sha256 b4b47786… independently recomputed this run. Open items routed to orchestrator: 2 issues (1 medium + 1 low) in docs/dvq-issues.json; 3 non-issue flags above.
+
+## SOURCES
+- review/evidence/dvq-baseline.txt — §0 baseline record (t_d2da23f9).
+- review/evidence/_run_dvq_release.txt + _dvqrel_*.txt + _dvqrel_manifest.txt — §1 Release battery (t_62d03b3b).
+- review/evidence/_run_dvq_debug.txt — §1/§2/§3 Debug battery, all line anchors (t_b229b2e2).
+- review/regression-coverage-t013e4837/00-index.md — §2 matrix (t_013e4837).
+- review/probe-design-conformance/00-index.md + 01-evidence-grounding.md — §3 table (t_15c685ef).
+- Live re-verification this run (t_0af3100b): git rev-parse/status, git hash-object blobs, sha256sum of the Release .vst3, ok/FAIL/EXITCODE recounts on both battery logs.
