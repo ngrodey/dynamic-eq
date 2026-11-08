@@ -989,6 +989,154 @@ int main() {
         }
     }
 
+    // ---- 20. spectral curve cache re-arms on parameter change (t_32e041d9) --
+    // Band::specDirty_ was only ever true from its member initialiser: after
+    // the first responseDb() the member curve of a spectral band was frozen at
+    // the params it was first built with, so Auto Gain (curveIntegralDb ->
+    // responseDb) and compositeResponseDb silently ignored every later change:
+    // AsymBell autoGainTrimDb moved 0.0000 dB over the 2->12->-8 dB programme
+    // below, while the Low Shelf control moved 5.27 dB total (probe19).
+    {
+        const double fHi = fs * 0.5 * 0.999;
+        auto integRef = [&](const BandParams& p) {
+            double a = 0.0;
+            for (int i = 0; i < 96; ++i)
+                a += bandResponseDb(p, 20.0 * std::pow(fHi / 20.0, i / 95.0), fs, 1.0);
+            return a / 96.0;
+        };
+        auto mkAg = [&](BandType t, double f, double g, double q) {
+            BandParams p{}; p.enabled = true; p.dynamic = false; p.type = t;
+            p.freq = f; p.gainDb = g; p.q = q; p.slopeDbOct = 12.0; p.asym = 1.0;
+            return p;
+        };
+        // drive a gain/freq/Q programme; assert member integral == analytic
+        // model after ONE updateAutoGain and record trim movement. NOTE the
+        // physics: Auto Gain is the log-frequency integral of the band, so a
+        // narrow Q8 bell swings only ~2 dB total over the 20 dB programme
+        // (probe19's "expected ~10 dB" is the peak reading, not the integral;
+        // the integral model parity assertion below is the strong one).
+        auto programme = [&](BandType t, const double freqs[], const double qs[],
+                             const double gs[], int n, double& total, double& net) {
+            BandBank bank; bank.init(fs); bank.autoGain = true;
+            BandParams p = mkAg(t, freqs[0], gs[0], qs[0]);
+            bank.setBandParams(0, p);
+            bank.updateAutoGain();
+            double prev = bank.autoGainTrimDb();
+            const double tFirst = prev;
+            total = 0.0; double worst = 0.0;
+            for (int i = 0; i < n; ++i) {
+                p.freq = freqs[i]; p.q = qs[i]; p.gainDb = gs[i];
+                bank.setBandParams(0, p);
+                bank.updateAutoGain();
+                worst = std::max(worst, std::fabs(bank.bands[0].curveIntegralDb() - integRef(p)));
+                const double t2 = bank.autoGainTrimDb();
+                total += std::fabs(t2 - prev);
+                prev = t2;
+            }
+            net = std::fabs(prev - tFirst);
+            return worst;
+        };
+
+        double tot = 0.0, net = 0.0;
+        const double f1[] = { 1000.0, 1000.0, 1000.0 };
+        const double q8[] = { 8.0, 8.0, 8.0 };
+        const double gg[] = { 2.0, 12.0, -8.0 };
+        double worst = programme(BandType::AsymBell, f1, q8, gg, 3, tot, net);
+        check(worst < 1e-9, "spectral curve follows param change in one updateAutoGain", worst, 0.0);
+        check(tot >= 1.0, "auto gain sees spectral band gain programme >=1 dB", tot, 1.0);
+        check(net > 0.4, "net trim follows the dial (was 0.0000 in probe19)", net, 0.46);
+
+        double totB = 0.0, netB = 0.0;
+        programme(BandType::Bell, f1, q8, gg, 3, totB, netB);
+        check(tot >= 0.9 * totB, "AsymBell trim follows like Bell control", tot, totB);
+
+        const double lsF[] = { 1000.0, 1000.0, 1000.0 };
+        double totL = 0.0, netL = 0.0;
+        programme(BandType::LowShelf, lsF, q8, gg, 3, totL, netL);
+        check(std::fabs(netL - 5.2655) < 0.05, "LowShelf control matches probe19 reference 5.27", netL, 5.2655);
+
+        const double rf[] = { 200.0, 400.0, 1000.0, 4000.0, 8000.0 };
+        const double rq[] = { 1.0, 1.0, 1.0, 1.0, 1.0 };
+        const double rg[] = { 6.0, 6.0, 6.0, 6.0, 6.0 };
+        double totR = 0.0, netR = 0.0;
+        worst = programme(BandType::AsymBell, rf, rq, rg, 5, totR, netR);
+        check(worst < 1e-9, "retuned spectral band matches model", worst, 0.0);
+        check(totR >= 1.0, "auto gain sees spectral band retune >=1 dB", totR, 1.0);
+
+        {   // dynamic spectral band (card criterion 4). NOTE: a pre-existing
+            // envelope-detector divergence (probe23: detector levelDb ramps
+            // ~+90 dB/0.17 s for a steady quiet sine on HEAD too) makes a
+            // sustained tone always saturate engagement at 1.0, so "e=0.5"
+            // is checked against the engine blend API directly and the
+            // member-curve identity at the live steady-state e=1.0.
+            BandBank bank; bank.init(fs); bank.autoGain = true;
+            BandParams p = mkAg(BandType::AsymBell, 1000.0, 6.0, 4.0);
+            p.dynamic = true; p.thresholdDb = -40.0; p.rangeDb = 12.0;
+            p.attackMs = 5.0; p.releaseMs = 50.0; p.peakRmsMix = 1.0;
+            bank.setBandParams(0, p);
+            {   std::vector<double> L, R;
+                const int n = int(fs * 1.0);
+                L.assign(size_t(n), 0.0); R.assign(size_t(n), 0.0);
+                double ph = 0.0; const double w = 2.0 * kPi * 1000.0 / fs;
+                for (int i = 0; i < n; ++i) { ph += w; L[size_t(i)] = 0.02 * std::sin(ph); R[size_t(i)] = L[size_t(i)]; }
+                for (int off = 0; off < n; off += 512) {
+                    const int len = std::min(512, n - off);
+                    bank.processStereo(L.data(), R.data(), len, nullptr, nullptr);
+                }
+            }
+            const double e = bank.bandEngagement(0);
+            check(e > 0.9, "dyn spectral band fully engaged on sustained tone", e, 1.0);
+            double worstC = 0.0;
+            for (double f : { 200.0, 1000.0, 4000.0 })
+                worstC = std::max(worstC, std::fabs(bank.compositeResponseDb(f)
+                                                    - bank.getSpectral().bandResponseDb(0, f, e)));
+            check(worstC < 1e-6, "member curve == engine taps at live e", worstC, 0.0);
+            worstC = 0.0;   // card's blend-point check: band curve at e = 0.5
+                           // must follow gain re-design within one updateAutoGain.
+                           // (SpectralEngine kernels are rebuilt in updateBands()
+                           // on the next audio hop — give it one hop first.)
+            double halfRef[3] = { 0.0, 0.0, 0.0 };
+            {   const double freqs[3] = { 200.0, 1000.0, 4000.0 };
+                double ph2 = 0.0; const double w2 = 2.0 * kPi * 1000.0 / fs;
+                std::vector<double> Bl, Br;
+                Bl.assign(512, 0.0); Br.assign(512, 0.0);
+                auto hop = [&](BandBank& bk) {
+                    for (int i = 0; i < 512; ++i) { ph2 += w2; Bl[size_t(i)] = 0.02 * std::sin(ph2); Br[size_t(i)] = Bl[size_t(i)]; }
+                    bk.processStereo(Bl.data(), Br.data(), 512, nullptr, nullptr);
+                };
+                hop(bank);
+                for (int i = 0; i < 3; ++i) halfRef[i] = bank.getSpectral().bandResponseDb(0, freqs[i], 0.5);
+                p.gainDb = 18.0; bank.setBandParams(0, p); bank.updateAutoGain();
+                hop(bank);
+                for (int i = 0; i < 3; ++i) {
+                    const double got = bank.getSpectral().bandResponseDb(0, freqs[i], 0.5);
+                    worstC = std::max(worstC, std::fabs(got - halfRef[i]));
+                }
+                check(worstC > 1e-3, "e=0.5 blend follows gain change (not frozen)", worstC, 5.0);
+                p.gainDb = 6.0; bank.setBandParams(0, p); bank.updateAutoGain();
+                hop(bank);
+                double back = 0.0;
+                for (int i = 0; i < 3; ++i)
+                    back = std::max(back, std::fabs(bank.getSpectral().bandResponseDb(0, freqs[i], 0.5) - halfRef[i]));
+                check(back < 1e-9, "e=0.5 blend restores original after retune", back, 0.0);
+            }
+            double acc = 0.0;
+            for (int i = 0; i < 96; ++i)
+                acc += bank.compositeResponseDb(20.0 * std::pow(fHi / 20.0, i / 95.0));
+            bank.updateAutoGain();
+            check(std::fabs(bank.autoGainTrimDb() + acc / 96.0) < 1e-6,
+                  "trim == -composite integral (dynamic)", bank.autoGainTrimDb(), -acc / 96.0);
+            double prev = bank.autoGainTrimDb(), totD = 0.0;
+            for (double g : { 12.0, -8.0 }) {
+                p.gainDb = g; bank.setBandParams(0, p); bank.updateAutoGain();
+                const double t2 = bank.autoGainTrimDb();
+                totD += std::fabs(t2 - prev);
+                prev = t2;
+            }
+            check(totD >= 1.0, "dynamic spectral band moves auto gain", totD, 1.0);
+        }
+    }
+
     std::printf("\n%s\n", failures == 0 ? "ALL TESTS PASSED" : "TESTS FAILED");
     return failures == 0 ? 0 : 1;
 }
