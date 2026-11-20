@@ -276,3 +276,24 @@ excerpts auto-verified 52/52, BandControls quotes pinned via `git show HEAD:` af
 mid-run lane drift was observed in the CA8 hotspot — follow-on must re-anchor post-landing).
 Routed follow-on: **t_8af305da** (backend-engineer; parent-gated by t_73048665 AND
 t_87f150c6; AC-CD1..AC-CD8; starts strictly after the lane lands + re-gates green, CA8/AC-U4).
+
+---
+
+## Track-combo applicability — design addendum (t_5b56d0cb · FV-PT-UX-2 · ux-designer · 2026-11-20 · tree f80fa4f)
+
+FV-PT verification (t_2266d62d) proved the DSP tracks correctly and routed the owner
+symptom to two GUI defects; this addendum closes the band-type trap half. Track/Gate/Src
+combos are selectable on every band type but structurally spectral-engine-only (dossier
+TG17-TG27): ruled **DISABLE + VEIL with reason** via new `kGroupTrack = 1u<<6` gated by
+`isSpectralBellType` (TC-1/TC-2), sibling combo-veil registry keeping `veiledDials`
+byte-stable at 11 (TC-3), three new matrix-style reason strings — inventory 27 → 30, max
+76 chars ≤ 90 budget, mandated sentence "Pitch tracking available on Spectral Bell bands
+only" verbatim (TC-4 · 02-copy-matrix) — values locked not reset (TC-5), the "tracking …"
+readout gated paint-only (TC-6), canvas parity verified no-op (TC-7, `bandEditingRange`
+already gated). Conforms to U4 (dim≠hide, groups never move), CA5 style freeze, and the
+t_07c29bb9 KEEP-VEILED-AND-ANNOTATE precedent. Sub-pyramid: **`review/track-combo-applicability/`** —
+`00-index.md` · `01-decision.md` (TC-1..TC-8) · `02-copy-matrix.md` (3 strings, measured) ·
+`03-grounding.md` (TG1..TG34; 563 pinned excerpts auto-verified 563/563 via `git show HEAD:`) ·
+`04-acceptance-spec.md` (AC-PT1..AC-PT10). Routed follow-on: **t_c112388a**
+(backend-engineer; parent-gated by t_5b56d0cb; re-anchor hotspot line numbers post-landing,
+CA8 rule; serialize readout-region edits with the UX-1 lane t_43435339).
