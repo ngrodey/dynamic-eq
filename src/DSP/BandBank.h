@@ -284,7 +284,12 @@ public:
     BandParams params;
     int bankIndex = 0;   // slot in BandBank / SpectralEngine (set by the bank)
 
-    void init(double fs) { fs_ = fs; rebuildTarget(); adoptCurrent(); }
+    // Re-arm per-band DSP caches on a bank (re)init. BandBank's static-array
+    // bands are reused across tests/hosts, so every engagement/crossfade
+    // cache must be re-anchored here — FX3 in particular: engagementHeld() is
+    // the only engagement path, and its state would otherwise leak from a
+    // previous stream into this one (the pre-fix code was stateless).
+    void init(double fs) { fs_ = fs; gc_.resetHysteresis(); env_.reset(); rebuildTarget(); adoptCurrent(); }
     void setSampleRate(double fs) { fs_ = fs; rebuildTarget(); adoptCurrent(); }
 
     // AsymBell bands run in the spectral engine (morphing bell + pitch
@@ -296,13 +301,18 @@ public:
         params = p;
         rebuildTarget();          // retarget caches; crossfade makes it smooth
         env_.setTimeConstants(params.attackMs, params.releaseMs, fs_);
-        gc_.set(params.thresholdDb, params.rangeDb);
+        gc_.set(params.thresholdDb, params.rangeDb);   // FX3: re-map restarts the knee deadband
     }
 
     void reset() {
         for (auto& s : state_) for (auto& b : s) b.reset();
         detState_[0].reset(); detState_[1].reset();
         env_.reset();
+        // FX2: engagement is 1.0 until the first processed sample on a fresh
+        // stream; reset the reference so updateAutoGain recomputes trim once
+        // at the true initial engagement instead of freezing it stale.
+        trimEngRef_ = lastEng_;
+        engDev_ = 0.0;
         adoptCurrent();
     }
 
@@ -340,12 +350,26 @@ public:
             const double d1 = detState_[1].process(b);
             env_.process(std::max(std::fabs(d0), std::fabs(d1)));
             lastLevelDb_ = env_.levelDb(params.peakRmsMix);
-            eng = gc_.engagement(lastLevelDb_);
+            // FX3 (card t_d43dcf30): engagementHeld() applies to GAIN-based
+            // dynamic bands only. Their boost is applied per-sample via a
+            // blend coefficient, so knee jitter hard-switches the boost every
+            // transient (DQ1 B3impulse: 135 flips / 138 blocks on a +12 dB bell).
+            // Spectral dynamic bands keep the plain knee here: their engagement
+            // additionally passes through the engine's own ~8 ms appliedEng_ slew
+            // AND the OLA hop (>= one block), which already low-pass out the
+            // per-block jitter DQ1 measured as dE <= 0.067 — a held target on
+            // top of that slew only adds drag lag to decisive moves.
+            eng = params.dynamic && !isSpectral() ? gc_.engagementHeld(lastLevelDb_)
+                                                  : gc_.softKnee(lastLevelDb_);
         }
         lastEng_ = eng;
         detEng_  = eng;   // raw detector engagement (spectral gate multiplies
-                          // this inside the engine; lastEng_ may be overwritten
+                          // this inside the bank; lastEng_ may be overwritten
                           // by syncSpectralEngagement for the UI)
+        // FX3 (card t_d43dcf30): engagement comes from the hysteresis-held
+        // knee for gain-based dynamic bands; the deviation accumulator for FX2
+        // counts ALL dynamic bands including spectral ones (see updateAutoGain).
+        if (params.dynamic) engDev_ = std::max(engDev_, std::fabs(eng - trimEngRef_));
 
         // --- AsymBell: level detector above, filter lives in the spectral
         // engine (fed via pushSpectralConfig each block). No biquad chain. ---
@@ -422,6 +446,19 @@ public:
     // threshold/range visualization.
     double detectorLevelDb() const { return lastLevelDb_; }
 
+    // FX2 (card t_d43dcf30): engagement reference the current auto-gain trim
+    // was computed at, and |live engagement - that reference| accumulated since
+    // the bank last recomputed trim. The bank reads/resets these in
+    // updateAutoGain(); reset() zeroes them so a fresh stream re-triggers one
+    // recompute at the true initial engagement.
+    double trimEngagementRef() const { return trimEngRef_; }
+    void setTrimEngagementRef(double e) { trimEngRef_ = e; engDev_ = 0.0; }
+    // Non-destructive peek: updateAutoGain()'s deviation gate checks ALL bands
+    // before recomputing any of them, so take() must not zero a band the gate
+    // then decides not to re-anchor (a max()-folded read would keep only the
+    // worst band's deviation alive and re-trigger the gate every block).
+    double engagementDeviation() const { return engDev_; }
+
     // Response of this band (dB) at frequency f, for the UI curve. Uses the
     // TARGET caches at the CURRENT engagement — the curve shows what the band
     // is actually doing right now (dynamic bands fade in with e) and responds
@@ -463,6 +500,13 @@ public:
         return acc / n;
     }
 
+    // FX2 (card t_d43dcf30): single-frequency point of the same log sweep, for
+    // tests that assert trim == engagement-weighted integral bin-by-bin.
+    double curveIntegralDb(double f) const {
+        if (!params.enabled) return 0.0;
+        return responseDb(f);
+    }
+
     int sectionCount() const { return numSections_; }
 
     // After the spectral engine ran this block, adopt its final engagement
@@ -497,6 +541,11 @@ private:
     double slewCoef_ = 0.0;
     double lastEng_ = 1.0;
     double detEng_  = 1.0;
+    // FX2 (card t_d43dcf30): see trimEngagementRef()/takeEngagementDeviation().
+    // Reference starts at the saturated initial engagement (1.0) so the first
+    // processed block flags the deviation and trim lands on the true e.
+    double trimEngRef_ = 1.0;
+    double engDev_     = 0.0;
     mutable bool specDirty_ = true;
     mutable std::vector<std::complex<double>> cachedSpec_;
     mutable std::vector<std::complex<double>> cachedTaps_;   // impulse taps of cachedSpec_ (exact curve eval)
@@ -610,12 +659,14 @@ public:
         spectral_.setSampleRate(fs);
         for (int i = 0; i < kMaxBands; ++i) { bands[i].bankIndex = i; bands[i].init(fs); bands[i].setSpectralEngine(&spectral_); }
         updateAutoGain();
+        appliedOutGain_ = gainTargetLin();   // FX1: a fresh bank starts AT its target (no startup ramp)
     }
     void setSampleRate(double fs) {
         fs_ = fs;
         spectral_.setSampleRate(fs);
         for (int i = 0; i < kMaxBands; ++i) { bands[i].bankIndex = i; bands[i].setSampleRate(fs); bands[i].setSpectralEngine(&spectral_); }
         updateAutoGain();
+        appliedOutGain_ = gainTargetLin();   // FX1: rate change is not an audio-stream gain step
     }
 
     // MIDI note-ons (from the host MIDI buffer) -> bands in MIDI track mode.
@@ -672,8 +723,21 @@ public:
     }
 
     void processStereo(double* L, double* R, int n, const double* scL, const double* scR) {
-        double outGain = std::pow(10.0, (outputGainDb + autoGainTrimDb_) / 20.0);
-        if (phaseInvert) outGain = -outGain;
+        // FX1 (DQ1 t_1731c249 / card t_d43dcf30): the output gain is APPLIED as
+        // a per-sample ramp toward its target, never stepped flat per block.
+        // A flat outGain made every auto-gain trim change a block-boundary gain
+        // zipper: measured 2.59 dB snap at the first slider event (boundary
+        // click 21.6x own baseline) + 0.095-0.11 dB/block buzz during drags.
+        // The ramp starts from the value actually applied to the previous
+        // sample, so a mid-stream target change is continuous at the boundary.
+        double outGain = appliedOutGain_;
+        const double outTarget = gainTargetLin();
+        // FX1: per-SAMPLE rate is fs/kGainRampMs (45 ms window), so the whole-
+        // block step is (target - from) / rampSamples. The old form divided
+        // only by kGainRampMs (~n times too large) and a corrected variant that
+        // multiplied by n instead cancelled the ramp entirely — either way the
+        // gain diverged exponentially per block (garbage output).
+        const double outStep = (outTarget - outGain) / (kGainRampMs * 1e-3 * fs_);
 
         // 1. feed spectral engine: dynamic engagement from each Band detector
         //    (detector runs on the biquad path below, so push config first,
@@ -699,20 +763,30 @@ public:
             for (int i = 0; i < n; ++i) { L[i] = scratchL_[size_t(i)]; R[i] = scratchR_[size_t(i)]; }
         }
 
-        // 4. output gain + peak meter
+        // 4. output gain (ramped per sample, FX1) + peak meter
         for (int i = 0; i < n; ++i) {
+            outGain += outStep;
             double l = L[i] * outGain, r = R[i] * outGain;
             L[i] = l; R[i] = r;
             const double a = std::fabs(l), c = std::fabs(r);
             if (a > peak) peak = a;
             if (c > peak) peak = c;
         }
+        // FX1: hold the applied gain AT target when the ramp lands inside the
+        // block (n >= ramp samples); otherwise carry the partial ramp forward.
+        const double rampN = kGainRampMs * 1e-3 * fs_;
+        appliedOutGain_ = static_cast<double>(n) >= rampN ? outTarget : outGain;
         outPeakDb_ = 20.0 * std::log10(peak + 1e-12);
 
         for (auto& b : bands) b.syncSpectralEngagement();
     }
 
     double outPeakDb() const { return outPeakDb_; }
+
+    // FX1: the gain actually applied to the last processed sample. The AG-on
+    // drag gate measures per-block applied-gain steps with this — the ideal
+    // target would hide the ramp the fix is made of.
+    double appliedOutGain() const { return appliedOutGain_; }
 
     // Combined response of all enabled bands (dB) — the UI curve. Dynamic
     // bands are weighted by their LIVE engagement inside responseDb(), so the
@@ -732,18 +806,76 @@ public:
 
     void updateAutoGain() {
         if (!autoGain) { autoGainTrimDb_ = 0.0; autoGainDirty_ = false; return; }
-        if (!autoGainDirty_) return;   // recompute only when params actually changed
+        // FX2 (card t_d43dcf30): recompute when params changed OR when any
+        // dynamic band's LIVE engagement has meaningfully departed (>= 0.05)
+        // from the engagement the current trim was computed at — live detector
+        // engagement (detectorEngagement(), before syncSpectralEngagement), so
+        // spectral bands count too. The old logic recomputed only on param
+        // events off a live lastEng_ snapshot, so the initial trim was the
+        // engagement-SATURATED integral (-7.219 dB on LowShelf +12) and stayed
+        // stale until some slider moved.
+        double dev = 0.0;
+        for (auto& b : bands) dev = std::max(dev, b.engagementDeviation());
+        if (!autoGainDirty_ && dev < kEngRecomputeDev) return;
+        // FX2 (card t_d43dcf30): the trim is the integral of what the bank ACTUALLY
+        // applies — dynamic bands weighted by live engagement, matching
+        // compositeResponseDb()/responseDb(). The old engagement-blind integral
+        // made the initial trim the SATURATED design value (-7.219 dB on a
+        // LowShelf +12 whose engagement idled at 0.5) — a 2.6-7 dB idle output
+        // offset, and every later recompute dragged that stale value around
+        // (the AG-on drag zipper).
         double acc = 0.0;
-        for (auto& b : bands) acc += b.curveIntegralDb();
+        for (auto& b : bands) {
+            // FX2 (card t_d43dcf30): engagement weighting applies ONLY to
+            // gain-based dynamic bands — their blend response at partial e is
+            // |dry + e·(wet−dry)|, so the boost actually applied scales with e.
+            // Spectral dynamic bands are NOT weighted: their kernel blends
+            // (1−e)·dry + e·wet inside a DELAYED dry tap (t_30706543 comb fix),
+            // which preserves magnitude at every engagement — the band's full
+            // integral applies even at partial e. The gate doc §3 row 3
+            // ('Auto Gain spectral accounting', t_32e041d9: trim == full
+            // composite integral at live e) stays byte-identical for them.
+            const double w = (b.params.dynamic && !b.isSpectral()) ? b.detectorEngagement() : 1.0;
+            acc += w * b.curveIntegralDb();
+        }
         autoGainTrimDb_ = -acc;
+        for (auto& b : bands) b.setTrimEngagementRef(b.detectorEngagement());
         autoGainDirty_ = false;
     }
 
     double autoGainTrimDb() const { return autoGainTrimDb_; }
 
+    // FX1: the applied output gain target (signed, phase-invert folded in).
+    // processStereo ramps appliedOutGain_ toward this per sample.
+    double rampSamples() const { return kGainRampMs * 1e-3 * fs_; }   // FX1: samples in one ramp window
+
+    double gainTargetLin() const {
+        double g = std::pow(10.0, (outputGainDb + autoGainTrimDb_) / 20.0);
+        if (phaseInvert) g = -g;
+        return g;
+    }
+
+    // FX1: jump the applied gain straight to its target WITHOUT ramping. For
+    // host-side settling only — a real audio stream never needs it (the ramp
+    // is 45 ms and lands on its target inside every block). Tests that assert
+    // steady-state gain after a mid-stream param change call this once.
+    // Gate scenario: the AG-on drag probe must observe the RAMPED applied gain,
+    // not the ideal target, or per-block trim steps would be invisible to it.
+    void settleGainRamp(double ms) {
+        if (ms <= 0.0) appliedOutGain_ = gainTargetLin();   // legacy hard settle
+        else           appliedOutGain_ += (gainTargetLin() - appliedOutGain_) *
+                                          (ms * 1e-3 * fs_) / rampSamples();
+        (void)ms;
+    }
+
+private:
+    static constexpr double kEngRecomputeDev = 0.05;   // FX2 recompute threshold
+public:
+    static constexpr double kGainRampMs       = 45.0;  // FX1 output-gain ramp window (tests read it)
 private:
     double fs_ = 48000.0;
     double autoGainTrimDb_ = 0.0;
+    double appliedOutGain_ = 1.0;   // FX1: gain actually applied to last sample
     double outPeakDb_ = -200.0;
     bool   autoGainDirty_ = true;
     SpectralEngine spectral_;

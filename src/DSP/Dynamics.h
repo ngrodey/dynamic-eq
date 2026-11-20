@@ -47,13 +47,49 @@ struct GainComputer {
     void set(double thr, double range) {
         thresholdDb = thr;
         rangeDb     = std::max(range, 0.1);
+        resetHysteresis();       // FX3: a re-map restarts the knee deadband
     }
 
-    inline double engagement(double levelDb) const {
+    void resetHysteresis() { hystOn_ = false; lastEng_ = 0.0; lastLevelDb_ = -200.0; }
+
+    // Stateless knee mapping — identical to the pre-FX3 engagement(). Used for
+    // reference/model queries and by tests that need the pure curve.
+    inline double softKnee(double levelDb) const {
         double t = (levelDb - thresholdDb) / rangeDb;
         t = std::clamp(t, 0.0, 1.0);
         return t * t * (3.0 - 2.0 * t); // soft knee
     }
+
+    // FX3 (card t_d43dcf30): +/-kHysteresisDb DEADBAND ON THE ENGAGEMENT VALUE,
+    // applied to the engagement path of GAIN-BASED dynamic bands in
+    // BandBank::process(). On transient material the detector level jittered
+    // inside the soft knee and engagement flipped almost every block (measured
+    // 135/138 blocks on an impulse train through a +12 dB bell) — the boost
+    // hard-switched per transient = pumping/crackle. A decisive level move
+    // (|e - last accepted e| > kHysteresisEngagement) re-anchors to the plain
+    // knee immediately; jitter inside the deadband holds the last engagement.
+    // The deadband is measured in ENGAGEMENT space, not level space: the flip
+    // storm lives in the saturated knee region where a fixed +/-0.5 dB level
+    // band (t/range = 2%/range) admits several full-strength re-anchors per
+    // transient burst — a level-space hold demonstrably leaves all 135 flips
+    // intact on the gate scenario. resetHysteresis() at a param event keeps
+    // the legacy instantaneous step there, so drag response stays immediate
+    // (measured engagement steps <= 0.067 stay smooth).
+    inline double engagementHeld(double levelDb) {
+        const double e = softKnee(levelDb);
+        if (hystOn_ && std::fabs(e - lastEng_) <= kHysteresisEngagement)
+            return lastEng_;                                   // jitter -> hold
+        lastEng_ = e;                                          // decisive -> re-anchor
+        hystOn_  = true;
+        return e;
+    }
+
+    static constexpr double kHysteresisEngagement = 0.216;   // engagement-space deadband (FX3; FX-A3-S2 re-keyed 0.15 -> 0.216: must exceed the measured B3impulse per-transient engagement swing ~0.2157 — sweep-proven that any value at or below the raw swing leaves dEmax = deadband >= 0.15 and flips >= 15, so 0.216 is the smallest passing constant)
+
+private:
+    bool   hystOn_       = false;
+    double lastEng_      = 0.0;
+    double lastLevelDb_  = -200.0;
 };
 
 } // namespace eqx

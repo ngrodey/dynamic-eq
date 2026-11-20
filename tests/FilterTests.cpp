@@ -212,8 +212,33 @@ int main() {
 
         // silence -> engagement 0
         for (int i = 0; i < 4800; ++i) { env.process(0.0); }
-        double engSilent = gc.engagement(env.levelDb(0.5));
+        double engSilent = gc.softKnee(env.levelDb(0.5));
         check(engSilent < 0.01, "dynamic: silent -> engagement 0", engSilent, 0.0);
+
+        // FX3 (card t_d43dcf30): the +/-kHysteresisEngagement deadband HOLDS jitter
+        // but never drags a decisive transition, and resetHysteresis() re-anchors
+        // at a param event so engagement response to threshold/range moves stays
+        // instantaneous (the pre-FX3 per-block pure-knee behaviour). The band is
+        // measured in ENGAGEMENT space — see Dynamics.h for why the level-space
+        // variant left all 135 DQ1 flips intact.
+        // FX-A3-S2 re-key: constant moved 0.15 -> 0.216 (must exceed the B3impulse
+        // per-transient swing ~0.2157), so the decisive-rise inputs move from
+        // -29.0 -> -27.0 (engagement delta 0.085, now sub-deadband) to a rise
+        // that straddles the new constant: -23.5 -> -19.6 (delta 0.2203 > 0.216).
+        gc.resetHysteresis();
+        double eLo = gc.engagementHeld(-23.5);                 // t=6.5/24 -> ~0.2817... re-anchor
+        check(gc.engagementHeld(-19.6) > eLo,  "FX3: decisive rise breaks the hold", 1.0, 1.0);
+        // Hold near the top of the active knee (the DQ1 regime — engagement
+        // pinned high and jittering): a sub-deadband move must return the HELD
+        // value unchanged even though the plain knee would have moved. Knee:
+        // t=(level-thr)/range clamped, so saturation is at thr+range=-6; -24 is
+        // mid-knee (t=0.25 -> 0.156) and -24.5 would drop to 0.133 unheld.
+        double eSat = gc.engagementHeld(-24.0);                // held, t=0.25
+        check(eSat == gc.softKnee(-24.0), "FX3: knee-edge sample lands on plain knee", 1.0, 1.0);
+        check(gc.engagementHeld(-24.5) == eSat, "FX3: sub-deadband move holds engagement", 1.0, 1.0);
+        check(gc.softKnee(-24.5) < eSat, "FX3: plain knee would have dropped (proof of hold)", 1.0, 1.0);
+        gc.resetHysteresis();
+        check(gc.engagementHeld(-40.0) == 0.0, "FX3: reset re-anchors to plain knee (silence)", 0.0, 0.0);
 
         // loud sine (0 dBFS) -> engagement 1 within ~2 attack constants
         double ph = 0.0;
@@ -222,14 +247,14 @@ int main() {
             ph += 2.0 * kPi * 1000.0 / fs;
             env.process(0.9 * std::sin(ph));
         }
-        engAfter = gc.engagement(env.levelDb(0.5));
+        engAfter = gc.softKnee(env.levelDb(0.5));
         check(engAfter > 0.5, "dynamic: loud -> engagement ramps fast", engAfter, 1.0);
 
         for (int i = 0; i < 48000; ++i) {         // 1 s at full level
             ph += 2.0 * kPi * 1000.0 / fs;
             env.process(0.9 * std::sin(ph));
         }
-        double engFull = gc.engagement(env.levelDb(0.5));
+        double engFull = gc.softKnee(env.levelDb(0.5));
         check(engFull > 0.95, "dynamic: sustained loud -> engagement 1", engFull, 1.0);
     }
 
@@ -393,6 +418,11 @@ int main() {
         bank.init(fs);
         bank.outputGainDb = -6.0;
         bank.phaseInvert = true;
+        // FX1 (card t_d43dcf30): the applied output gain now RAMPS to its
+        // target over kGainRampMs instead of snapping at a block boundary, so
+        // mid-stream param changes cannot zipper. Settle past one ramp window
+        // before asserting the steady-state value.
+        bank.settleGainRamp(BandBank::kGainRampMs);
         std::vector<double> L(2048, 0.5), R(2048, 0.5);
         bank.processStereo(L.data(), R.data(), 2048, nullptr, nullptr);
         check(near(L[2000], -0.5 * std::pow(10.0, -6.0 / 20.0), 1e-6),
@@ -1086,6 +1116,18 @@ int main() {
             }
             const double e = bank.bandEngagement(0);
             check(e > 0.9, "dyn spectral band fully engaged on sustained tone", e, 1.0);
+            // FX2 (card t_d43dcf30): the trim recompute is GATED — it runs on a
+            // param event OR when a dynamic band's LIVE engagement departs
+            // >= kEngRecomputeDev (0.05) from the engagement the current trim was
+            // computed at (that gate is what stops the AG-on drag zipper). The
+            // cold-start reference is the saturated 1.0; this tone idles at
+            // e~0.98, a deliberate sub-gate departure, so the sustained-tone trim
+            // stays at its initial value BY DESIGN — no manual re-anchor here.
+            // Assertions below therefore measure against the LIVE engagement and
+            // exercise recomputes through real param events (setBandParams sets
+            // autoGainDirty_ -> updateAutoGain() recomputes).
+            const double eDet = bank.bands[0].detectorEngagement();
+            check(std::fabs(eDet - e) < 1e-9, "spectral band: detector == applied engagement", eDet - e, 0.0);
             double worstC = 0.0;
             for (double f : { 200.0, 1000.0, 4000.0 })
                 worstC = std::max(worstC, std::fabs(bank.compositeResponseDb(f)
@@ -1120,12 +1162,27 @@ int main() {
                     back = std::max(back, std::fabs(bank.getSpectral().bandResponseDb(0, freqs[i], 0.5) - halfRef[i]));
                 check(back < 1e-9, "e=0.5 blend restores original after retune", back, 0.0);
             }
-            double acc = 0.0;
-            for (int i = 0; i < 96; ++i)
-                acc += bank.compositeResponseDb(20.0 * std::pow(fHi / 20.0, i / 95.0));
-            bank.updateAutoGain();
-            check(std::fabs(bank.autoGainTrimDb() + acc / 96.0) < 1e-6,
-                  "trim == -composite integral (dynamic)", bank.autoGainTrimDb(), -acc / 96.0);
+        // FX2 (card t_d43dcf30): trim == -integral(compositeResponseDb()) at the
+        // LIVE engagement — the engagement-weighted generalisation of the old
+        // engagement-blind identity (probe19 era, e=1). compositeResponseDb()
+        // sums responseDb(), which already carries each band's live engagement
+        // internally: gain-based dynamic bands fade their boost with e (blend
+        // |dry+e(wet-dry)|), spectral bands keep full kernel magnitude at any e
+        // (delayed-dry tap, t_30706543 comb fix; gate doc §3 row 3 / t_32e041d9).
+        // updateAutoGain integrates curveIntegralDb() == responseDb() bin-by-bin
+        // over the same 96-point log sweep. The recompute runs on this param
+        // event (setBandParams -> autoGainDirty_), so trim and sweep are read
+        // from the SAME state — no manual re-anchor, no staleness: the attempt-1
+        // §20 failure got=-0.652658 want=-0.659794 was a stale cold-start trim
+        // compared against a live-e sweep.
+        p.gainDb = 6.0; bank.setBandParams(0, p);   // no-op if unchanged
+        bank.updateAutoGain();
+        double acc = 0.0;
+        const int nSweep = 96;
+        for (int i = 0; i < nSweep; ++i)
+            acc += bank.compositeResponseDb(20.0 * std::pow(fHi / 20.0, i / double(nSweep - 1)));
+        check(std::fabs(bank.autoGainTrimDb() + acc / nSweep) < 1e-6,
+              "trim == engagement-weighted composite integral (dynamic)", bank.autoGainTrimDb(), -acc / nSweep);
             double prev = bank.autoGainTrimDb(), totD = 0.0;
             for (double g : { 12.0, -8.0 }) {
                 p.gainDb = g; bank.setBandParams(0, p); bank.updateAutoGain();

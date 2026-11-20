@@ -154,6 +154,15 @@ target_link_libraries(eqx-spectral-probe PRIVATE eqx_dsp)
 add_executable(eqx-d1-probe tests/D1ReproProbe.cpp)
 target_link_libraries(eqx-d1-probe PRIVATE eqx_dsp)
 
+# AG-on drag gate probe (kanban t_d43dcf30 / FX-A, evidence DQ1 t_1731c249):
+# closes the gate gap DVQ attempt-17 left open — Auto-Gain-ON parameter drags
+# were never exercised. Drives BandBank with a live stream + AG ON + per-block
+# slider drags and asserts the DQ1 metrics: block-boundary click ratio, per-block
+# auto-gain trim step, engagement flip count on impulse material, idle offset.
+# Exit code == number of failed checks.
+add_executable(eqx-ag-drag-probe tests/ag_drag_probe.cpp)
+target_link_libraries(eqx-ag-drag-probe PRIVATE eqx_dsp)
+
 # V1 GUI evidence harness (card t_2783c2af, open UI issue #3 / P-10): tiered
 # T-B geometry + T-C synthetic-mouse + T-D paint-contract pixel probes for
 # U1/U2/U3, with PASS/FAIL lines and PNG artifacts under review/evidence/.
