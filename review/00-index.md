@@ -297,3 +297,36 @@ t_07c29bb9 KEEP-VEILED-AND-ANNOTATE precedent. Sub-pyramid: **`review/track-comb
 `04-acceptance-spec.md` (AC-PT1..AC-PT10). Routed follow-on: **t_c112388a**
 (backend-engineer; parent-gated by t_5b56d0cb; re-anchor hotspot line numbers post-landing,
 CA8 rule; serialize readout-region edits with the UX-1 lane t_43435339).
+
+---
+
+## Tracked-pitch display — design addendum (t_43435339 · FV-PT-UX-1 · ux-designer · 2026-11-20 · tree f80fa4f)
+
+The UX half of the FV-PT verdict (t_2266d62d): DSP tracking PASSES, but the canvas is
+frozen — every node/label/hit area keys on parked `bp.freq` (EQDisplay.cpp:120/132/173/
+188-190/197/469/542/707) and engagement is hardcoded `1.0` for non-dynamic bands
+(:413), so during a gate-closed window the GUI claims +6.5 dB where measured audio
+applies ≈0 (m1a). Ruled by restoring the codebase's own **model = audio = GUI parity**
+invariant (SpectralEngine.h:113-131, BandBank.h:100-102): `EQDisplay::displayCenter`
+mirrors the engine kernel-center rule 1:1 (SpectralEngine.h:482) via the already-
+published `trackedUi` atomic (sole consumer today: `bandEditingRange`); AsymBell curve
+rows re-center the shared `bandResponseDb` kernel on a local copy (memo key already
+carries freq; APVTS freq never written); engagement for AsymBell = synced,
+gate-multiplied `engagementUi` (lane correction: `syncSpectralEngagement` already makes
+`bandEngagement` gate-aware for spectral bands — BandBank.h:505-518/776-785; the
+BandBank.h:366-368 cited by the parent row-8 is the non-spectral FX path); wordless
+**parked ghost + tether** at the engine's own 4.8-cent move threshold; drag model: ghost
+follows cursor, node stays truth (truth-preview over cursor-adjacency); truth- vs
+parked-anchored visual families with hit-tests mirroring paint targets (CD-4 lineage);
+no new UI-side smoothing (documented window = engine's own 90 ms frame / 0.06 s τ / 8 ms
+slew / 30 Hz paint; acceptance ≤0.5 s stable at note center, ±3 Hz); zero new strings
+(CA5), CA9 KEEP honored, kGroupTrack veil vocabulary owned by sibling t_5b56d0cb (TC-2/
+AC-PT9), CANVAS-WRITE PARITY preserved (freq write ungated for AsymBell). Sub-pyramid:
+**`review/tracked-pitch-display/`** — `00-index.md` · `01-decision.md` (TP-1..TP-9,
+defect decomposition D1-D3) · `02-grounding.md` (TP-E1..TP-E27 + TP-P1; 27 pinned
+excerpts auto-verified 27/27 via `git show f80fa4f:`, builder-declared build line) ·
+`03-acceptance.md` (AC-TP1..AC-TP8 — distinct from the sibling's AC-PT1..AC-PT10;
+scenarios M1C-UI/M1A-UI/T0-UI/DRAG-UI) · `mock-display-tracking.html` + `figs/`.
+Routed follow-on: **t_8b7ebf08** (backend-engineer; parent-gated by t_43435339 sign-off;
+re-anchor hotspot line numbers post-landing, CA8; serialize with t_c112388a readout
+lane).

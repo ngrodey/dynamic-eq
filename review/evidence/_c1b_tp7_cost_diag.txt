@@ -1,0 +1,6 @@
+sweep: ticks=938 retunes(seq)=938 fresh-taps ticks=938 anchor-rebuild ticks=0
+cost zero-copy full-row eval (861 px x 1024-tap DTFT): 2.074 ms/row
+cost anchor rebuild + 64 anchor evals: 0.213 ms/tick
+modelled fresh-path paint floor: 2.07 ms (curve rows only)
+modelled laggy-era mix: 0.21 ms/rebuild x 0 rebuilds / 938 ticks = 0.00 ms/tick avg
+(sink=27066.4)

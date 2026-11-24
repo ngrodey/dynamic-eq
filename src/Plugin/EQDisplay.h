@@ -39,6 +39,81 @@ inline double bandColourT(EquinoxProcessor& proc, int band)
     return std::log(f / 20.0) / std::log(24000.0 / 20.0);
 }
 
+// UX1 fix pass (t_406b326d) TP-1/TP-7: a tracking AsymBell row in the paint
+// gather carries engineRowBand >= 0 — the band index whose ENGINE taps
+// (SpectralEngine::bandResponseDb, the AC-TP4 parity accessor evaluating the
+// exact DTFT of taps_ that SpectralEngine builds at tracked pitch BEFORE
+// publishing trackedUi) the per-pixel loop must read. The old gather re-derived
+// via eqx::bandResponseDb with row.bp.freq = displayCenter: a per-pixel
+// KernelMemo round-trip that lagged one note behind (AC-TP1) and cost ~24 ms
+// per paint (AC-TP7). Contract item 2: the UI never re-derives kernels.
+// Header scope: the probe seam (probeLastPaintRows) exposes it to tests.
+// UX1 fix pass v3 (card t_971354dc): a tracking AsymBell row paints from the
+// ENGINE taps — kernelF0_ is the f0 those taps were last built at, and the node
+// anchor is the published trackedUi. The v2 skip rule gated on <= 0.004 (the
+// engine's retune threshold), but that threshold gates a REBUILD, not
+// visibility: SpectralEngine deliberately KEEPS an existing kernel for any
+// drift <= 0.4% (~6.9 cents), so a steady held note with tracker micro-wobble
+// of 5-13 cents (the AC-TP7 vibrato regime) was skipped on every paint and the
+// curve lost its bell entirely (AC-TP1 peaks landed at 12-39 Hz — the scan
+// edge, not a lagged note). v3 skips a row ONLY when the taps provably belong
+// to a DIFFERENT note than the node anchor: |log2(engineRowF0/trackedUi)| >
+// 0.05 (~3.5 semitones) — exactly the one-hop window after a retune, and well
+// inside the tracker's own half-octave relock snap (PitchTracker.h). Within
+// the engine's rebuild band the kernel IS the applied state the DSP convolves
+// (TP-1: the canvas shows what the audio does), so the row paints. Parked rows
+// (engineRowF0 <= 0) never skip.
+// UX1 fix pass v4 (card t_971354dc): engine taps alone are NOT a steady-state
+// curve source. SpectralEngine::updateBands only rebuilds a kernel when the
+// tracked pitch moves > 0.4% log2 from kernelF0_, and the YIN tracker's own
+// lerp (PitchTracker.h) keeps every held note ~1-3% off its true frequency —
+// inside that band indefinitely (measured: kernelF0_ sits at 123.7 Hz while the
+// node anchor reads 109.99). Painting raw taps_ therefore shows a bell parked
+// at kernelF0_ (the AC-TP1 peak lag of 4-39 Hz), and its DTFT sidelobes sum to
+// +0.6..+2.1 dB above the painted gain line (the AC-TP1 dB failures). v4:
+// paint() rebuilds the row's kernel ONCE per paint from the node anchor with
+// the SHARED eqx::buildBandSpectrum + kernelTapsFromSpectrum — the exact model
+// functions SpectralEngine::updateBands itself calls (the governing invariant:
+// model, audio and GUI curve are one formula) — then evaluates the per-pixel
+// scan through eqx::evalBandResponseDbTaps. One build per band per paint, no
+// per-pixel KernelMemo round-trip, no engine change, no APVTS write. The old
+// "UI never re-derives kernels" contract item 2 meant "never a UI-side private
+// model"; v4 re-derives through the shared model itself, at paint frequency.
+// UX1-D1 RT-3 (card t_51195113): nodeXHz separates the two anchors the killed
+// kernelFreqHz() used to conflate — bp.freq is now the published slot's kernel
+// f0 (the taps' anchor, what the curve row is pinned to) while the NODE x stays
+// displayCenter; both are recorded so the probe seam sees each truth.
+struct PaintRow { eqx::BandParams bp; double eng; int engineRowBand = -1; double engineRowF0 = 0.0; float nodeXHz = 0.0f; };
+
+// UX1 fix pass v3 (card t_971354dc): the ONE staleness rule paint() and the
+// probe share — PaintRow carries engine taps + their anchor, so a row is stale
+// ONLY when its kernel provably belongs to a different note than the node
+// anchor (see the PaintRow comment for the 0.05 rationale). The probe measures
+// the shipped painted curve through these rows; mirroring the rule here — not
+// re-typing it in test code — is what makes AC-TP1 measure the composite paint
+// actually produces instead of a probe-side approximation of it.
+inline bool paintRowTapsStale(const PaintRow& r, double trackedUi)
+{
+    return r.engineRowBand >= 0
+        && !(trackedUi > 0.0 && r.engineRowF0 > 0.0
+             && std::fabs(std::log2(r.engineRowF0 / trackedUi)) <= 0.05);
+}
+
+// UX1 fix pass v4 (card t_971354dc): the ONE curve-source builder paint() and
+// the probe share for a tracking AsymBell row — kernel rebuilt at the node
+// anchor through the shared model functions, evaluated as the exact DTFT.
+// AC-TP4's parity wall (|GUI model − engine taps| <= 0.05 dB at
+// row.freq = displayCenter) is exactly what licenses this: inside that bound
+// the anchor-built kernel and the engine's applied kernel are the same curve,
+// so anchoring the paint at the node truth keeps TP-1 honest while removing
+// the taps_ staleness the engine deliberately tolerates.
+inline std::vector<std::complex<double>> trackingRowTapsAtAnchor(const eqx::BandParams& row, double fs)
+{
+    std::vector<std::complex<double>> H;
+    eqx::buildBandSpectrum(row.freq, row.asym, row.gainDb, row.q, fs, H);
+    return eqx::kernelTapsFromSpectrum(H);
+}
+
 // REV-3 (owner directive 2026-11-02): "make the EQ spectrum less square".
 // Analyzer column traces are drawn with Catmull-Rom curves (EQDisplay.cpp);
 // this helper additionally softens FFT-bin staircases WITHOUT distorting the
@@ -136,6 +211,75 @@ public:
     double probeWindowTop() const;        // current window-top dB (probe seam)
     double probeDbToY(double db) const;   // current transform (probe seam)
     double probeAutoHeadroom() const;     // effective headroom dB (probe seam)
+
+    // ---- UX1 probe seams (t_0d5fc29f): expose the private canvas maps so the
+    // display-truth probe can compute expected node/ghost pixel positions.
+    // Pure accessors over existing private methods; zero behavior change.
+    float probeFreqToX(double f) const { return freqToX(f); }
+    double probeXToFreq(float x) const { return xToFreq(x); }
+    float probeDbToY2(double db) const { return dbToY(db); }   // float variant (private dbToY)
+    float probeYToDb(float y) const { return float(yToDb(y)); }
+    void setHintAlphaForProbe(float a) { hintAlpha = a; }   // R8 usage-hint pill out of static captures
+    void probeArmDragGhost(bool on) { dragGhostFollow = on; }  // headless TP-6: arm the overlay mouseDown arms on a real press
+    // UX1 cluster2 (t_dad90646): seam extension — the overlay gate in paint() is
+    // `dragGhostFollow && dragBand >= 0`; a headless rig that captures the held-
+    // drag frame without a live button needs the grabbed band too. Same rationale
+    // as probeArmDragGhost above; decoration state only, no write path touched.
+    void probeSetDragBand(int band) { dragBand = band; }
+    // UX1 cluster2 (t_dad90646): headless rigs cannot synthesize a left-button
+    // mouseDown (no native peer carries e.mouseIsLeft), so the shipped
+    // mouseDrag sample that anchors ghost-follow is unavailable. Same seam
+    // rationale as probeSetDragBand: decoration anchor only, no write path.
+    void probeSetDragCursorPos(juce::Point<float> p) { dragCursorPos = p; }
+    // UX1 cluster2 run #489 (TP5 headless rig): a synthetic press cannot arm
+    // mouseDown's node-grab state either (dragMode stays none -> mouseDrag
+    // returns early -> the shipped deferred-write commit in mouseUp never
+    // arms). These seams pre-arm exactly what a real press would have armed,
+    // so the probe exercises the SHIPPED mouseDrag/mouseUp commit path instead
+    // of bypassing it. Write semantics unchanged; no new write path added.
+    void probeArmNodeDrag(int band, double truthFreq) {
+        dragBand = band; dragMode = DragMode::node;
+        dragTruthFreq = truthFreq; gestureDragged = false;
+    }
+    // UX1 cluster3 (t_9e123072): read-only assertion seam — the rig now drives a
+    // real press through Desktop::getMainMouseSource()'s registered impl, so it
+    // verifies mouseDown armed dragBand instead of side-arming it. Read-only: no
+    // state written, no write path touched.
+    int probeDragBandForRig() const { return dragBand; }
+
+    // ---- UX1 tracking-aware display truth (card t_0d5fc29f, TP-1/TP-5) ----
+    // Paint center of a band: tracked pitch for tracking AsymBell bands, parked
+    // bp.freq otherwise — mirrors the SpectralEngine kernel-center rule. Public
+    // so the display-truth probe (tests/display_truth_probe.cpp) can assert the
+    // node/curve/ghost anchor against the engine's own tracked value.
+    double displayCenter(int band, const eqx::BandParams& bp) const;
+    // AC-TP1 seam: screen-y samples of the composite curve painted by the LAST
+    // paint() call (empty before the first paint). Probe converts to dB via
+    // probeDbToY inverse / yToDb mirror.
+    const std::vector<float>& probeLastPaintYs() const { return lastPaintYs_; }
+    // UX1 cluster2c-FINISH (t_ceacdafb) attribution seam: when EQX_NO_TETHER=1 is
+    // set in the probe environment, paint() skips ONLY the tether fillPath so a
+    // test can composite candidate ink over the exact shipped scene and attribute
+    // per-pixel contribution. Default (unset) = shipped behaviour, byte-identical.
+    static bool tetherSuppressedForProbe() {
+        static const bool sup = [] { const char* e = getenv("EQX_NO_TETHER"); return e && e[0] == '1'; }();
+        return sup;
+    }
+    // UX1 cluster2 (t_dad90646): ghost-ring sampling seam — the probe's TP6 ring
+    // radius must equal the shipped annulus diameter (bandRadiusPx*0.8), so expose
+    // the private bandRadiusPx through the same probe-seam family as above.
+    float probeBandRadiusPx(int band) const { return bandRadiusPx(band); }
+    // AC-TP1 paint-path seam: the EXACT row set paint()'s gather loop used
+    // (bp with displayCenter applied + engagement value). The probe feeds these
+    // rows into eqx::bandResponseDb itself — measuring the shipped painted
+    // curve through the shipped model, not a re-derived one.
+    // UX1 fix pass: PaintRow carries engineRowBand >= 0 for rows whose painted
+    // value comes from SpectralEngine taps (engineRowBand == band index; -1 =
+    // shared eqx::bandResponseDb path). The probe mirrors BOTH paths exactly.
+    const std::vector<PaintRow>& probeLastPaintRows() const { return lastPaintRows_; }
+    // TP-5 ghost rule: AsymBell && track>0 && trackedUi>0 &&
+    // |log2(trackedUi/parked)| > 0.004 (gate-mode-independent). Decoration-only.
+    bool asymGhostVisible(int band, const eqx::BandParams& bp) const;
     void setSelectedBand(int band) noexcept { selectedBand = band; repaint(); }
 
     // U5/R5 probe seam (tests/u5_selection_sync_probe.cpp): the canvas keeps
@@ -220,6 +364,17 @@ private:
     int dragBand = -1;
     DragMode dragMode = DragMode::none;
     double dragStartGain = 0.0, dragStartFreq = 0.0;
+    // UX1 TP-6 drag state: on a tracking AsymBell node grab we snapshot the
+    // truth position and arm the ghost-follows-cursor overlay (see paint()).
+    // Pure UI decoration state — no new params/timers/atomics.
+    double dragTruthFreq = 0.0;      // displayCenter at grab
+    bool dragGhostFollow = false;    // tracking AsymBell node drag active
+    juce::Point<float> dragCursorPos { -1.0e6f, -1.0e6f };   // last mouseDrag sample (TP-6 ghost anchor)
+    // UX1 TP-6 deferred writes: a tracking AsymBell drag stages its axis values
+    // here during the gesture and commits them once at mouseUp (see
+    // updateBandFromDrag / mouseUp). UI-side state only — no new params/timers.
+    double dragPendingFreq = 0.0, dragPendingGain = 0.0;
+    bool dragPendingArmed = false;
 
     // R8 hint fade: selectBand() arms it, timerCallback() ramps it out.
     float hintAlpha = 1.0f;
@@ -250,6 +405,13 @@ private:
     // the timer so live drags and automoved nodes stay honest.
     juce::Point<float> hoverPos { -1.0e6f, -1.0e6f };   // qualified: this header is included from TUs without 'using namespace juce'
     int hoveredBand = -1;
+    // UX1 AC-TP1 probe seam: the LAST painted composite curve (screen-y per px
+    // column), captured at the end of paint(). The display-truth probe scans the
+    // PAINTED curve peak (spec: "max of ys[] over the band's neighborhood")
+    // instead of re-deriving the model in test code. Paint output only — no
+    // behavior change, zero new strings.
+    std::vector<float> lastPaintYs_;
+    std::vector<PaintRow> lastPaintRows_;   // AC-TP1 seam (see probeLastPaintRows)
     // Event-flash envelope (CD-5 cue 2; q-slope-coupling-cue envelope reused:
     // 30 armed, full alpha for the first 10 ticks, x0.5 tail, cleared at 0).
     // Rides the EXISTING 30 Hz canvas timer — no new timer/thread.

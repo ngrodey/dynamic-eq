@@ -241,3 +241,204 @@ target_link_libraries(eqx-u5-probe PRIVATE
     juce::juce_gui_extra
 )
 target_compile_definitions(eqx-u5-probe PRIVATE JUCE_USE_DIRECT2D=0)
+
+# UX1 display-truth probe (card t_0d5fc29f, AC-TP1..AC-TP8): off-screen evidence
+# for the tracking-aware EQDisplay — M1C/M1A/T0/DRAG scenarios via SyntheticPeer +
+# detail::MouseInputSourceImpl synthetic drags + direct paint() pixel captures.
+# Exit code == failed-check count. Run with review/tracked-pitch-display/figs as argv[1].
+add_executable(eqx-display-truth-probe tests/display_truth_probe.cpp)
+target_include_directories(eqx-display-truth-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-display-truth-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-display-truth-probe PRIVATE JUCE_USE_DIRECT2D=0)
+target_compile_options(eqx-display-truth-probe PRIVATE /utf-8)
+
+# UX1 cluster2b (t_b9034f80): tether alpha calibration — measures ghostInkAt()
+# composite response for line/annulus ink over the viewport token. Throwaway.
+add_executable(eqx-tether-calib tests/tether_calib_probe.cpp)
+target_include_directories(eqx-tether-calib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-tether-calib PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-tether-calib PRIVATE JUCE_USE_DIRECT2D=0)
+
+# UX1 cluster2b (t_b9034f80): paint()-truth tether audit — paints the REAL TP6
+# scene and scans ring/tether with both detectors. Throwaway diagnostic.
+add_executable(eqx-c2b-paint-probe tests/_c2b_truth_probe.cpp)
+target_include_directories(eqx-c2b-paint-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2b-paint-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2b-paint-probe PRIVATE JUCE_USE_DIRECT2D=0)
+
+# UX1 cluster2c (t_aa1a84de): tether INK calibration — which primitive/alpha
+# clears the battery ghostInkAt a>=0.30 gate for >=8 walk hits, on long AND
+# short segments. Throwaway diagnostic.
+add_executable(eqx-c2b-ink-probe tests/_c2b_ink_probe.cpp)
+target_include_directories(eqx-c2b-ink-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2b-ink-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2b-ink-probe PRIVATE JUCE_USE_DIRECT2D=0)
+
+# UX1 cluster2c (t_aa1a84de) run #498: INK probe v2 — tether STARTS OUTSIDE the
+# ghost ring annulus (battery walk never crosses ink that starts at the ghost
+# anchor). Sweeps start-radius x alpha x stroke-width on live and long geometry.
+add_executable(eqx-c2c-ink-probe2 tests/_c2c_ink_probe2.cpp)
+target_include_directories(eqx-c2c-ink-probe2 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2c-ink-probe2 PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2c-ink-probe2 PRIVATE JUCE_USE_DIRECT2D=0)
+
+# UX1 cluster2c (t_aa1a84de) run #499: INK probe v3 — candidate HORIZONTAL tether
+# runs replayed against the pinned battery walk + ghostInkAt gate on live geometry.
+add_executable(eqx-c2c-ink-probe3 tests/_c2c_ink_probe3.cpp)
+target_include_directories(eqx-c2c-ink-probe3 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2c-ink-probe3 PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2c-ink-probe3 PRIVATE JUCE_USE_DIRECT2D=0)
+
+add_executable(eqx-c2c-ink-probe4 tests/_c2c_ink_probe4.cpp)
+target_include_directories(eqx-c2c-ink-probe4 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2c-ink-probe4 PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2c-ink-probe4 PRIVATE JUCE_USE_DIRECT2D=0)
+
+# UX1 cluster2c (t_aa1a84de) run #498: DECISIVE paint-truth probe — real battery
+# steady window + candidate tether emission via virtual override, pinned battery
+# walk replay. Throwaway diagnostic.
+add_executable(eqx-c2c-paint-truth tests/_c2c_paint_truth_probe.cpp)
+target_include_directories(eqx-c2c-paint-truth PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2c-paint-truth PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2c-paint-truth PRIVATE JUCE_USE_DIRECT2D=0)
+
+# UX1 cluster2c (t_aa1a84de): tether GEOMETRY reconciliation — draws the shipped
+# tether primitive for candidate ghost->node geometries and runs the battery
+# detector. Throwaway diagnostic.
+add_executable(eqx-c2b-geom-probe tests/_c2b_geom_probe.cpp)
+
+# UX1 cluster2c-FINISH (t_ceacdafb): raw tether-row pixel dump of the shipped
+# WIP paint + candidate ink overlays, sampled with the corrected corridor walk.
+add_executable(eqx-c2c-fin-probe tests/_c2c_fin_probe.cpp)
+target_include_directories(eqx-c2c-fin-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2c-fin-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2c-fin-probe PRIVATE JUCE_USE_DIRECT2D=0)
+target_include_directories(eqx-c2b-geom-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2b-geom-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2b-geom-probe PRIVATE JUCE_USE_DIRECT2D=0)
+
+# Calibration-only probe (card t_0d5fc29f): tracker settle timeline + paint cost
+# breakdown. Throwaway diagnostic, not part of the acceptance battery.
+add_executable(eqx-tp1-calib tests/tp1_calib_probe.cpp)
+target_include_directories(eqx-tp1-calib PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-tp1-calib PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-tp1-calib PRIVATE JUCE_USE_DIRECT2D=0)
+target_compile_options(eqx-tp1-calib PRIVATE /utf-8)
+
+# UX1 cluster2d (t_a02eaecf): TP6 ghost ring annulus pixel-map diagnostic (throwaway).
+add_executable(eqx-c2d-ring-probe tests/_c2d_ring_probe.cpp)
+target_include_directories(eqx-c2d-ring-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2d-ring-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2d-ring-probe PRIVATE JUCE_USE_DIRECT2D=0)
+
+# UX1 TP2-R4 (t_2c9caec5): TP2 parked-110 gate-closed ring pinned-reference dump rig
+# (throwaway diagnostic; probe observes only — required by RULER3b §R4.2 per-ring pins).
+add_executable(eqx-c2d-tp2-ring-probe tests/_c2d_tp2_ring_probe.cpp)
+target_include_directories(eqx-c2d-tp2-ring-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c2d-tp2-ring-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c2d-tp2-ring-probe PRIVATE JUCE_USE_DIRECT2D=0)
+
+# FIX-TP1 (t_551c6ca3): UiTapsSlot acquire-vs-publish parity unit probe — engine-only
+# (no JUCE), asserts the s%kUiSlotBuffers reader names exactly the just-published
+# buffer for seq 1..12 incl. all three wrap residues (throwaway diagnostic).
+add_executable(eqx-c1b-slot-parity tests/_c1b_slot_parity_probe.cpp)
+target_include_directories(eqx-c1b-slot-parity PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c1b-slot-parity PRIVATE equinox-dpeq-plugin)
+target_compile_options(eqx-c1b-slot-parity PRIVATE /utf-8)
+
+# FIX-TP1 (t_551c6ca3): TP7 paint-cost diagnostic — engine-only cost model of the
+# fresh zero-copy per-pixel DTFT path vs the stale anchor-rebuild path under the
+# AC-TP7 vibrato sweep (answers why median moved 1.8ms -> 4.4ms after the fix).
+add_executable(eqx-c1b-tp7-cost tests/_c1b_tp7_cost_probe.cpp)
+target_include_directories(eqx-c1b-tp7-cost PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c1b-tp7-cost PRIVATE equinox-dpeq-plugin)
+target_compile_options(eqx-c1b-tp7-cost PRIVATE /utf-8)
+
+# FIX-TP1 (t_551c6ca3): TP7 A/B — exact AC-TP7 rig run against the fixed reader
+# and (second build, C1B_LAG_READER) the shipped laggy reader, same machine/run.
+add_executable(eqx-c1b-tp7-ab tests/_c1b_tp7_paint_ab.cpp)
+target_include_directories(eqx-c1b-tp7-ab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c1b-tp7-ab PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c1b-tp7-ab PRIVATE JUCE_USE_DIRECT2D=0)
+target_compile_options(eqx-c1b-tp7-ab PRIVATE /utf-8)
+
+add_executable(eqx-c1b-tp7-ab-lag tests/_c1b_tp7_paint_ab.cpp)
+target_include_directories(eqx-c1b-tp7-ab-lag PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-c1b-tp7-ab-lag PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-c1b-tp7-ab-lag PRIVATE JUCE_USE_DIRECT2D=0 C1B_LAG_READER=1)
+target_compile_options(eqx-c1b-tp7-ab-lag PRIVATE /utf-8)

@@ -1,0 +1,107 @@
+        // AC-TP6 — ghost geometry at parked x while tracking (gate Always steady window)
+        printf("\n== AC-TP6: ghost+tether present in M1C steady window ==\n");
+        {
+            // UX1 cluster2 (t_dad90646) run #489: probe-side STATE fix per the
+            // orchestrator hint — trackedUi[] is only refreshed inside
+            // processMain()'s UI-snapshot loop, so in a headless steady window it
+            // lags one block behind bank_.trackedPitch(). When it reads 0,
+            // displayCenter() falls back to the parked freq and paint() draws the
+            // ghost directly UNDER the truth node: ring half-buried (5/16), tether
+            // degenerate (nx==gx). Pump the engine's UI update so the sampling
+            // window sees the same tracking state the steady window actually has.
+            proc->getBank().getSpectral().updateBandsForUi();   // allowed accessor per engine contract
+            for (int i = 0; i < eqx::kMaxBands; ++i)
+                proc->getTrackedPitchUi()[i] = float(proc->getBank().trackedPitch(i));
+
+            const auto bp = proc->getBank().bands[0].params;
+            const bool ghostOn = disp.asymGhostVisible(0, bp);
+            checkBool("TP6 ghost rule active (AsymBell && track>0 && trackedUi>0 && |dlog2|>0.004)", ghostOn);
+            {   // STATE dump (cluster2 run #489): paint-side truth at capture time
+                auto rawp = [&](const char* id) {
+                    auto* p = proc->getAPVTS().getRawParameterValue(EquinoxProcessor::bandParamId(0, id));
+                    return p ? double(p->load()) : 0.0;
+                };
+                printf("       [state] apvts.freq0=%.2f gain0=%.3f | bank.bp.freq=%.2f gainDb=%.3f trackedUi=%.2f displayCenter=%.2f ghostOn=%d\n",
+                       rawp("freq"), rawp("gain"),
+                       double(bp.freq), double(bp.gainDb), double(proc->getTrackedPitchUi()[0]),
+                       disp.displayCenter(0, bp), int(ghostOn));
+            }
+
+            // UX1 cluster2 (t_dad90646) run #489: the sampling window was decoupled
+            // from paint truth. The shipped ghost ring anchors on displayCenter() x,
+            // dbToY(bp.gainDb) y (EQDisplay.cpp ~719-721), with diameter
+            // kNodePaintDiameter*0.8 = 9.6 (annulus r=4.3..5.3; samples at r=4.8).
+            // The old rig hardcoded gx=x(110Hz) and gy=dbToY(6): in the steady window
+            // displayCenter is the TRACKED pitch (~220 Hz, x~272), so it sampled a
+            // ring that paint never draws -> ring 5/16, tether 0. Anchor everything
+            // on the shipped helpers (displayCenter / probeDbToY2), same math TP2 uses.
+            const double gxd = dispX(disp, double(bp.freq));             // parked anchor x (paint: freqToX(bp.freq))
+            const double gyf = disp.probeDbToY2(bp.gainDb);              // ghost center y = dbToY(gain)
+            const float gd = 12.0f * 0.8f;                               // kNodePaintDiameter * 0.8 (pinned in paint())
+            const int gx = int(std::round(gxd)), gy = int(std::round(gyf));
+
+            Image img(Image::ARGB, W, H, true);
+            { Graphics g(img); disp.paint(g); }
+            const Colour bc = bandPaletteColour(bandColourT(*proc, 0));
+            printf("       [diag] bc=(%d,%d,%d) gx=%d gy=%d nx=%d gd=%.1f\n",
+                   bc.getRed(), bc.getGreen(), bc.getBlue(), gx, gy,
+                   int(std::round(dispX(disp, double(proc->getTrackedPitchUi()[0])))), gd);
+
+            // Ghost ring: 16 samples on the annulus midway between the two strokes
+            int ringHits = 0; std::string ringDump; Colour sampleCol(0u);
+            for (int a = 0; a < 16; ++a) {
+                const double th = 2.0 * kProbePi * a / 16.0;
+                const int sx = int(std::round(gxd + std::cos(th) * gd * 0.5));
+                const int sy = int(std::round(gyf + std::sin(th) * gd * 0.5));
+                if (a == 0) sampleCol = img.getPixelAt(sx, sy);
+                if (ghostInkAt(img, sx, sy, bc)) ++ringHits;
+            }
+            {   // compact ring dump + first-4 sample colours for attribution
+                std::string cols;
+                for (int a = 0; a < 16; ++a) {
+                    const double th = 2.0 * kProbePi * a / 16.0;
+                    const int sx = int(std::round(gxd + std::cos(th) * gd * 0.5));
+                    const int sy = int(std::round(gyf + std::sin(th) * gd * 0.5));
+                    ringDump += (ghostInkAt(img, sx, sy, bc) ? "H" : ".");
+                    if (a < 4) {
+                        const Colour c = img.getPixelAt(sx, sy);
+                        cols += juce::String::formatted(" (%d,%d,%d)", c.getRed(), c.getGreen(), c.getBlue()).toRawUTF8();
+                    }
+                }
+                ringDump += cols;
+            }
+            printf("       [diag] ring: %s mid=(%d,%d,%d)\n", ringDump.c_str(),
+                   sampleCol.getRed(), sampleCol.getGreen(), sampleCol.getBlue());
+            checkBool("TP6 ghost ring pixels >= 12/16 at parked x", ringHits >= 12);
+
+            // center hollow: node ink is filled, ghost center must NOT carry a filled disc —
+            // the truth node paints opaque band hue; ghost center shows only what was underneath.
+            const Colour mid = img.getPixelAt(gx, gy);
+            const double nodeSig = std::abs(mid.getRed() - bc.getRed()) + std::abs(mid.getGreen() - bc.getGreen()) + std::abs(mid.getBlue() - bc.getBlue());
+            // truth node is at tracked freq (220-ish here), far from parked x: ghost center must be near background
+            checkBool("TP6 ghost center hollow (no band-hue disc at parked x)", nodeSig > 0.35);
+            // tether between parked ghost and truth node carries alpha ~0.4 ink.
+            // UX1 cluster2 run #489: the tether runs from the ghost anchor to the TRUTH
+            // node (nx = displayCenter = trackedUi x) at the *node's* y = dbToY(truthGainDb)
+            // — the shipped line is a straight segment between those two points. The old
+            // scan walked y=gy (ghost-center height); with truth gain 9.7 dB vs ghost 6.0 dB
+            // the node sits ~14px higher, so a horizontal walk at gy crossed the line in
+            // only its first ~2 samples -> tether 0. Sample the segment parametrically.
+            const double nxd = dispX(disp, disp.displayCenter(0, bp));
+            const double nyf = disp.probeDbToY2(bp.gainDb);   // truth node y (paint truth)
+            int tetherHits = 0; std::string tDump;
+            for (double s = 6.0; s < nxd - gxd - 6.0; s += 4.0) {
+                const double x = gxd + s;
+                const double y = gyf + (nyf - gyf) * (s / (nxd - gxd));
+                if (ghostInkAt(img, int(std::round(x)), int(std::round(y)), bc)) ++tetherHits;
+            }
+            {   // DIAGNOSTIC (cluster2): tether samples along ghost->node line
+                for (double s = 6.0; s < nxd - gxd - 6.0; s += 4.0) {
+                    const double x = gxd + s;
+                    const double y = gyf + (nyf - gyf) * (s / (nxd - gxd));
+                    tDump += (ghostInkAt(img, int(std::round(x)), int(std::round(y)), bc) ? "H" : ".");
+                }
+                printf("       [diag] tether: %s\n", tDump.c_str());
+            }
+            checkBool("TP6 tether pixels along ghost->node line >= 8", tetherHits >= 8);
+            savePng(img, "fig-gate.png");   // overwritten below by the M1A capture (spec figure)

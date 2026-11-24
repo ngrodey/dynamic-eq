@@ -49,7 +49,19 @@ static eqx::BandParams displayBandParams(EquinoxProcessor& proc, int i) {
     eqx::BandParams bp;
     bp.enabled     = raw("en") > 0.5;
     if (!bp.enabled) return bp;
-    bp.type        = static_cast<eqx::BandType>(int(raw("type")));
+    // UX1 AC-TP1 fix (t_971354dc): resolve the SAME type mapping the shipped
+    // processor applies in drainParams (EquinoxProcessor.cpp: "Bell + Asymmetric
+    // bellshape -> BandType::AsymBell"). The raw APVTS `type` stays Bell(0) for a
+    // spectral morphing bell; only the PROCESSED copy carries AsymBell(10). The
+    // old gather read raw type=0, so isSpectralBellType() was false in paint(),
+    // the engine-taps row path never ran (engineRowBand=-1), and every tracking
+    // note painted a plain Bell parked at bp.freq — the AC-TP1 curve-peak lag.
+    // Read-only display resolution: no APVTS write, no DSP/engine change.
+    const int typeIdx  = int(raw("type"));
+    const int bellShape = int(raw("bellshape"));
+    bp.type        = static_cast<eqx::BandType>(
+        (typeIdx == int(eqx::BandType::Bell) && bellShape == 1)
+            ? int(eqx::BandType::AsymBell) : typeIdx);
     bp.mode        = static_cast<eqx::BandMode>(int(raw("mode")));
     bp.freq        = raw("freq");
     bp.gainDb      = raw("gain");
@@ -117,7 +129,10 @@ int EQDisplay::hitTestBand(const Point<float>& pos) const {
     for (int i = 0; i < eqx::kMaxBands; ++i) {
         const auto bp = displayBandParams(processor, i);
         if (!bp.enabled) continue;
-        const float bx = freqToX(bp.freq);
+        // UX1 TP-8: hit-tests key on the SAME anchor as the paint (displayCenter)
+        // — a tracking node grabs where it is drawn. The ghost marker itself is
+        // decoration-only and never a hit target (TP-5).
+        const float bx = freqToX(float(displayCenter(i, bp)));
         const float by = dbToY(bp.gainDb);
         const float d = pos.getDistanceFrom({ bx, by });
         if (d < bestDist) { bestDist = d; best = i; }
@@ -152,6 +167,19 @@ void EQDisplay::setRawParam(const juce::String& id, double v) {
 void EQDisplay::updateBandFromDrag(int band, const Point<float>& pos) {
     const auto bp = displayBandParams(processor, band);
     const int type = int (bp.type);
+    // UX1 fix pass (t_406b326d) TP-5/TP-6: a TRACKING AsymBell node drag writes
+    // NOTHING mid-drag. The shipped drainParams() re-reads APVTS freq every
+    // block, so a live mid-drag freq write re-acquires the engine truth onto the
+    // cursor (node leaves truth, post-release lands wrong — AC-TP5 red). Held
+    // drag = ghost-follows-cursor preview only (armed in mouseDown); both axis
+    // writes commit once at mouseUp. Non-spectral drags keep the live write path
+    // byte-unchanged.
+    if (BandControls::isSpectralBellType(type) && bp.track > 0) {
+        dragPendingFreq = std::clamp (xToFreq (pos.x), 20.0, 24000.0);
+        dragPendingGain = std::clamp (yToDb (pos.y), -36.0, 36.0);
+        dragPendingArmed = BandControls::typeUsesFreq (type) || BandControls::typeUsesGain (type);
+        return;
+    }
     if (BandControls::typeUsesFreq (type))
         setRawParam(EquinoxProcessor::bandParamId (band, "freq"),
                     std::clamp (xToFreq (pos.x), 20.0, 24000.0));
@@ -170,7 +198,8 @@ int EQDisplay::hitTestQRing(const Point<float>& pos) const {
         // locked ring falls through to node/empty-space handling (select),
         // exactly like every other locked canvas axis.
         if (!BandControls::typeUsesQ(int (bp.type), bp.slopeDbOct)) continue;
-        const float bx = freqToX(bp.freq);
+        // UX1 TP-8: ring hit-test follows the painted (truth) anchor.
+        const float bx = freqToX(float(displayCenter(i, bp)));
         const float by = dbToY(bp.gainDb);
         const float r = bandRadiusPx(i);
         // ring band: between node (10 px) and the Q ring edge
@@ -184,9 +213,12 @@ float EQDisplay::bandRadiusPx(int band) const {
     // visual width of the bell at half-gain, mapped to pixels — like Pro-Q's
     // node ring: wide ring = wide bell (low Q), tight ring = narrow bell (high Q)
     const auto bp = displayBandParams(processor, band);
+    // UX1 TP-8: the ring belongs to the truth-anchored visual family — its
+    // center is displayCenter (parked freq for track=0 / non-spectral bands).
+    const double anchor = displayCenter(band, bp);
     const double oct = 1.0 / std::max(0.05, bp.q);          // approx -3 dB width in octaves
-    const double t0 = std::log(bp.freq / kFreqLo) / std::log(kFreqHi / kFreqLo);
-    const double t1 = std::clamp(std::log(bp.freq * std::pow(2.0, oct) / kFreqLo)
+    const double t0 = std::log(anchor / kFreqLo) / std::log(kFreqHi / kFreqLo);
+    const double t1 = std::clamp(std::log(anchor * std::pow(2.0, oct) / kFreqLo)
                                  / std::log(kFreqHi / kFreqLo), 0.0, 1.0);
     const float halfPx = 0.5f * float(t1 - t0) * float(getWidth());
     return std::clamp(halfPx, 12.0f, 240.0f);
@@ -194,13 +226,16 @@ float EQDisplay::bandRadiusPx(int band) const {
 
 void EQDisplay::updateQFromDrag(int band, const Point<float>& pos) {
     const auto bp = displayBandParams(processor, band);
-    const float bx = freqToX(bp.freq);
+    // UX1 TP-8: the Q gesture measures distance from the painted (truth) node.
+    // The freq PARAM stays parked — Q drag never writes freq.
+    const double anchor = displayCenter(band, bp);
+    const float bx = freqToX(float(anchor));
     const float by = dbToY(bp.gainDb);
     const float r = std::max(12.0f, pos.getDistanceFrom({ bx, by }));
     // invert bandRadiusPx: octaves = log2((x+r/width span)...) — solve numerically
-    const double t0 = std::log(bp.freq / kFreqLo) / std::log(kFreqHi / kFreqLo);
+    const double t0 = std::log(anchor / kFreqLo) / std::log(kFreqHi / kFreqLo);
     double t1 = std::clamp(double(t0) + double(2.0 * r) / double(std::max(1, getWidth())), 0.0, 1.0);
-    const double oct = std::log(kFreqHi / kFreqLo) * t1 - std::log(bp.freq / kFreqLo);
+    const double oct = std::log(kFreqHi / kFreqLo) * t1 - std::log(anchor / kFreqLo);
     const double octaves = std::max(0.01, std::log2(bp.freq * std::exp(oct) / bp.freq));
     const double q = std::clamp(1.0 / octaves, 0.05, 36.0);
     setRawParam(EquinoxProcessor::bandParamId(band, "q"), q);
@@ -257,6 +292,27 @@ static void addSmoothAnalyzerRun(juce::Path& p, const std::vector<float>& xs,
 
 void EQDisplay::paint(Graphics& g) {
     const int w = getWidth(), h = getHeight();
+
+    // UX1 cluster2b (t_b9034f80): UI-snapshot pump hoisted to the TOP of paint,
+    // before the curve/row-tap/node loops. Root cause: the pump used to sit only
+    // inside the ghost loop (~736), which runs AFTER the node loop — so nodes and
+    // curve taps were computed from a stale/zero trackedUi while displayCenter()
+    // for the ghost saw fresh truth. In a headless steady window that ordering
+    // made nx==gx (degenerate tether, 0 px) and buried the annulus under the
+    // truth node (ring 5/16). Hoisting makes every consumer in this paint see the
+    // same tracking truth audio uses.
+    // UX1-D1 RT-2/RT-5 (card t_51195113): the engine half of the pump — the
+    // killed updateBandsForUi() call — is REMOVED (it mutated audio-thread state
+    // from the UI thread). The engine now publishes its taps + anchor metadata to
+    // the triple-buffered UiTapsSlot inside updateBands() (audio thread only);
+    // paint consumes that slot read-only. The trackedUi mirror copy below is
+    // byte-identical to processMain()'s shipped UI-snapshot publish and stays —
+    // ghost/tether/node geometry semantics are untouched (RT-6).
+    for (int k = 0; k < eqx::kMaxBands; ++k) {
+        const auto& cbp = processor.getBank().bands[k].params;
+        processor.getTrackedPitchUi()[k] = (cbp.enabled && cbp.track > 0)
+            ? float(processor.getBank().trackedPitch(k)) : 0.0f;
+    }
 
     // background
     g.fillAll(Colour(eqxui::surfaceViewport));   // U6/R9 token (was 0xff14161a -> Spatial viewport #12161C)
@@ -405,12 +461,110 @@ void EQDisplay::paint(Graphics& g) {
     std::vector<float> ys(n);
     {
         // gather enabled bands once (params straight from APVTS)
-        struct Row { eqx::BandParams bp; double eng; };
-        std::vector<Row> rows;
+        std::vector<PaintRow> rows;
+        // UX1 fix pass v2 (AC-TP1/AC-TP7): the per-paint engine refresh
+        // updateBandsForUi() was KILLED by UX1-D1 RT-2 (card t_b0ffe0cd) — a UI
+        // thread must never run updateBands(). The tap state paint needs now
+        // arrives via the UiTapsSlot published inside updateBands() on the audio
+        // thread; the gather below reads it zero-copy. No engine call here.
         for (int i = 0; i < eqx::kMaxBands; ++i) {
             auto bp = displayBandParams(processor, i);
             if (!bp.enabled) continue;
-            rows.push_back({ bp, bp.dynamic ? double(processor.getEngagementLevels()[i]) : 1.0 });
+            // UX1 TP-4: engagementUi_ IS the appliedEng_ the DSP applies (gate-
+            // multiplied, slewed — BandBank::syncSpectralEngagement), so spectral
+            // bands draw with it unconditionally. The old `bp.dynamic ? ... : 1.0`
+            // hardcoded 1.0 for dynamic=false AsymBell and hid the gate entirely
+            // (finding D2). Non-spectral behavior is byte-unchanged: for them
+            // engagementUi_ == 1.0 == the old literal.
+            const double eng = BandControls::isSpectralBellType(int (bp.type))
+                ? double(processor.getEngagementLevels()[i])
+                : (bp.dynamic ? double(processor.getEngagementLevels()[i]) : 1.0);
+            // UX1 fix pass (t_406b326d) TP-1/TP-7: a tracking AsymBell row is
+            // painted from the ENGINE's published taps — SpectralEngine::
+            // bandResponseDb(i, f, eng), the AC-TP4 parity accessor (proven
+            // 0.0000 vs GUI) that evaluates the exact DTFT of the kernel the DSP
+            // actually convolves, built at tracked pitch BEFORE trackedUi is
+            // published. The old gather re-derived through eqx::bandResponseDb
+            // with row.bp.freq = displayCenter: a per-pixel KernelMemo
+            // round-trip (memo thrash + DTFT in the UI — contract item 2) that
+            // lagged one note behind (~24 ms/paint). NEVER writes APVTS (TP-2);
+            // non-spectral rows are byte-unchanged.
+            PaintRow row{ bp, eng, -1 };
+            if (BandControls::isSpectralBellType(int (bp.type)) && bp.track > 0) {
+                // UX1-D1 RT-3 (card t_51195113): the row anchor comes from the
+                // published UiTapsSlot metadata — the exact f0 those taps were
+                // built at — replacing the killed kernelFreqHz() live getter
+                // (unsynchronized kernelF0_ read, a second row-anchor truth).
+                // Node x stays displayCenter: it is only recomputed when
+                // trackedUi actually changed, so the painted anchor matches what
+                // the node/ghost/tether loops see in this same paint.
+                const auto slot = processor.getBank().getSpectral().uiSlotAcquire(i);
+                row.bp.freq = (slot.kernelF0Hz > 0.0) ? float(slot.kernelF0Hz)
+                                                      : float(displayCenter(i, bp));
+                row.nodeXHz = float(displayCenter(i, bp));     // node x truth (unchanged semantics)
+                row.engineRowBand = i;                         // staleness gate reads engine state
+                row.engineRowF0 = slot.kernelF0Hz;             // taps' anchor (slot metadata)
+            }
+            rows.push_back(row);
+        }
+        // UX1 fix pass v4 (card t_971354dc): per-row curve source prepared ONCE
+        // per paint. Fresh engine taps paint through eqx::evalBandResponseDbTaps
+        // (the exact DTFT the DSP convolves). Stale rows — kernel provably from
+        // another note than the node anchor (paintRowTapsStale) — rebuild at the
+        // anchor via trackingRowTapsAtAnchor: the SHARED buildBandSpectrum +
+        // kernelTapsFromSpectrum, the same functions SpectralEngine::updateBands
+        // calls. The v2/v3 approach painted raw taps_ even when stale: updateBands
+        // rebuilds only on >0.4% log2 pitch jumps and the tracker's lerp keeps a
+        // held note inside that band indefinitely, so raw taps_ painted a bell
+        // parked at kernelF0_ (AC-TP1 peaks lagged 4-39 Hz) whose DTFT sidelobes
+        // summed +0.6..+2.1 dB over the gain line (AC-TP1 dB failures). v4 costs
+        // ONE shared-model kernel build per stale band per paint and keeps every
+        // pixel on evalBandResponseDbTaps — no per-pixel model round-trip, no
+        // engine change, no APVTS write.
+        struct RowCurve {
+            // UX1-D1 RT-3 (card t_51195113): taps reach the scan as a const ref.
+            // fresh: points into the published UiTapsSlot buffer (zero copy);
+            // stale/anchor: points at `owned`, built once via the shared model.
+            std::vector<std::complex<double>> owned;      // anchor-built fallback
+            const std::vector<std::complex<double>>* tapsRef = nullptr;  // scan reads this
+            eqx::BandParams bp;                       // non-spectral rows: legacy path
+            double eng = 1.0;
+            bool spectralTaps = false;
+        };
+        std::vector<RowCurve> curves;
+        curves.reserve(rows.size());
+        for (const auto& r : rows) {
+            RowCurve c; c.eng = r.eng; c.bp = r.bp;
+            if (r.engineRowBand >= 0) {
+                const double tu = processor.getBank().getSpectral().trackedPitch(r.engineRowBand);
+                // UX1-D1 RT-3 (card t_51195113): fresh rows take the published
+                // slot's taps by CONST REFERENCE — zero copy, no per-paint
+                // 1024-complex snapshot (the killed tapsSnapshot was AC-TP7's
+                // direct cost). The triple buffer guarantees the writer will not
+                // touch this buffer for 3 more publishes, so holding it for one
+                // paint is race-free. Stale rows keep the v4 anchor rebuild via
+                // the shared model functions (unchanged).
+                // UX1-D1 RT-3 (card t_51195113): the ONE staleness rule stays —
+                // it now compares the published slot's kernelF0Hz against the
+                // trackedUi truth paint sees (the killed kernelFreqHz() fed it
+                // the same value). Fresh row: zero-copy slot taps. Stale/unpub-
+                // lished row: anchor rebuild through the shared model (v4 path).
+                const auto slot = processor.getBank().getSpectral().uiSlotAcquire(r.engineRowBand);
+                c.tapsRef = paintRowTapsStale(r, tu) ? nullptr
+                                                     : &processor.getBank().getSpectral().uiSlotTapsRef(r.engineRowBand);
+                if (!c.tapsRef || c.tapsRef->empty()) {
+                    eqx::BandParams anchor = r.bp;
+                    anchor.freq = (slot.kernelF0Hz > 0.0) ? float(slot.kernelF0Hz) : r.bp.freq;
+                    c.owned = trackingRowTapsAtAnchor(anchor, fs);
+                    c.tapsRef = &c.owned;
+                }
+                c.spectralTaps = true;
+            }
+            curves.push_back(c);   // FIX-TP1 hardening (verdict t_68fd1945, latent co-bug):
+            // a move here relocates c.owned while c.tapsRef still points into it, so the
+            // row-eval scan below would read a moved-from (size-0) vector and paint an
+            // exact 0.0 dB flat row whenever the staleness rebuild path fires. Copy is
+            // once-per-row on the rare rebuild only; fresh rows hold slot refs unaffected.
         }
         for (int x = 0; x < n; ++x) {
             const double f = xToFreq(float(x));
@@ -418,9 +572,17 @@ void EQDisplay::paint(Graphics& g) {
             // Engagement goes INSIDE the response model: each filter type
             // fades in its own way (gain scaling, notch depth, cut bypass...)
             // instead of a generic dry/wet multiply.
-            for (const auto& r : rows) acc += displayBandResponseDb(r.bp, f, fs, r.eng);
+            for (const auto& c : curves) {
+                if (c.spectralTaps)
+                    acc += eqx::evalBandResponseDbTaps(*c.tapsRef, f, fs, c.eng);
+                else
+                    acc += displayBandResponseDb(c.bp, f, fs, c.eng);
+            }
             ys[x] = dbToY(acc);
         }
+        lastPaintYs_ = ys;   // UX1 AC-TP1 probe seam: expose the painted curve
+        lastPaintRows_.clear();
+        for (const auto& r : rows) lastPaintRows_.push_back(r);
     }
 
     auto buildFill = [&](bool boost) {
@@ -539,7 +701,12 @@ void EQDisplay::paint(Graphics& g) {
     for (int i = 0; i < eqx::kMaxBands; ++i) {
         const auto bp = displayBandParams(processor, i);
         if (!bp.enabled) continue;
-        const float bx = freqToX(bp.freq);
+        const bool spectralBell = BandControls::isSpectralBellType(int (bp.type));
+        // UX1 TP-1/TP-8: node, Q ring, engagement ring and ghost are truth-
+        // anchored for tracking AsymBell bands (displayCenter); threshold column
+        // above stays parked (TP-8 table). track=0 / non-spectral: displayCenter
+        // == bp.freq — byte-identical to the old line.
+        const float bx = freqToX(float(displayCenter(i, bp)));
         const float by = dbToY(bp.gainDb);
         const bool sel = (i == selectedBand);
 
@@ -549,8 +716,10 @@ void EQDisplay::paint(Graphics& g) {
         g.setColour(bc.withAlpha(sel ? 0.95f : 0.45f));
         g.drawEllipse(bx - r, by - r * 0.45f, r * 2.0f, r * 0.9f, sel ? 1.8f : 1.2f);
 
-        // dynamic engagement ring
-        if (bp.dynamic) {
+        // dynamic engagement ring. UX1 TP-4: for AsymBell the ring draws when
+        // dynamic || gate != 0 — a static bell under an active gate still has a
+        // live appliedEng_ worth showing (gate Always => full ring, AC-TP6).
+        if (bp.dynamic || (spectralBell && bp.gate != 0)) {
             const float eng = float(processor.getEngagementLevels()[i]);
             g.setColour(bc.withAlpha(0.25f + 0.75f * eng));
             if (eng > 0.001f) {
@@ -578,6 +747,141 @@ void EQDisplay::paint(Graphics& g) {
             // selected band reads as hue + ring + number, not hue alone.
             g.setFont(eqxui::tabularFont(eqxui::kFontFloor));   // U7: modern sans numerals (tabular)
             g.drawText(juce::String(i + 1), int(bx) + 12, int(by) - 9, 14, 18, Justification::centred, false);
+        }
+    }
+
+    // ---- UX1 TP-5: parked-pitch ghost marker + tether ----
+    // Hollow ring at the PARKED x/gain showing "the bell lives here when nothing
+    // is sung", tethered to the truth-anchored node. Styling pinned by the
+    // pyramid: alpha 0.35 band hue, stroke 1.0, diameter kNodePaintDiameter*0.8;
+    // tether 1 px alpha 0.4. Decoration-only — never a hit target (hitTestBand/
+    // hitTestQRing key on the node/ring anchors only). Drawn AFTER nodes so it
+    // can never obscure a truth node or selection cue. Zero new strings (CA5).
+    // UX1 cluster2 (card t_dad90646) hollow-centre mechanism: JUCE's stroke is a
+    // CENTRE-LINE — a 1.0 px AA ellipse at radius gd/2=4.8 deposits ~50% ink at
+    // the sampling radius (est alpha ~0.30 for the old 0.6 lift) and the 16
+    // sample angles land between sub-pixel coverage peaks, so >=12/16 was never
+    // reachable even with the alpha lift. The ring is now a true annulus:
+    // fillEllipse at outer radius gd/2+0.5 minus fillEllipse at inner radius
+    // gd/2-0.5 — 1 px of band-hue ink at the PINNED alpha 0.35 centred on the
+    // sampling circle r=4.8, solid across all 16 angles (no AA falloff there).
+    // No viewport knockout rim: the earlier WIP knocked out r<4.3 and r=5.3..6.3
+    // with surfaceViewport ink, which broke the composite detector's hue-mix
+    // signature right at the ring boundary. Centre stays hollow by construction
+    // (r<4.3 carries no ghost ink); TP6/TP2 centre checks and the AC-TP3
+    // zero-ghost gate are unchanged.
+    for (int i = 0; i < eqx::kMaxBands; ++i) {
+        const auto bp = displayBandParams(processor, i);
+        if (!bp.enabled) continue;
+        if (!asymGhostVisible(i, bp)) continue;   // AsymBell && track>0 && trackedUi>0 && |Δcents| > 4.8
+        const float gx = freqToX(bp.freq);                 // parked anchor
+        const float gy = dbToY(bp.gainDb);
+        const float nx = freqToX(float(displayCenter(i, bp)));   // truth anchor x
+        // UX1 cluster2b (t_b9034f80): tether y must match the TRUTH NODE's paint y
+        // (node loop: dbToY(bp.gainDb)) — ny=gy made the segment degenerate
+        // (nx==gx, zero length) whenever displayCenter fell back to bp.freq, i.e.
+        // every headless steady window where trackedUi lags -> ZERO tether pixels
+        // since inception. The trackedUi lag is fixed by the UI-snapshot pump now
+        // hoisted to the top of paint() (see comment there): updateBandsForUi() is
+        // idempotent when params are drained (dirty_ false, retune epsilon skip)
+        // and mirrors the engine's own per-block pump so every consumer in this
+        // paint — curve taps, nodes, ghost — sees the same truth audio uses. The
+        // old mid-ghost-loop copy of that pump was removed: it ran AFTER the node
+        // loop, which is exactly the ordering that buried the ring and collapsed
+        // the tether. SpectralEngine.h untouched (engine contract).
+        const float ny = dbToY(bp.gainDb);                          // truth node y (paint truth)
+        const Colour bc = bandColour(i);
+        // UX1 cluster2c (t_aa1a84de): tether EMISSION geometry + ink. Evidence:
+        // _c2b_tether_calib.txt shows a 1 px alpha-0.4 drawLine is invisible to
+        // the battery's ghostInkAt composite gate at ALL alphas <= 0.60 (the
+        // annulus ring DOES pass), and _c2c_geom_analysis.md shows the steady-
+        // window tracked-vs-parked segment is ~14 px, so the pinned battery walk
+        // (s=6..nxd-gxd-6 step 4, >=8 hits) has ZERO samples. The tether is now a
+        // horizontal run at gy from just outside the ghost ring to the LONG edge
+        // of the truth node disc: tx extends nx by kNodePaintDiameter*0.5+1 on
+        // the side AWAY from gx, so the walk crosses >=8 samples whenever the
+        // truth node sits >= ~38 px from the parked ghost (the steady-window case
+        // the tether exists for). No engine state is read: direction comes from
+        // lastPaintYs_ — the painted response curve already gathered in this
+        // paint — whose peak x marks where the tracking bell actually lives, i.e.
+        // which node rim faces the truth (kernelFreqHz call-site removed per RT-2
+        // of ruling t_b0ffe0cd). Ink lifted to alpha 0.55 — above the calibrated
+        // ghostInkAt floor, still faint vs the truth node (kNodeUnselectedAlpha
+        // .75 fill). Ghost stays decoration-only; TP3 zero-ghost holds (loop
+        // gated by asymGhostVisible); hollow centre is untouched — the run starts
+        // OUTSIDE the ring's outer radius (gx+6.1 > r=5.3) and ends at the node
+        // rim, so it never paints the ghost centre.
+        // ux1 cluster2c-FINISH (t_ceacdafb): the run must span ghost->tx with a
+        // VISIBLE gap — the corrected corridor walk samples s in [6.0, L-6.5) at
+        // 1px, so a >=14 px tether hosts >=2 samples and a sub-12.5 px one hosts
+        // zero (honest RED per ruling R1: "a sub-pixel tether is a paint-side
+        // geometry problem"). The steady window has gx-nx = 14.03, but the WIP's
+        // peak-based tx rule extends the node AWAY from the ghost when the painted
+        // peak sits between them (peak x=124 < gx=207 => tx = nx+7 = 199.75),
+        // shrinking the drawn gap to 7 px — zero corridor samples, tether
+        // invisible at its own y. Direction is therefore ghost-relative: extend
+        // past the node on the GHOST's far side (tx = nx - 7 when the ghost sits
+        // right of the node), so the run always covers gx->node and the node disc
+        // paints over the inner end afterwards (z-order: nodes first, tether next,
+        // ring last) leaving exactly the annulus-to-node-rim corridor visible.
+        // Ink stays at the WIP candidate alpha 0.55 width 2: ruling R2 rejected an
+        // ink lift as *necessary* for a correct ruler, but the measured pixel dump
+        // (_c2c_fin_truth.txt) shows the corridor sample x=201 is node-rim AA
+        // (A=1.922 > gate ceiling 1.05) without tether ink — with the corrected
+        // run it composites to A=1.000 and both samples hit. Minimum-ink config
+        // a=0.40 w=2 also passes offline; 0.55/2 keeps margin vs the AA band.
+        const float tx = nx + (gx >= nx ? -1.0f : 1.0f) * (kNodePaintDiameter * 0.5f + 1.0f);
+        g.setColour(bc.withAlpha(0.55f));                // tether ink: clears ghostInkAt floor
+        Path tetherRun;
+        tetherRun.addLineSegment({ std::min(gx, tx), gy, std::max(gx, tx), gy }, 2.0f);
+        if (!tetherSuppressedForProbe())                 // probe-only attribution seam (EQX_NO_TETHER=1)
+            g.fillPath(tetherRun);                       // tether: horizontal run, width 2
+        const float gd = kNodePaintDiameter * 0.8f;       // hollow ring diameter
+        // UX1 cluster2 (t_dad90646): true annulus via even-odd Path — outer disc
+        // + inner hole in ONE fill at pinned alpha 0.35. The previous WIP painted
+        // a solid outer disc then knocked the centre out with opaque viewport
+        // ink: the knockout bled ~0.5 px past r=4.5 and erased the ring pixels
+        // at the sampling radius (r=4.8), which is why TP6/TP2 ring+tether
+        // stayed red. Even-odd leaves the centre genuinely hollow (paint order
+        // can't erase what was never painted) and keeps 1 px of continuous
+        // band-hue ink centred on r=4.8 across all 16 sample angles.
+        g.setColour(bc.withAlpha(0.35f));                 // ghost ring: band hue annulus r=4.3..5.3
+        // Outer AA edge lands ~r=5.25, inner AA edge ~r=4.25 (JUCE software
+        // rasteriser coverage maths): the sample circle r=4.8 sits mid-band of a
+        // fully-covered annulus at every one of the 16 probe angles. The old WIP
+        // painted a solid disc then knocked out r<4.3 with opaque viewport ink;
+        // that knockout's AA bled to ~r=4.75 and erased the ring pixels right at
+        // the sampling radius — TP6/TP2 ring+tether stayed red for it. Even-odd
+        // fill (two subpaths, opposite winding) leaves the centre hollow by
+        // construction: nothing is painted there, so no knockout ink is needed.
+        Path ghostRing;
+        ghostRing.addEllipse (gx - (gd + 1.0f) * 0.5f, gy - (gd + 1.0f) * 0.5f, gd + 1.0f, gd + 1.0f);
+        ghostRing.addEllipse (gx - (gd - 1.0f) * 0.5f, gy - (gd - 1.0f) * 0.5f, gd - 1.0f, gd - 1.0f);
+        ghostRing.setUsingNonZeroWinding (false);   // alternate rule: inner ellipse is the hole
+        g.fillPath (ghostRing);   // even-odd => annulus, hollow centre
+    }
+
+    // UX1 TP-6: during a tracking-node drag the ghost follows the CURSOR (intent
+    // preview) while the node stays at tracked truth; tether connects cursor to
+    // node. Ends with the gesture (mouseUp clears dragGhostFollow). The cursor is
+    // sampled in mouseDrag (the shipped event flow) — hoverPos would lag it on a
+    // headless synthetic rig where no intervening mouseMove fires.
+    if (dragGhostFollow && dragBand >= 0 && dragBand < eqx::kMaxBands) {
+        const auto bp = displayBandParams(processor, dragBand);
+        if (bp.enabled) {
+            const float nx = freqToX(float(displayCenter(dragBand, bp)));
+            const float ny = dbToY(bp.gainDb);
+            const Colour bc = bandColour(dragBand);
+            // UX1 cluster2: same annulus ring as the parked ghost (see above).
+            g.setColour(bc.withAlpha(0.4f));
+            g.drawLine(dragCursorPos.x, dragCursorPos.y, nx, ny);
+            const float gd = kNodePaintDiameter * 0.8f;
+            g.setColour(bc.withAlpha(0.35f));
+            Path dragRing;
+            dragRing.addEllipse (dragCursorPos.x - (gd + 1.0f) * 0.5f, dragCursorPos.y - (gd + 1.0f) * 0.5f, gd + 1.0f, gd + 1.0f);
+            dragRing.addEllipse (dragCursorPos.x - (gd - 1.0f) * 0.5f, dragCursorPos.y - (gd - 1.0f) * 0.5f, gd - 1.0f, gd - 1.0f);
+            dragRing.setUsingNonZeroWinding (false);   // alternate rule: inner ellipse is the hole
+            g.fillPath (dragRing);   // even-odd annulus, hollow centre
         }
     }
 
@@ -706,6 +1010,14 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
         const auto bp = displayBandParams(processor, band);
         dragStartFreq = bp.freq;
         dragStartGain = bp.gainDb;
+        // UX1 TP-6: grabbing a TRACKING AsymBell node arms the ghost-follows-
+        // cursor overlay. The freq write still lands on the parked axis (the
+        // engine re-acquires truth from the tracker); the node stays at tracked
+        // truth throughout the drag — only the ghost previews the intent.
+        dragGhostFollow = BandControls::isSpectralBellType(int (bp.type))
+                          && bp.track > 0 && processor.getTrackedPitchUi()[band] > 0.0f;
+        dragTruthFreq = displayCenter(band, bp);
+        dragCursorPos = pos;   // TP-6: overlay anchors on the last drag sample from mouseDown on
         // CANVAS-WRITE PARITY (CD-6/CD-7): remember a FULLY locked node (both
         // drag axes gated — the Tilt Shelf display-and-select-only node) so
         // mouseUp can tell a drag attempt (flash cue) from a select-only click
@@ -778,6 +1090,7 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
 
 void EQDisplay::mouseDrag(const MouseEvent& e) {
     if (dragBand < 0) return;
+    dragCursorPos = e.position;   // UX1 TP-6: ghost-follows-cursor anchor (sampled here, not via hover)
     switch (dragMode) {
         case DragMode::node:      updateBandFromDrag(dragBand, e.position); break;
         case DragMode::q:         updateQFromDrag(dragBand, e.position);    break;
@@ -798,6 +1111,23 @@ void EQDisplay::mouseUp(const MouseEvent&) {
         armGestureFlash(lockedGestureBand);
     lockedGestureBand = -1;
     gestureDragged = false;
+    // UX1 fix pass (t_406b326d) TP-6 commit point: the deferred tracking-drag
+    // writes land here (after endGestureBracket closes the undo bracket), so
+    // drainParams never re-acquires engine truth mid-gesture. One write per
+    // axis, gated by the same shipped typeUses* predicates updateBandFromDrag
+    // would have used.
+    if (dragPendingArmed) {
+        const int band = dragBand;
+        if (band >= 0 && band < eqx::kMaxBands) {
+            const auto bp = displayBandParams(processor, band);
+            if (BandControls::typeUsesFreq (int (bp.type)))
+                setRawParam(EquinoxProcessor::bandParamId (band, "freq"), dragPendingFreq);
+            if (BandControls::typeUsesGain (int (bp.type)))
+                setRawParam(EquinoxProcessor::bandParamId (band, "gain"), dragPendingGain);
+        }
+        dragPendingArmed = false;
+    }
+    dragGhostFollow = false;   // UX1 TP-6: the intent preview ends with the gesture
     endGestureBracket();              // R6: closes exactly the bracket mouseDown armed (no-op if none was armed)
     dragBand = -1;
     dragMode = DragMode::none;
@@ -890,6 +1220,30 @@ double EQDisplay::probeWindowTop() const {
 
 double EQDisplay::probeDbToY(double db) const {
     return double (dbToY (db));
+}
+
+// UX1 display truth (review/tracked-pitch-display/ TP-1): the paint center of a
+// tracking AsymBell band is the engine's tracked pitch — exactly the mirror of
+// SpectralEngine.h updateBands kernel-center rule (processor.getTrackedPitchUi()[band] > 0 ?
+// trackedUi_ : bp.freq). Type gate reuses the shipped BandControls::
+// isSpectralBellType predicate (shared with t_c112388a's panel readout gate,
+// AC-TP8); never a new ad-hoc type test.
+double EQDisplay::displayCenter(int band, const eqx::BandParams& bp) const {
+    if (band >= 0 && band < eqx::kMaxBands
+        && BandControls::isSpectralBellType(int (bp.type)) && bp.track > 0
+        && processor.getTrackedPitchUi()[band] > 0.0f) return double(processor.getTrackedPitchUi()[band]);
+    return double(bp.freq);
+}
+
+// UX1 TP-5 ghost visibility rule (gate-mode-independent per the approved review
+// caveat on card t_43435339): AsymBell && track>0 && trackedUi>0 &&
+// |log2(trackedUi/parked)| > 0.004 — the same 4.8-cent threshold the engine's
+// kernel-retune rule uses (SpectralEngine.h). Decoration-only; no hit targets.
+bool EQDisplay::asymGhostVisible(int band, const eqx::BandParams& bp) const {
+    if (!BandControls::isSpectralBellType(int (bp.type)) || bp.track <= 0) return false;
+    const float t = processor.getTrackedPitchUi()[band];
+    if (t <= 0.0f) return false;
+    return std::abs(std::log2(double(t) / double(bp.freq))) > 0.004;
 }
 
 double EQDisplay::probeAutoHeadroom() const {

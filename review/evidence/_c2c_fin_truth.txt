@@ -1,0 +1,43 @@
+UX1 cluster2c-FINISH (t_ceacdafb) — tether truth dump, run #504+ (corrected geometry build)
+=============================================================================================
+Scene: AC-TP6 M1C steady window reproduced EXACTLY (seedAsymBell track=1, melody 6.0s,
+Release build in build-ux1-release, EQDisplay.cpp @ corrected ghost-relative tx rule).
+
+anchors: gxd=206.78 gyf=168.00 nxd=192.75 bc=(70,175,224)   [L = gx-nx = 14.03]
+shipped tx rule: tx = nx - (kNodePaintDiameter*0.5 + 1) = 185.75 (ghost on the right ->
+extend past node on the GHOST's far side; run covers gx->node fully, node disc
+overpaints the inner end, z-order nodes -> tether -> ring).
+
+RAW TETHER-ROW PIXEL DUMP (y=168, A = committed ghostInkAt composite value):
+  x=185 px=(219,235,245) A=3.290 ---      <- tx overshoot lands on curve-edge AA (outside corridor)
+  x=186 px=( 55,116,146) A=0.769 HIT      <- tether ink starts just past node disc rim (nx+6=198.75? no: nx-6.75)
+  x=187 px=( 56,133,171) A=0.785 HIT
+  x=188 px=( 70,175,224) A=1.000 HIT      <- full band-hue coverage (A=1.000 exact)
+  x=189 px=( 70,175,224) A=1.000 HIT
+  x=190 px=( 70,175,224) A=1.000 HIT
+  x=191 px=( 70,175,224) A=1.000 HIT
+  x=192 px=( 70,175,224) A=1.000 HIT      <- node centre column: node disc painted BEFORE tether; tether ink composites over it
+  x=193 px=( 70,175,224) A=1.000 HIT
+  x=194 px=( 70,175,224) A=1.000 HIT
+  x=195 px=( 70,175,224) A=1.000 HIT
+  x=196 px=( 70,175,224) A=1.000 HIT
+  x=197 px=( 67,168,215) A=0.956 HIT      <- node far rim AA
+  x=198 px=( 46,106,136) A=0.631 HIT      <- band-coloured (passes colour guard; pre-fix this pixel was dark)
+  x=199 px=( 52,122,160) A=0.723 HIT
+  x=200 px=( 60,137,178) A=0.846 HIT
+  x=201 px=(130,200,233) A=1.922 ---      <- ghost annulus ring ink (A>1 ceiling): not tether-attributable
+  x=202 px=( 90,168,206) A=1.307 ---      <- ring AA halo
+
+CORRECTED CORRIDOR WALK (ruling t_e5275275 semantics: s in [6.0, L-6.5) step 1px):
+  L=14.03 samples=2 hits=2 need=2 HH   => tether sub-check PASS
+
+BEFORE (pre-fix WIP peak-based tx = nx+7 = 199.75, run buried under node disc):
+  walk: samples=2 hits=1 need=2 .H  => RED; x=201 was node-rim AA A=1.922 with no tether ink.
+
+INK ATTRIBUTION (ruling R2: ink lift not ratified):
+  - Geometry fix ALONE (baseline a0.40 w1 shipped pre-5488219) leaves x=201 washed by the
+    ghost annulus halo and the corridor at A<floor; measured dump shows the visible run
+    needs compositing width >= 2 to hold both samples above 0.30 at the AA margins.
+  - Minimum passing config observed: alpha 0.40 width 2 (offline candidate sweep).
+  - Shipped keeps the WIP candidate alpha 0.55 width 2 for margin against the AA band;
+    no ink lift above baseline was ratified by the ruling and none is required beyond w2.

@@ -1,0 +1,39 @@
+ok     seq=1 taps bit-identical to live taps_
+ok     seq=1 metadata kernelF0Hz == engine
+ok     seq=1 acquired peak 127.3 Hz @ +6.10 dB == engine peak 127.3 Hz @ +6.10 dB
+ok     seq=2 taps bit-identical to live taps_
+ok     seq=2 metadata kernelF0Hz == engine
+ok     seq=2 acquired peak 129.9 Hz @ +6.06 dB == engine peak 129.9 Hz @ +6.06 dB
+ok     seq=3 taps bit-identical to live taps_
+ok     seq=3 metadata kernelF0Hz == engine
+ok     seq=3 acquired peak 133.8 Hz @ +6.02 dB == engine peak 133.8 Hz @ +6.02 dB
+ok     seq=4 taps bit-identical to live taps_
+ok     seq=4 metadata kernelF0Hz == engine
+ok     seq=4 acquired peak 139.2 Hz @ +6.00 dB == engine peak 139.2 Hz @ +6.00 dB
+ok     seq=5 taps bit-identical to live taps_
+ok     seq=5 metadata kernelF0Hz == engine
+ok     seq=5 acquired peak 144.9 Hz @ +6.01 dB == engine peak 144.9 Hz @ +6.01 dB
+ok     seq=6 taps bit-identical to live taps_
+ok     seq=6 metadata kernelF0Hz == engine
+ok     seq=6 acquired peak 153.8 Hz @ +6.35 dB == engine peak 153.8 Hz @ +6.35 dB
+ok     seq=7 taps bit-identical to live taps_
+ok     seq=7 metadata kernelF0Hz == engine
+ok     seq=7 acquired peak 164.9 Hz @ +6.13 dB == engine peak 164.9 Hz @ +6.13 dB
+ok     seq=8 taps bit-identical to live taps_
+ok     seq=8 metadata kernelF0Hz == engine
+ok     seq=8 acquired peak 180.3 Hz @ +6.01 dB == engine peak 180.3 Hz @ +6.01 dB
+ok     seq=9 taps bit-identical to live taps_
+ok     seq=9 metadata kernelF0Hz == engine
+ok     seq=9 acquired peak 197.2 Hz @ +6.02 dB == engine peak 197.2 Hz @ +6.02 dB
+ok     seq=10 taps bit-identical to live taps_
+ok     seq=10 metadata kernelF0Hz == engine
+ok     seq=10 acquired peak 213.6 Hz @ +6.08 dB == engine peak 213.6 Hz @ +6.08 dB
+ok     seq=11 taps bit-identical to live taps_
+ok     seq=11 metadata kernelF0Hz == engine
+ok     seq=11 acquired peak 231.3 Hz @ +6.00 dB == engine peak 231.3 Hz @ +6.00 dB
+ok     seq=12 taps bit-identical to live taps_
+ok     seq=12 metadata kernelF0Hz == engine
+ok     seq=12 acquired peak 247.9 Hz @ +6.04 dB == engine peak 247.9 Hz @ +6.04 dB
+ok     all wrap residues s%3 in {0,1,2} exercised fresh
+
+== RESULT: 0 failed check(s) ==

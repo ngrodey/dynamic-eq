@@ -1,0 +1,12 @@
+MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+
+  Checking File Globs
+  1>Checking Build System
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  FilterTests.cpp
+H:\AI Projects\equinox-dpeq\tests\FilterTests.cpp(549,13): error C2280: 'eqx::BandBank::BandBank(const eqx::BandBank &)': attempting to reference a deleted function [H:\AI Projects\equinox-dpeq\build-land-scratch\eqx-tests.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP/BandBank.h(893,1): message : compiler has generated 'eqx::BandBank::BandBank' here [H:\AI Projects\equinox-dpeq\build-land-scratch\eqx-tests.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP/BandBank.h(893,1): message : 'eqx::BandBank::BandBank(const eqx::BandBank &)': function was implicitly deleted because a data member invokes a deleted or inaccessible function 'eqx::SpectralEngine::SpectralEngine(const eqx::SpectralEngine &)' [H:\AI Projects\equinox-dpeq\build-land-scratch\eqx-tests.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\SpectralEngine.h(642,1): message : 'eqx::SpectralEngine::SpectralEngine(const eqx::SpectralEngine &)': function was implicitly deleted because a data member invokes a deleted or inaccessible function 'std::array<std::atomic<unsigned int>,24>::array(const std::array<std::atomic<unsigned int>,24> &)' [H:\AI Projects\equinox-dpeq\build-land-scratch\eqx-tests.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.35.32215\include\array(575,1): message : 'std::array<std::atomic<unsigned int>,24>::array(const std::array<std::atomic<unsigned int>,24> &)': function was implicitly deleted because a data member invokes a deleted or inaccessible function 'std::atomic<unsigned int>::atomic(const std::atomic<unsigned int> &)' [H:\AI Projects\equinox-dpeq\build-land-scratch\eqx-tests.vcxproj]
+C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Tools\MSVC\14.35.32215\include\atomic(2092,5): message : 'std::atomic<unsigned int>::atomic(const std::atomic<unsigned int> &)': function was explicitly deleted [H:\AI Projects\equinox-dpeq\build-land-scratch\eqx-tests.vcxproj]

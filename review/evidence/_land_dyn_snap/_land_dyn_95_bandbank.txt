@@ -1,0 +1,36 @@
+
+// Response (dB) of a band at frequency f for engagement e — used by the GUI
+// and identical to what the DSP runs (same cached extremes, same blend).
+inline double bandResponseDb(const BandParams& p, double f, double fs, double e) {
+    if (p.type == BandType::AsymBell) {
+        // Spectral morphing bell: evaluate the exact kernel the DSP convolves
+        // with (t_929da0ce: exact DTFT of the kernel taps at continuous f).
+        // The kernel is rebuilt only when its fingerprint changes — the UI
+        // evaluates this per pixel per band, so the taps (which the exact DTFT
+        // needs) are memoised, not re-FFT'd per point.
+        // UX1 fix pass (t_406b326d): the fingerprint INCLUDES f. The old key
+        // omitted it, so a paint scan of 861 pixels over a tracking band whose
+        // row.freq was set to the LIVE tracked centre evicted one memo entry
+        // per hop and every pixel re-ran buildBandSpectrum on the PREVIOUS
+        // note's kernel — the composite peak lagged one note behind (AC-TP1)
+        // and paint cost ~24 ms (AC-TP7). With f in the key a same-row scan is
+        // a memo hit for every pixel after the first. EQDisplay no longer
+        // routes tracking bands through here at all (it reads the engine's
+        // published taps); this path serves static rows, non-spectral callers
+        // and test bookkeeping (ag_drag/FilterTests).
+        struct KernelMemo {
+            double freq, asym, gainDb, q, f, fs;
+            std::vector<std::complex<double>> taps;
+        };
+        static thread_local std::array<KernelMemo, 16> memo{};
+        static thread_local int evict = 0;
+        for (auto& m : memo) {
+            if (!m.taps.empty() && m.freq == p.freq && m.asym == p.asym &&
+                m.gainDb == p.gainDb && m.q == p.q && m.f == f && m.fs == fs)
+                return evalBandResponseDbTaps(m.taps, f, fs, std::clamp(e, 0.0, 1.0));
+        }
+        std::vector<std::complex<double>> H;
+        buildBandSpectrum(p.freq, p.asym, p.gainDb, p.q, fs, H);
+        auto taps = kernelTapsFromSpectrum(H);
+        const double v = evalBandResponseDbTaps(taps, f, fs, std::clamp(e, 0.0, 1.0));
+        memo[size_t(evict)] = KernelMemo{ p.freq, p.asym, p.gainDb, p.q, f, fs, std::move(taps) };

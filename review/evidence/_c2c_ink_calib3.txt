@@ -1,0 +1,18 @@
+state: parked=110.00 trackedUi=97.99 displayCenter=97.99 gainDb=6.000
+anchors: gxd=206.78 gyf=168.00 nxd=192.75 dx=-14.03 bc=(70,175,224)
+walk: dx=-14.03 -> positive-side samples n=0
+baseline shipped: tether n=0 hits=0  hollow-nodeSig=233.0
+  [probe] ghost not visible!
+a=0.75 r0=6.0 w=2.0: hits=0  hollow-nodeSig=233.0
+  [probe] ghost not visible!
+a=0.75 r0=6.0 w=3.0: hits=0  hollow-nodeSig=233.0
+  [probe] ghost not visible!
+a=0.75 r0=6.0 w=4.0: hits=0  hollow-nodeSig=233.0
+  [probe] ghost not visible!
+a=0.90 r0=6.0 w=2.0: hits=0  hollow-nodeSig=233.0
+  [probe] ghost not visible!
+a=1.00 r0=6.0 w=2.0: hits=0  hollow-nodeSig=233.0
+  [probe] ghost not visible!
+a=0.75 r0=5.5 w=2.0: hits=0  hollow-nodeSig=233.0
+  [probe] ghost not visible!
+a=0.75 r0=7.0 w=2.0: hits=0  hollow-nodeSig=233.0

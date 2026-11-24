@@ -1,0 +1,64 @@
+t_ms  note  trackedUi   engUi
+    11  1       0.00   0.736
+   299  1     109.97   1.000
+   597  1     109.99   1.000
+   896  1     109.99   1.000
+  1184  1     109.97   1.000
+  1205  1     109.97   1.000
+  1493  2     164.83   1.000
+  1792  2     164.84   1.000
+  2091  2     164.82   1.000
+  2379  2     164.83   1.000
+  2400  2     164.83   1.000
+  2688  3     220.02   1.000
+  2987  3     220.04   1.000
+  3285  3     219.99   1.000
+  3573  3     220.02   1.000
+  3595  3     220.02   1.000
+  3883  4     130.80   1.000
+  4181  4     130.78   1.000
+  4480  4     130.83   1.000
+  4768  4     130.83   1.000
+  4789  4     130.80   1.000
+  5077  5      99.14   1.000
+  5376  5      98.03   1.000
+  5675  5      98.01   1.000
+  5963  5      97.99   1.000
+  5984  5      97.99   1.000
+   band0 params: type=10 track=1 enabled=1 | isSpectralBellType=1
+MEASURE note 1 t=0.469 tgt  110.00 | tracked_=  109.99 kernelF0_=  110.00 trackedUi=  109.99 | dlog2(kf,tu)=0.0001
+   displayCenter(0)=  109.99 trackedUi=  109.99 row.bp.track=1 row.bp.type=10
+   row bp.freq=  109.99 engRowBand=0 engRowF0=  110.00 stale=0
+   engine taps global peak   123.68 Hz @  +6.62 dB
+   painted ys global peak   123.68 Hz @  +6.62 dB
+   band0 params: type=10 track=1 enabled=1 | isSpectralBellType=1
+MEASURE note 2 t=1.664 tgt  164.80 | tracked_=  164.81 kernelF0_=  164.83 trackedUi=  164.81 | dlog2(kf,tu)=0.0001
+   displayCenter(0)=  164.81 trackedUi=  164.81 row.bp.track=1 row.bp.type=10
+   row bp.freq=  164.81 engRowBand=0 engRowF0=  164.83 stale=0
+   engine taps global peak   129.95 Hz @  +7.36 dB
+   painted ys global peak   129.95 Hz @  +7.36 dB
+   band0 params: type=10 track=1 enabled=1 | isSpectralBellType=1
+MEASURE note 3 t=2.859 tgt  220.00 | tracked_=  219.99 kernelF0_=  220.06 trackedUi=  219.99 | dlog2(kf,tu)=0.0004
+   displayCenter(0)=  219.99 trackedUi=  219.99 row.bp.track=1 row.bp.type=10
+   row bp.freq=  219.99 engRowBand=0 engRowF0=  220.06 stale=0
+   engine taps global peak   132.11 Hz @  +8.10 dB
+   painted ys global peak   132.11 Hz @  +8.10 dB
+   band0 params: type=10 track=1 enabled=1 | isSpectralBellType=1
+MEASURE note 4 t=4.053 tgt  130.81 | tracked_=  130.79 kernelF0_=  130.63 trackedUi=  130.79 | dlog2(kf,tu)=0.0017
+   displayCenter(0)=  130.79 trackedUi=  130.79 row.bp.track=1 row.bp.type=10
+   row bp.freq=  130.79 engRowBand=0 engRowF0=  130.63 stale=0
+   engine taps global peak   126.78 Hz @  +6.10 dB
+   painted ys global peak   126.78 Hz @  +6.10 dB
+   band0 params: type=10 track=1 enabled=1 | isSpectralBellType=1
+MEASURE note 5 t=5.248 tgt   98.00 | tracked_=   98.04 kernelF0_=   98.26 trackedUi=   98.04 | dlog2(kf,tu)=0.0032
+   displayCenter(0)=   98.04 trackedUi=   98.04 row.bp.track=1 row.bp.type=10
+   row bp.freq=   98.04 engRowBand=0 engRowF0=   98.26 stale=0
+   engine taps global peak   121.66 Hz @  +6.57 dB
+   painted ys global peak   121.66 Hz @  +6.57 dB
+paintEntireComponent ms: med 4.975 p95 9.699
+paint() direct     ms: med 4.820 p95 5.380
+lastPaintYs size 861 rows 1
+composite eval only  ms: med 2.118 p95 2.135
+path fill+stroke x1  ms: med 0.085 p95 0.641
+grid lines+fill      ms: med 0.028 p95 0.288
+grid labels (text)   ms: med 0.166 p95 0.825

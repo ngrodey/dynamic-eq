@@ -1,0 +1,17 @@
+MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+
+  Checking File Globs
+  equinox-dpeq-plugin.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux1-release\equinox-dpeq-plugin_artefacts\Release\equinox-dpeq-plugin_SharedCode.lib
+  display_truth_probe.cpp
+H:\AI Projects\equinox-dpeq\tests\display_truth_probe.cpp(346): error C2248: 'juce::Component::internalMouseEnter': cannot access private member declared in class 'juce::Component' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\build-ux1-release\_deps\juce-src\modules\juce_gui_basics\components/juce_Component.h(2717,17): message : see declaration of 'juce::Component::internalMouseEnter' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\build-ux1-release\_deps\juce-src\modules\juce_gui_basics\components/juce_Component.h(44,17): message : see declaration of 'juce::Component' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\tests\display_truth_probe.cpp(349): error C2248: 'juce::Component::internalMouseDown': cannot access private member declared in class 'juce::Component' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\build-ux1-release\_deps\juce-src\modules\juce_gui_basics\components/juce_Component.h(2719,17): message : see declaration of 'juce::Component::internalMouseDown' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\build-ux1-release\_deps\juce-src\modules\juce_gui_basics\components/juce_Component.h(44,17): message : see declaration of 'juce::Component' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\tests\display_truth_probe.cpp(352): error C2248: 'juce::Component::internalMouseDrag': cannot access private member declared in class 'juce::Component' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\build-ux1-release\_deps\juce-src\modules\juce_gui_basics\components/juce_Component.h(2721,17): message : see declaration of 'juce::Component::internalMouseDrag' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\build-ux1-release\_deps\juce-src\modules\juce_gui_basics\components/juce_Component.h(44,17): message : see declaration of 'juce::Component' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\tests\display_truth_probe.cpp(355): error C2248: 'juce::Component::internalMouseUp': cannot access private member declared in class 'juce::Component' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\build-ux1-release\_deps\juce-src\modules\juce_gui_basics\components/juce_Component.h(2720,17): message : see declaration of 'juce::Component::internalMouseUp' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]
+H:\AI Projects\equinox-dpeq\build-ux1-release\_deps\juce-src\modules\juce_gui_basics\components/juce_Component.h(44,17): message : see declaration of 'juce::Component' [H:\AI Projects\equinox-dpeq\build-ux1-release\eqx-display-truth-probe.vcxproj]

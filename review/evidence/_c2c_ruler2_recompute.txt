@@ -1,0 +1,15 @@
+== _c2c_fin_v_truthchk.txt  [TETHER PRESENT]  gxd=206.78 nxd=192.75 L=14.03
+  committed R1 line: L=14.03 samples=2 hits=1 need=2 .H
+  OLD R1 walk [6,L-6.5): window=[201, 200] samples=2 hits=1 need=1 -> PASS
+  RULER2 walk [6,L-4.5) banded: window=[198] samples=1 hits=1 need=1 -> PASS
+== _c2c_fin_v_truthchk_supp.txt  [SUPPRESSED (EQX_NO_TETHER)]  gxd=206.78 nxd=192.75 L=14.03
+  committed R1 line: L=14.03 samples=2 hits=1 need=2 .H
+  OLD R1 walk [6,L-6.5): window=[201, 200] samples=2 hits=1 need=1 -> PASS
+  RULER2 walk [6,L-4.5) banded: window=[198] samples=1 hits=0 need=1 -> FAIL
+  (note: old window also got a hit on suppressed ink -> degenerate)
+== _c2c_fin_truth.txt  [TETHER PRESENT]  gxd=206.78 nxd=192.75 L=14.03
+  committed R1 line: L=14.03 samples=2 hits=2 need=2 HH
+  OLD R1 walk [6,L-6.5): window=[201, 200] samples=2 hits=1 need=1 -> PASS
+  RULER2 walk [6,L-4.5) banded: window=[198] samples=1 hits=1 need=1 -> PASS
+== _c2c_fin_v_run1.txt: tether L=14.0 samples=2 hits=1 need=2 .H (pre-ruler2 battery line)
+== _c2c_fin_v_run2.txt: tether L=14.0 samples=2 hits=1 need=2 .H (pre-ruler2 battery line)

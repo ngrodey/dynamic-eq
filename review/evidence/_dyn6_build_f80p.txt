@@ -1,0 +1,6 @@
+MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+
+  Checking File Globs
+  1>Checking Build System
+  Building Custom Rule H:/AI Projects/equinox-dpeq/wt-attr-f80p/CMakeLists.txt
+  FilterTests.cpp

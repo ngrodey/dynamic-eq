@@ -1,0 +1,39 @@
+
+        // silence -> engagement 0
+        for (int i = 0; i < 4800; ++i) { env.process(0.0); }
+        double engSilent = gc.engagement(env.levelDb(0.5));
+        check(engSilent < 0.01, "dynamic: silent -> engagement 0", engSilent, 0.0);
+
+        // loud sine (0 dBFS) -> engagement 1 within ~2 attack constants
+        double ph = 0.0;
+        double engAfter = 0.0;
+        for (int i = 0; i < 480; ++i) {           // 10 ms = 1 attack constant
+            ph += 2.0 * kPi * 1000.0 / fs;
+            env.process(0.9 * std::sin(ph));
+        }
+        engAfter = gc.engagement(env.levelDb(0.5));
+        check(engAfter > 0.5, "dynamic: loud -> engagement ramps fast", engAfter, 1.0);
+
+        for (int i = 0; i < 48000; ++i) {         // 1 s at full level
+            ph += 2.0 * kPi * 1000.0 / fs;
+            env.process(0.9 * std::sin(ph));
+        }
+        double engFull = gc.engagement(env.levelDb(0.5));
+        check(engFull > 0.95, "dynamic: sustained loud -> engagement 1", engFull, 1.0);
+    }
+
+    // ---- 10. BandBank: static bell actually boosts audio by ~6 dB ----
+    {
+        static BandBank bank;
+        bank.init(fs);
+        BandParams p; p.type = BandType::Bell; p.freq = 1000.0; p.gainDb = 6.0; p.q = 1.4;
+        bank.setBandParams(0, p);
+
+        // steady-state sine at 1 kHz, measure output peak after settling
+        std::vector<double> L(4800, 0.0), R(4800, 0.0);
+        double ph = 0.0;
+        for (int i = 0; i < 4800; ++i) {
+            ph += 2.0 * kPi * 1000.0 / fs;
+            L[i] = R[i] = 0.5 * std::sin(ph);
+        }
+        bank.processStereo(L.data(), R.data(), 4800, nullptr, nullptr);

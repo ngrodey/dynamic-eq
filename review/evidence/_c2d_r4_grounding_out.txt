@@ -1,0 +1,112 @@
+== 0. determinism + detector-replica cross-check ==
+  on: pattern H..HHHHH........ hits=6/16; python inkA matches probe prints (<=5e-4)
+  supp1: pattern H..HHHHH........ hits=6/16; python inkA matches probe prints (<=5e-4)
+  noghost: pattern H..HHHHH....H... hits=7/16; python inkA matches probe prints (<=5e-4)
+
+== 1. classification (measured, tether-state byte-identity) ==
+  clean=[0, 3, 4, 5, 6, 7] contaminated=[1, 2, 8, 9, 10, 11, 12, 13, 14, 15]
+  a= 0 d=4.800 ON=(39, 86, 121) A=0.524 SUPP=(39, 86, 121) suppA=0.524 clean tetherbyte=same
+  a= 1 d=4.800 ON=(166, 199, 219) A=2.476 SUPP=(166, 199, 219) suppA=2.476 CEIL tetherbyte=same
+  a= 2 d=4.800 ON=(146, 185, 209) A=2.168 SUPP=(146, 185, 209) suppA=2.168 CEIL tetherbyte=same
+  a= 3 d=4.800 ON=(43, 96, 132) A=0.585 SUPP=(43, 96, 132) suppA=0.585 clean tetherbyte=same
+  a= 4 d=4.800 ON=(41, 90, 125) A=0.554 SUPP=(41, 90, 125) suppA=0.554 clean tetherbyte=same
+  a= 5 d=4.800 ON=(49, 112, 151) A=0.677 SUPP=(49, 112, 151) suppA=0.677 clean tetherbyte=same
+  a= 6 d=4.800 ON=(49, 114, 154) A=0.677 SUPP=(49, 114, 154) suppA=0.677 clean tetherbyte=same
+  a= 7 d=4.800 ON=(68, 127, 162) A=0.969 SUPP=(68, 127, 162) suppA=0.969 clean tetherbyte=same
+  a= 8 d=4.800 ON=(90, 168, 206) A=1.307 SUPP=(115, 158, 185) suppA=1.692 CEIL tetherbyte=DIFF
+  a= 9 d=4.800 ON=(123, 171, 198) A=1.815 SUPP=(123, 171, 198) suppA=1.815 CEIL tetherbyte=same
+  a=10 d=4.800 ON=(216, 234, 244) A=3.244 SUPP=(216, 234, 244) suppA=3.244 CEIL tetherbyte=same
+  a=11 d=4.800 ON=(237, 242, 247) A=3.567 SUPP=(237, 242, 247) suppA=3.567 CEIL tetherbyte=same
+  a=12 d=4.800 ON=(90, 128, 148) A=1.307 SUPP=(90, 128, 148) suppA=1.307 CEIL tetherbyte=same
+  a=13 d=4.800 ON=(201, 228, 243) A=3.014 SUPP=(201, 228, 243) suppA=3.014 CEIL tetherbyte=same
+  a=14 d=4.800 ON=(126, 171, 198) A=1.861 SUPP=(126, 171, 198) suppA=1.861 CEIL tetherbyte=same
+  a=15 d=4.800 ON=(103, 157, 188) A=1.507 SUPP=(103, 157, 188) suppA=1.507 CEIL tetherbyte=same
+
+== 2. tether footprint (ON vs SUPP grid): 14 differing px of 195 ==
+  x-range 200..206  y-range 167..168 (bar x=199.75..206.78 y=167..169 + AA)
+
+== 3. coverage-model x distance-convention calibration at clean samples ==
+   (inverted SUPP-base vs nearest measured zero-coverage pixel on the ray)
+  interval@o0.0         : max dev  31.7 rgb units (at a=7)
+  ramp-outer@o0.0       : max dev 164.1 rgb units (at a=7)
+  ramp-wide@o0.0        : max dev  31.7 rgb units (at a=7)
+  interval@o0.5         : max dev  29.2 rgb units (at a=7)
+  ramp-outer@o0.5       : max dev 128.3 rgb units (at a=7)
+  ramp-wide@o0.5        : max dev  29.2 rgb units (at a=7)
+  adopted combos: ['interval@o0.0', 'ramp-wide@o0.0', 'interval@o0.5', 'ramp-wide@o0.5']
+  rejected combos: ['ramp-outer@o0.0', 'ramp-outer@o0.5'] (inverted base overshoots the measured base field by >>1 LSB — physically impossible)
+  tether coverage at a=8: per-channel a_eff=['0.556', '0.588', '0.538'] c_tet=1.000 recon=(90, 167, 206) measured=(90, 168, 206)
+
+== 4. R4 candidate rule: window scoring ==
+
+== 4b. counter-scene discrimination at R4 windows tc=0.1 ft=1.02 (adopted models only) ==
+   PASS requires: all clean windows AND all contaminated windows AND >=12/16.
+   A counter-scene must FAIL in EVERY adopted model; sound fail > QM=0.0154 (1 red LSB in A).
+  ring                    : LEGIT CONTROL (battery bytes recomposite) -> expected PASS; got PASS 16-window check
+  ring ra=0.25            : fails all 4 models (min fails=11, sound fail margin=0.0076 < QM BORDERLINE)
+  ring ra=0.45            : fails all 4 models (min fails=9, sound fail margin=0.0200 > QM OK)
+  absent                  : fails all 4 models (min fails=11, sound fail margin=0.0230 > QM OK)
+  disc a=0.10             : fails all 4 models (min fails=10, sound fail margin=0.0046 < QM BORDERLINE)
+  disc a=0.15             : fails all 4 models (min fails=8, sound fail margin=0.0200 > QM OK)
+  disc a=0.25             : fails all 4 models (min fails=7, sound fail margin=0.0006 < QM BORDERLINE)
+  disc a=0.35             : fails all 4 models (min fails=8, sound fail margin=0.0012 < QM BORDERLINE)
+  disc a=0.50             : fails all 4 models (min fails=13, sound fail margin=0.0230 > QM OK)
+  disc a=0.99             : fails all 4 models (min fails=15, sound fail margin=0.2228 > QM OK)
+  disc_over_ring a=0.35   : fails all 4 models (min fails=15, sound fail margin=0.0076 < QM BORDERLINE)
+  arc_clean_only          : fails all 4 models (min fails=9, sound fail margin=0.0507 > QM OK)
+
+  per-sample predictions vs R4 windows (min-max over adopted models; ! = overlaps window):
+    a   meas  class   window
+  a= 0 0.524 clean [0.424,0.624] abse 0.401-0.508! disc 0.493-0.585! disc 0.554-0.631! disc 0.616-0.677! arc_ 0.524-0.524!
+  a= 1 2.476 cont [2.427,2.525] abse 2.752-3.121  disc 2.491-2.798! disc 2.322-2.599! disc 2.137-2.383  arc_ 2.752-3.121 
+  a= 2 2.168 cont [2.126,2.212] abse 2.476-2.537  disc 2.260-2.307  disc 2.107-2.153! disc 1.968-1.999  arc_ 2.476-2.537 
+  a= 3 0.585 clean [0.485,0.685] abse 0.431-0.493! disc 0.524-0.570! disc 0.570-0.616! disc 0.631-0.662! arc_ 0.585-0.585!
+  a= 4 0.554 clean [0.454,0.654] abse 0.385-0.508! disc 0.477-0.585! disc 0.539-0.631! disc 0.600-0.677! arc_ 0.554-0.554!
+  a= 5 0.677 clean [0.577,0.777] abse 0.539-0.600! disc 0.600-0.662! disc 0.646-0.693! disc 0.693-0.739! arc_ 0.677-0.677!
+  a= 6 0.677 clean [0.577,0.777] abse 0.508-0.508  disc 0.585-0.585! disc 0.631-0.631! disc 0.677-0.677! arc_ 0.677-0.677!
+  a= 7 0.969 clean [0.869,1.069] abse 0.954-0.954! disc 0.969-0.969! disc 0.969-0.969! disc 0.969-0.969! arc_ 0.969-0.969!
+  a= 8 1.307 cont [1.282,1.334] abse 1.384-1.476  disc 1.323-1.400! disc 1.277-1.354! disc 1.246-1.307! arc_ 1.384-1.476 
+  a= 9 1.815 cont [1.779,1.851] abse 2.045-2.091  disc 1.876-1.938  disc 1.784-1.830! disc 1.676-1.707  arc_ 2.045-2.091 
+  a=10 3.244 cont [3.181,3.309] abse 3.536-3.844  disc 3.152-3.844! disc 2.906-3.552! disc 2.645-3.213! arc_ 3.536-3.844 
+  a=11 3.567 cont [3.497,3.638] abse 3.567-3.844! disc 3.183-3.736! disc 2.921-3.413  disc 2.675-3.090  arc_ 3.567-3.844!
+  a=12 1.307 cont [1.282,1.334] abse 1.415-1.430  disc 1.354-1.369  disc 1.307-1.323! disc 1.277-1.277  arc_ 1.415-1.430 
+  a=13 3.014 cont [2.954,3.074] abse 3.582-3.767  disc 3.198-3.352  disc 2.937-3.075! disc 2.675-2.798  arc_ 3.582-3.767 
+  a=14 1.861 cont [1.824,1.898] abse 2.091-2.137  disc 1.922-1.968  disc 1.815-1.845! disc 1.707-1.738  arc_ 2.091-2.137 
+  a=15 1.507 cont [1.478,1.537] abse 1.722-1.722  disc 1.615-1.615  disc 1.538-1.553  disc 1.461-1.476  arc_ 1.722-1.722 
+
+  legit reference (battery-measured bytes) must PASS: True
+  legit scene min window margin: 0.0256 > QM OK
+  layer-model reconstruction of measured ON bytes from SUPP+ring+tether: max residual 1 LSB
+
+  tolerance sensitivity:
+    tc=0.06 ft=1.02: UNSOUND: ring
+    tc=0.08 ft=1.02: UNSOUND: ring
+    tc=0.10 ft=1.02: UNSOUND: ring
+    tc=0.10 ft=1.03: UNSOUND: ring
+    tc=0.10 ft=1.05: UNSOUND: ring
+    tc=0.10 ft=1.08: UNSOUND: ring
+    tc=0.12 ft=1.02: UNSOUND: ring
+    tc=0.15 ft=1.05: UNSOUND: ring
+    tc=0.15 ft=1.15: UNSOUND: ring, ring@ra0.25, ring@ra0.45, disc@0.10, disc@0.15, disc@0.25
+    tc=0.10 ft=1.25: UNSOUND: ring, ring@ra0.45, disc@0.15, disc@0.25, disc@0.35, arc_clean_only
+
+== 5. hollow re-spec sim (mid px zero-coverage for ring AND tether; byte-identical across tether states) ==
+  measured mid=(38, 82, 116) A=0.508; R4 hollow window A in [0.45, 0.55]
+  disc a=0.05 over measured mid: px=(40, 87, 121) A=0.539 -> IN window (not caught)
+  disc a=0.10 over measured mid: px=(41, 91, 127) A=0.554 -> OUT by 0.004 (margin < QM = borderline)
+  disc a=0.15 over measured mid: px=(43, 96, 132) A=0.585 -> OUT by 0.035 (margin > QM = sound)
+  disc a=0.20 over measured mid: px=(44, 101, 138) A=0.600 -> OUT by 0.050 (margin > QM = sound)
+  disc a=0.25 over measured mid: px=(46, 105, 143) A=0.631 -> OUT by 0.081 (margin > QM = sound)
+  disc a=0.35 over measured mid: px=(49, 115, 154) A=0.677 -> OUT by 0.127 (margin > QM = sound)
+  disc a=0.50 over measured mid: px=(54, 128, 170) A=0.754 -> OUT by 0.204 (margin > QM = sound)
+  disc a=0.75 over measured mid: px=(62, 152, 197) A=0.877 -> OUT by 0.327 (margin > QM = sound)
+  disc a=0.99 over measured mid: px=(70, 174, 223) A=1.000 -> OUT by 0.450 (margin > QM = sound)
+  legacy nodeSig (raw L1 > 0.35 on 0-765) for solid-disc-over-mid: [((46, 105, 143), 175), ((49, 115, 154), 151), ((54, 128, 170), 117)] -> all >> 0.35: rejects nothing (confirms audit side-finding)
+
+== 6. option (i) reduced-denominator refutation (measured NO_GHOST scene) ==
+  noghost (bc=(160, 106, 224)): pattern H..HHHHH....H... hits=7/16; clean-arc [0, 3, 4, 5, 6, 7] hits=6/6 -> reduced-denominator >=6/16 would PASS; clean-arc-only >=4/6 would PASS
+  noghost_supp (bc=(160, 106, 224)): pattern H..HHHHH....H... hits=7/16; clean-arc [0, 3, 4, 5, 6, 7] hits=6/6 -> reduced-denominator >=6/16 would PASS; clean-arc-only >=4/6 would PASS
+  => glow/wash-only backdrop reaches 7/16 with ZERO ring ink: presence counting over any sample subset
+     is NOT a ring-presence test. Only pinned-quantity (window) scoring can discriminate presence.
+
+END

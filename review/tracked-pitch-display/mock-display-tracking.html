@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FV-PT-UX-1 mock — static display vs tracking-truth display</title>
+<style>
+  :root { --bg:#101418; --panel:#161c22; --grid:#232b34; --txt:#cfd8e3; --dim:#8a97a6;
+          --band:#38bdf8; --ghost:#38bdf855; }
+  html,body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 "Segoe UI","Segoe UI Variable Text",sans-serif}
+  header{padding:14px 18px 6px}
+  h1{font-size:15px;margin:0 0 2px} .sub{color:var(--dim);font-size:12px}
+  .controls{display:flex;gap:14px;align-items:center;padding:8px 18px;flex-wrap:wrap}
+  select,button{background:#1c2530;color:var(--txt);border:1px solid #2c3947;border-radius:6px;padding:5px 9px;font:inherit}
+  .panes{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 18px 12px}
+  @media(max-width:900px){.panes{grid-template-columns:1fr}}
+  .pane{background:var(--panel);border:1px solid #202a35;border-radius:10px;padding:10px}
+  .pane h2{font-size:12px;margin:0 0 6px;letter-spacing:.04em;text-transform:uppercase}
+  .lie h2{color:#f87171} .truth h2{color:#4ade80}
+  canvas{width:100%;height:260px;display:block;border-radius:6px;background:#0c1014}
+  .readout{display:flex;gap:16px;color:var(--dim);font-variant-numeric:tabular-nums;font-size:12px;padding-top:6px;flex-wrap:wrap}
+  .legend{padding:2px 18px 16px;color:var(--dim);font-size:12px;max-width:1100px}
+  .legend b{color:var(--txt)}
+  .ride{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tracking display mock — <span style="color:#f87171">today (static)</span> vs <span style="color:#4ade80">spec (truth)</span></h1>
+  <div class="sub">review/tracked-pitch-display · rulings TP-1..TP-9 · model uses the engine's own constants: 90&nbsp;ms tracker frame, 0.06&nbsp;s smoothing τ, relock-snap &gt;½ octave, unvoiced decay ×0.92, gate softKnee over gateRangeSemis=12, ~8&nbsp;ms engagement slew, kernel retune &gt;4.8&nbsp;cents</div>
+</header>
+<div class="controls">
+  <label>Gate: <select id="gate"><option value="0">Always (0)</option><option value="1" selected>Normal (1)</option></select></label>
+  <label>Track: <select id="track"><option value="1" selected>Auto (1)</option><option value="0">0</option></select></label>
+  <button id="play">⏸</button>
+  <span class="ride" id="ride"></span>
+</div>
+<div class="panes">
+  <div class="pane lie"><h2>Today — parked freq only (the lie)</h2><canvas id="c0"></canvas>
+    <div class="readout"><span>curve claims: <b id="lieClaim">—</b></span><span>applied audio: <b id="lieTruth">—</b></span></div></div>
+  <div class="pane truth"><h2>Spec — truth position + gate engagement + parked ghost</h2><canvas id="c1"></canvas>
+    <div class="readout"><span>tracked: <b id="rTrack">—</b></span><span>engagement: <b id="rEng">—</b></span><span>gate: <b id="rGate">—</b></span><span>parked: <b id="rPark">110 Hz</b></span></div></div>
+</div>
+<div class="legend">
+  <b>Filled dot</b> = where the bell actually is (kernel center the engine applies, SpectralEngine.h:482).
+  <b>Hollow ghost + dashed tether</b> = parked frequency (the band's identity / gate base), shown only while tracked ≠ parked (TP-5).
+  <b>Ring alpha around the dot</b> = applied engagement = detector × gate (TP-4). Left pane reproduces the current defect: node frozen at 110 Hz, engagement hardcoded 1.0 — during the 220 Hz note with Normal gate it claims ≈ +6.5 dB where the measured audio applies ≈ 0.
+  Ride: A1 110 → E2 164.8 → A2 220 → C3 130.8 → G2 98, 1.2 s/note (parent FV-PT harness, 5/5 notes, ≤0.03 Hz).
+</div>
+<script>
+const NOTES=[["A1",110],["E2",164.8],["A2",220],["C3",130.81],["G2",98]];
+const NOTE_S=1.2, GAP=0.12, F0=40, F1=900, GAIN=6;
+const c0=document.getElementById('c0'), c1=document.getElementById('c1');
+const gateSel=document.getElementById('gate'), trackSel=document.getElementById('track');
+let playing=true, t=0, last=performance.now();
+let tracked=110, eng=0, hopAcc=0;
+const parked=()=>110;
+function smoothstep(t){return t*t*(3-2*t);}
+function gateFn(gateMode, parkedF){
+  if(gateMode===0) return 1;
+  if(tracked<=0) return 0;
+  const t=Math.abs(Math.log2(tracked/parkedF)); // 12 semis = ratio 2 = t 1.0
+  if(t>=1) return 0;
+  return 1-smoothstep(t);
+}
+function bell(f,kf){ // illustrative AsymBell: wider tail below center
+  const x=Math.log2(f/kf), w=x<0?0.55:0.42;
+  return Math.exp(-(x*x)/(2*w*w));
+}
+function sim(dt){
+  const total=NOTES.length*(NOTE_S+GAP);
+  if(t>total) t=0;
+  const i=Math.floor(t/(NOTE_S+GAP));
+  const local=t-i*(NOTE_S+GAP);
+  const sounding=local<NOTE_S;
+  const target=sounding?NOTES[i][1]:0;
+  hopAcc+=dt;
+  if(hopAcc>=0.09){ // 90 ms analysis hop
+    hopAcc=0;
+    const track=+trackSel.value;
+    if(track&&sounding){
+      if(tracked<=0||Math.abs(Math.log2(tracked/target))>0.5) tracked=target; // relock snap
+      else{const a=1-Math.exp(-0.09/0.06);tracked+= (target-tracked)*a;} // 0.06 s τ
+      tracked=Math.max(tracked,20);
+    } else if(tracked>0){ tracked*=0.92; if(tracked<22) tracked=0; } // unvoiced decay
+    if(!track) tracked=0;
+    const g=gateFn(+gateSel.value,parked());
+    const tgt=track? g : 1; // gate only meaningful when tracking (gate=0 mode -> g=1)
+    const a=1-Math.exp(-0.09/0.008); // ~8 ms slew
+    eng=Math.min(1,eng*Math.exp(-0.09/0.008)+tgt*(1-Math.exp(-0.09/0.008)));
+  }
+}
+function xOf(f){const W=c1.clientWidth;return 30+(Math.log2(f/F0)/Math.log2(F1/F0))*(W-46);}
+function yOf(db){const H=260;return H/2-(db/12)*(H/2-14);}
+function drawGrid(c){
+  const W=c.clientWidth,H=260;c.strokeStyle='#232b34';c.lineWidth=1;
+  for(const f of [50,100,200,400,800]){const x=xOf(f);c.beginPath();c.moveTo(x,10);c.lineTo(x,H-10);c.stroke();
+    c.fillStyle='#5c6a79';c.font='10px "Segoe UI Variable Text",sans-serif';c.fillText(f+'Hz',x-8,H-2);}
+  for(const d of [-12,-6,0,6,12]){const y=yOf(d);c.beginPath();c.moveTo(8,y);c.lineTo(W-8,y);c.stroke();}
+}
+function curve(c,kf,e){
+  const W=c.clientWidth;c.strokeStyle='#38bdf8';c.lineWidth=2;c.beginPath();
+  for(let px=30;px<W-14;px+=2){const f=F0*Math.pow(2,(px-30)/(W-46)*Math.log2(F1/F0));
+    const db=GAIN*e*bell(f,kf);const y=yOf(db);px===30?c.moveTo(px,y):c.lineTo(px,y);}
+  c.stroke();
+}
+function dot(c,f,db,r,fill,alpha){
+  c.save();c.globalAlpha=alpha;c.beginPath();c.arc(xOf(f),yOf(db),r,0,7);
+  c.fillStyle=fill;c.fill();c.restore();
+}
+function draw(){
+  const track=+trackSel.value, gateMode=+gateSel.value, parkedF=parked();
+  const i=Math.min(NOTES.length-1,Math.floor(t/(NOTE_S+GAP)));
+  // TODAY panel: node & kernel at parked, eng hardcoded 1 (EQDisplay.cpp:413)
+  for(const [c,truth] of [[c0.getContext('2d'),false],[c1.getContext('2d'),true]]){
+    const W=c.canvas.clientWidth,H=260;c.clearRect(0,0,W,H);drawGrid(c);
+    const kf=truth?(tracked>0?tracked:parkedF):parkedF;
+    const e=truth?eng:1;
+    curve(c,kf,e);
+    if(truth&&track&&tracked>0&&Math.abs(Math.log2(tracked/parkedF))>0.004){
+      // tether + ghost (TP-5)
+      c.save();c.strokeStyle='rgba(56,189,248,.4)';c.setLineDash([4,4]);c.lineWidth=1;
+      c.beginPath();c.moveTo(xOf(parkedF),yOf(GAIN*1));c.lineTo(xOf(tracked),yOf(GAIN*e*1*1));c.stroke();c.restore();
+      c.save();c.strokeStyle='rgba(56,189,248,.55)';c.lineWidth=1.4;c.beginPath();
+      c.arc(xOf(parkedF),yOf(GAIN),6.4,0,7);c.stroke();c.restore(); // hollow ghost at parked identity height
+    }
+    // engagement ring alpha (TP-4) + node
+    c.save();c.globalAlpha=0.15+0.85*e;c.strokeStyle='#38bdf8';c.lineWidth=2;c.beginPath();
+    c.arc(xOf(kf),yOf(GAIN*e),11,0,7);c.stroke();c.restore();
+    dot(c,kf,GAIN*e,7,'#38bdf8',1);
+    // onset window marker (AC-TP1: stable ≤0.5 s after onset)
+    if(truth){const local=t-i*(NOTE_S+GAP);
+      c.fillStyle='#5c6a79';c.font='10px sans-serif';
+      c.fillText(NOTES[i][0]+' '+NOTES[i][1]+' Hz · t+'+local.toFixed(2)+'s',30,16);
+      if(local<0.5&&local<NOTE_S){c.fillStyle='rgba(74,222,128,.15)';c.fillRect(30,20,((0.5-local)/0.5)*(xOf(NOTES[i][1])-30),3);}}
+  }
+  const g=gateFn(gateMode,parkedF);
+  document.getElementById('rTrack').textContent=tracked>0?tracked.toFixed(1)+' Hz':'—';
+  document.getElementById('rEng').textContent=(eng*100).toFixed(0)+'%';
+  document.getElementById('rGate').textContent=(g*100).toFixed(0)+'%';
+  document.getElementById('lieClaim').textContent='+'+(GAIN*bell(220,parkedF)*1).toFixed(2)+' dB @220 · +'+(GAIN*bell(110,parkedF)*1).toFixed(2)+' dB @110';
+  document.getElementById('lieTruth').textContent='+'+(GAIN*bell(220,tracked>0?tracked:parkedF)*eng).toFixed(2)+' dB @220 · +'+(GAIN*bell(110,tracked>0?tracked:parkedF)*eng).toFixed(2)+' dB @110';
+  document.getElementById('ride').textContent=NOTES.map(n=>n[0]).join(' → ');
+}
+function step(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(playing){t+=dt;sim(dt);}draw();requestAnimationFrame(step);}
+document.getElementById('play').onclick=e=>{playing=!playing;e.target.textContent=playing?'⏸':'▶';};
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

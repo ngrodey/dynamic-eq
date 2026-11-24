@@ -1,0 +1,39 @@
+FAIL   seq=1 taps bit-identical to live taps_
+FAIL   seq=1 metadata kernelF0Hz == engine
+FAIL   seq=1 acquired peak 20.0 Hz @ +0.00 dB == engine peak 127.3 Hz @ +6.10 dB
+FAIL   seq=2 taps bit-identical to live taps_
+FAIL   seq=2 metadata kernelF0Hz == engine
+ok     seq=2 acquired peak 127.3 Hz @ +6.10 dB == engine peak 129.9 Hz @ +6.06 dB
+FAIL   seq=3 taps bit-identical to live taps_
+FAIL   seq=3 metadata kernelF0Hz == engine
+FAIL   seq=3 acquired peak 129.9 Hz @ +6.06 dB == engine peak 133.8 Hz @ +6.02 dB
+FAIL   seq=4 taps bit-identical to live taps_
+FAIL   seq=4 metadata kernelF0Hz == engine
+FAIL   seq=4 acquired peak 133.8 Hz @ +6.02 dB == engine peak 139.2 Hz @ +6.00 dB
+FAIL   seq=5 taps bit-identical to live taps_
+FAIL   seq=5 metadata kernelF0Hz == engine
+FAIL   seq=5 acquired peak 139.2 Hz @ +6.00 dB == engine peak 144.9 Hz @ +6.01 dB
+FAIL   seq=6 taps bit-identical to live taps_
+FAIL   seq=6 metadata kernelF0Hz == engine
+FAIL   seq=6 acquired peak 144.9 Hz @ +6.01 dB == engine peak 153.8 Hz @ +6.35 dB
+FAIL   seq=7 taps bit-identical to live taps_
+FAIL   seq=7 metadata kernelF0Hz == engine
+FAIL   seq=7 acquired peak 153.8 Hz @ +6.35 dB == engine peak 164.9 Hz @ +6.13 dB
+FAIL   seq=8 taps bit-identical to live taps_
+FAIL   seq=8 metadata kernelF0Hz == engine
+FAIL   seq=8 acquired peak 164.9 Hz @ +6.13 dB == engine peak 180.3 Hz @ +6.01 dB
+FAIL   seq=9 taps bit-identical to live taps_
+FAIL   seq=9 metadata kernelF0Hz == engine
+FAIL   seq=9 acquired peak 180.3 Hz @ +6.01 dB == engine peak 197.2 Hz @ +6.02 dB
+FAIL   seq=10 taps bit-identical to live taps_
+FAIL   seq=10 metadata kernelF0Hz == engine
+FAIL   seq=10 acquired peak 197.2 Hz @ +6.02 dB == engine peak 213.6 Hz @ +6.08 dB
+FAIL   seq=11 taps bit-identical to live taps_
+FAIL   seq=11 metadata kernelF0Hz == engine
+FAIL   seq=11 acquired peak 213.6 Hz @ +6.08 dB == engine peak 231.3 Hz @ +6.00 dB
+FAIL   seq=12 taps bit-identical to live taps_
+FAIL   seq=12 metadata kernelF0Hz == engine
+FAIL   seq=12 acquired peak 231.3 Hz @ +6.00 dB == engine peak 247.9 Hz @ +6.04 dB
+FAIL   all wrap residues s%3 in {0,1,2} exercised fresh
+
+== RESULT: 36 failed check(s) ==

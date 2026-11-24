@@ -1,0 +1,150 @@
+diff --git a/src/DSP/SpectralEngine.h b/src/DSP/SpectralEngine.h
+index c9bfc69..efcae41 100644
+--- a/src/DSP/SpectralEngine.h
++++ b/src/DSP/SpectralEngine.h
+@@ -37,6 +37,7 @@
+ 
+ #include <algorithm>
+ #include <array>
++#include <atomic>
+ #include <cmath>
+ #include <complex>
+ #include <vector>
+@@ -409,6 +410,10 @@ public:
+     int latencySamples() const { return kLatency; }
+     double trackedPitch(int i) const { return (i >= 0 && i < kMaxBands) ? tracked_[i] : 0.0; }
+     double bandEngagement(int i) const { return (i >= 0 && i < kMaxBands) ? appliedEng_[i] : 0.0; }
++    // UX1-D1 RT-2 (card t_b0ffe0cd): the live getter kernelFreqHz() is KILLED —
++    // unsynchronized read of kernelF0_ from UI/probe threads, and a second
++    // row-anchor truth next to displayCenter's atomics. Its role lives in the
++    // published UiTapsSlot metadata (uiSlotAcquire below).
+ 
+     // Blended response (dB) of band i at continuous frequency f for engagement
+     // e — the GUI curve source. Evaluated as the exact DTFT of taps_[i] (the
+@@ -446,6 +451,105 @@ public:
+         }
+     }
+ 
++    // UX1-D1 RT-2 (card t_b0ffe0cd): updateBandsForUi() is KILLED — it ran
++    // updateBands() on the UI thread, mutating audio-thread-owned trackers_/
++    // dirty_/taps_ concurrently with process(). The published UiTapsSlot below
++    // removes the need: paint reads slot state only, never engine internals.
++
++    // UX1-D1 RT-2 (card t_b0ffe0cd): tapsSnapshot() is KILLED as pull-and-copy —
++    // a per-paint 1024-complex copy out of a vector the audio thread reassigns
++    // (the direct AC-TP7 cost). The need it served survives as the published
++    // slot: data crosses once per RETUNE, never per paint tick.
++
++    // ---- UX1-D1 RT-2 ratified replacement: triple-buffered UI tap slot ----
++    // Written ONLY by the audio thread inside updateBands() after a taps_[b]
++    // rebuild; seq published with release semantics. A UI reader loads seq with
++    // acquire, then reads the named slot — which the writer will not touch again
++    // until 3 more publishes (triple buffer), so the read is race-free while a
++    // paint holds it. Paint may lag the engine by at most one retune: within
++    // AC-TP4's one-hop tolerance and far below the ~20 ms retune cadence vs the
++    // ~3 ms paint read. No copy, no engine call on the paint path.
++    struct UiTapsSlot {
++        std::vector<std::complex<double>> taps;
++        double kernelF0Hz = 0.0, kernelQ = 0.0, kernelAsym = 1.0, kernelGainDb = 0.0;
++        unsigned seq = 0;
++    };
++    static constexpr int kUiSlotBuffers = 3;
++
++    // Audio-thread publish (called from updateBands only): copy into the buffer
++    // that the current seq does NOT name, then bump seq with release so an
++    // acquire reader can never read a half-written slot.
++    void publishUiTaps(int b) {
++        if (b < 0 || size_t(b) >= uiSlots_.size()) return;
++        const unsigned s = uiSeq_[b].load(std::memory_order_relaxed);
++        UiTapsSlot& dst = uiSlots_[size_t(b)][(s + 1) % kUiSlotBuffers];
++        dst.taps = taps_[size_t(b)];
++        dst.kernelF0Hz = kernelF0_[b];
++        dst.kernelQ = cfg_[b].q;
++        dst.kernelAsym = cfg_[b].asym;
++        dst.kernelGainDb = cfg_[b].gainDb;
++        dst.seq = s + 1u;
++        uiSeq_[b].store(s + 1u, std::memory_order_release);
++    }
++
++    // UI-thread read: acquire seq (synchronizes-with the publish above), then
++    // copy the named slot's METADATA only (taps stay in the buffer — paint
++    // points at it zero-copy). seq == 0 = no kernel published yet.
++    UiTapsSlot uiSlotAcquire(int b) const {
++        UiTapsSlot out;
++        if (b < 0 || size_t(b) >= uiSeq_.size()) return out;
++        const unsigned s = uiSeq_[size_t(b)].load(std::memory_order_acquire);
++        if (s == 0u) return out;
++#ifdef C1B_LAG_READER   // FIX-TP1 t_551c6ca3 diagnostic arm ONLY: emulate the shipped
++                        // one-publish-lag reader ((s-1u)%3) to A/B TP7 paint cost against
++                        // the fixed s%3 semantics. Never defined in a shipped build.
++        const UiTapsSlot& src = uiSlots_[size_t(b)][(s - 1u) % kUiSlotBuffers];
++#else
++        const UiTapsSlot& src = uiSlots_[size_t(b)][s % kUiSlotBuffers];
++#endif
++        out.kernelF0Hz = src.kernelF0Hz;
++        out.kernelQ = src.kernelQ;
++        out.kernelAsym = src.kernelAsym;
++        out.kernelGainDb = src.kernelGainDb;
++        out.seq = s;
++        return out;
++    }
++
++    // UI-thread zero-copy taps read: returns a const ref to the currently named
++    // slot's taps (valid for the duration of one paint — the writer needs 3 more
++    // retunes before it reuses that buffer). Empty taps when nothing published.
++    // FIX-TP1 (t_551c6ca3, verdict t_68fd1945): the named buffer for seq s is
++    // s % kUiSlotBuffers — publishUiTaps writes (s+1)%3 BEFORE bumping seq to
++    // s+1, so after a bump the just-written buffer is named by the new seq. The
++    // shipped (s-1u)%3 reader was always one retune behind the engine's taps_
++    // (and read a never-written empty buffer after the first publish).
++    const std::vector<std::complex<double>>& uiSlotTapsRef(int b) const {
++        static const std::vector<std::complex<double>> kEmpty;
++        if (b < 0 || size_t(b) >= uiSeq_.size()) return kEmpty;
++        const unsigned s = uiSeq_[size_t(b)].load(std::memory_order_acquire);
++        if (s == 0u) return kEmpty;
++#ifdef C1B_LAG_READER   // diagnostic arm only — see uiSlotAcquire above
++        return uiSlots_[size_t(b)][(s - 1u) % kUiSlotBuffers].taps;
++#else
++        return uiSlots_[size_t(b)][s % kUiSlotBuffers].taps;
++#endif
++    }
++
++    // FIX-TP1 unit-probe seam (tests/_c1b_slot_parity_probe.cpp): read-only
++    // views of the engine-side truth the acquire must name — live seq, the
++    // audio-thread taps_ vector, and kernelF0_. Observation only; no state
++    // change, mirrors what publishUiTaps copies into the just-named buffer.
++    unsigned probeUiSeq(int b) const {
++        return (b >= 0 && size_t(b) < uiSeq_.size()) ? uiSeq_[size_t(b)].load(std::memory_order_acquire) : 0u;
++    }
++    const std::vector<std::complex<double>>& probeLiveTaps(int b) const {
++        static const std::vector<std::complex<double>> kEmpty;
++        return (b >= 0 && size_t(b) < taps_.size()) ? taps_[size_t(b)] : kEmpty;
++    }
++    double probeKernelF0(int b) const {
++        return (b >= 0 && size_t(b) < kernelF0_.size()) ? kernelF0_[size_t(b)] : 0.0;
++    }
++
+ private:
+     double fs_ = 0.0;
+     int pendN_ = 0, emitPos_ = 0;
+@@ -458,6 +562,10 @@ private:
+     std::vector<bool> dirty_;
+     std::array<PitchTracker, kMaxBands> trackers_;
+     std::vector<std::complex<double>> xbuf_;
++    // UX1-D1 RT-2: per-band triple-buffered UI tap slots + their seq counters
++    // (release/acquire handoff; written only by the audio thread in updateBands).
++    std::array<std::array<UiTapsSlot, kUiSlotBuffers>, kMaxBands> uiSlots_{};
++    std::array<std::atomic<unsigned>, kMaxBands> uiSeq_{};
+ 
+     void shiftAndFill() {
+         for (int ch = 0; ch < 2; ++ch) {
+@@ -486,6 +594,9 @@ private:
+                 taps_[size_t(b)] = kernelTapsFromSpectrum(spec_[size_t(b)]);
+                 kernelF0_[b] = kf;
+                 dirty_[b] = false;
++                // UX1-D1 RT-2: publish the rebuilt taps + anchor metadata to the
++                // UI slot (audio thread only — updateBands runs inside process()).
++                publishUiTaps(b);
+             }
+ 
+             double target = c.dynamic ? dynEng_[b] : 1.0;

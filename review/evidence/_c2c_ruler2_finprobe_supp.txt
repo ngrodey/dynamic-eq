@@ -1,0 +1,45 @@
+anchors: gxd=206.78 gyf=168.00 nxd=192.75 bc=(70,175,224)
+
+SHIPPED (WIP a0.55 w2) row y=168:
+  x=185 px=(242,244,248) A=3.644 ---
+  x=186 px=( 38, 44, 50) A=0.508 HIT
+  x=187 px=( 39, 83,107) A=0.524 HIT
+  x=188 px=( 70,175,224) A=1.000 HIT
+  x=189 px=( 70,175,224) A=1.000 HIT
+  x=190 px=( 70,175,224) A=1.000 HIT
+  x=191 px=( 70,175,224) A=1.000 HIT
+  x=192 px=( 70,175,224) A=1.000 HIT
+  x=193 px=( 70,175,224) A=1.000 HIT
+  x=194 px=( 70,175,224) A=1.000 HIT
+  x=195 px=( 70,175,224) A=1.000 HIT
+  x=196 px=( 70,175,224) A=1.000 HIT
+  x=197 px=( 65,159,204) A=0.923 HIT
+  x=198 px=( 18, 22, 28) A=0.201 ---
+  x=199 px=( 30, 58, 81) A=0.385 HIT
+  x=200 px=( 48, 90,122) A=0.662 HIT
+  x=201 px=(204,230,244) A=3.060 ---
+  x=202 px=(115,158,185) A=1.692 ---
+
+SHIPPED corridor walk (RULER2 semantics): L=14.03 samples=1 hits=0 need=1 .  FAIL
+
+RULER2 WALK ON SCENE AS PAINTED THIS RUN (tether suppressed iff env EQX_NO_TETHER=1):
+  x=201 px=(204,230,244) A=3.060 ---
+  x=200 px=( 48, 90,122) A=0.662 HIT
+  x=199 px=( 30, 58, 81) A=0.385 HIT
+  x=198 px=( 18, 22, 28) A=0.201 ---
+  x=197 px=( 65,159,204) A=0.923 HIT
+  x=196 px=( 70,175,224) A=1.000 HIT
+  x=195 px=( 70,175,224) A=1.000 HIT
+  x=194 px=( 70,175,224) A=1.000 HIT
+  x=193 px=( 70,175,224) A=1.000 HIT
+  x=192 px=( 70,175,224) A=1.000 HIT
+  x=191 px=( 70,175,224) A=1.000 HIT
+  RULER2 attribution window: hits=0 of 1 need=1 -> FAIL
+
+CANDIDATE OVERLAYS (composite over this run's base at gy, corrected ghost-relative tx):
+  a=0.40 w=1.0: hits=1 of 1 H
+  a=0.40 w=2.0: hits=1 of 1 H
+  a=0.55 w=1.0: hits=1 of 1 H
+  a=0.65 w=1.0: hits=1 of 1 H
+  a=0.75 w=1.0: hits=1 of 1 H
+  a=0.75 w=2.0: hits=1 of 1 H

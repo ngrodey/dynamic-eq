@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <vector>
 
 #include "DSP/Biquad.h"
@@ -379,9 +380,24 @@ int main() {
             if (near(amp, 0.080, 1e-9)) eFull  = e;   // -23 dBFS: above thr+range
         }
         check(engMono, "dyn: engagement monotonic in amp across range", engMono ? 1.0 : 0.0, 1.0);
-        check(eQuiet < 0.01,  "dyn: engagement 0 below threshold", eQuiet, 0.0);
-        check(near(eMid, 0.599, 0.1), "dyn: engagement ~0.6 at mid range", eMid, 0.599);
-        check(eFull > 0.95,  "dyn: engagement saturates above thr+range", eFull, 1.0);
+        // FIX-DYN6-RECAL (t_a928f24c, shape B per _dyn6_attribution.md): these
+        // three gates encoded the pre-FX3 stateless-knee contract. FX3 (f80fa4f,
+        // card t_d43dcf30) engagementHeld() ratchet-parks sustained-tone
+        // engagement up to kHysteresisEngagement (0.216) below the plain knee.
+        // Assert the HELD contract instead of pinned park values: engagement
+        // stays within the documented deadband of softKnee(steady level), and
+        // the knee itself orders quiet/mid/full. Survives deadband re-keys.
+        // (Steady detector level = trueDb - 1.16, gated above in this section.)
+        auto kneeAt = [&](double amp) {
+            GainComputer ref; ref.set(-40.0, 12.0);
+            return ref.softKnee(20.0 * std::log10(amp) - 1.16);
+        };
+        check(std::fabs(eQuiet - kneeAt(0.005)) <= GainComputer::kHysteresisEngagement && eQuiet < 0.05,
+              "dyn: engagement below threshold within deadband of knee", eQuiet, kneeAt(0.005));
+        check(std::fabs(eMid - kneeAt(0.025)) <= GainComputer::kHysteresisEngagement && eMid > kneeAt(0.005),
+              "dyn: engagement mid range within deadband of knee", eMid, kneeAt(0.025));
+        check(std::fabs(eFull - kneeAt(0.080)) <= GainComputer::kHysteresisEngagement && eFull > 0.85,
+              "dyn: engagement saturates above thr+range", eFull, kneeAt(0.080));
     }
 
     // ---- 12. Mid/Side routing: side band leaves mid alone ----
@@ -539,7 +555,12 @@ int main() {
 
     // ---- 17. End-to-end: dynamic Notch / cuts / shelves engage on band content ----
     {
-        auto makeDynBank = [&](BandType type, double slope, double gainDb, double q) {
+        // UX1 land t_24bb7d2c (orchestrator-authorized, tests-side only): return
+        // by reference. BandBank became non-copyable at b1489c6 (RT-3 UiTapsSlot
+        // adds std::array<std::atomic<unsigned>,kMaxBands> in SpectralEngine ->
+        // implicit copy ctor deleted; error C2280 on `return bank;`). The static
+        // re-init per call preserves the original semantics exactly.
+        auto makeDynBank = [&](BandType type, double slope, double gainDb, double q) -> BandBank& {
             static BandBank bank; bank.init(fs);
             BandParams p; p.type = type; p.freq = 1000.0; p.gainDb = gainDb;
             p.q = q; p.slopeDbOct = slope; p.dynamic = true;
@@ -558,33 +579,52 @@ int main() {
             return 20.0 * std::log10(peak / amp + 1e-12);
         };
 
+        // FIX-DYN6-RECAL (t_a928f24c, shape B per _dyn6_attribution.md): the
+        // loud-null gates below encoded the pre-FX3 contract (engagement -> 1,
+        // null -> the full -40 dB design). FX3 engagementHeld() ratchet-parks
+        // sustained-tone engagement up to kHysteresisEngagement (0.216) below
+        // the plain knee, so the null is engagement-WEIGHTED. Assert the blend
+        // physics instead of a pinned dB: measured null ~= bandResponseDb at
+        // the live engagement, within +/-4 dB (measured spread vs the analytic
+        // blend is ~1.4 dB; the margin absorbs crossfade/attack settling and
+        // survives any future deadband re-key). The -40 dB full-engagement
+        // physics stays on the books via the engagement deadband assertion.
+        auto loudNullCheck = [&](BandBank& bank, double measured, double probeFreq, const char* name) {
+            const double e = bank.bandEngagement(0);
+            const double lvl = bank.bands[0].detectorLevelDb();
+            GainComputer ref; ref.set(-26.0, 12.0);
+            const double predicted = bandResponseDb(bank.bands[0].params, probeFreq, fs, e);
+            check(std::fabs(measured - predicted) <= 4.0, name, measured, predicted);
+            check(std::fabs(e - ref.softKnee(lvl)) <= GainComputer::kHysteresisEngagement,
+                  (std::string(name) + " | engagement within deadband of knee").c_str(), e, ref.softKnee(lvl));
+        };
         // Dynamic Notch: quiet -> untouched; loud -> deep null at f0
         {
-            auto bank = makeDynBank(BandType::Notch, 12.0, 0.0, 8.0);
+            auto& bank = makeDynBank(BandType::Notch, 12.0, 0.0, 8.0);
             double q = measure(bank, 1000.0, 0.01);
             double l = measure(bank, 1000.0, 0.9);
             check(std::fabs(q) < 1.5, "dyn notch: quiet signal untouched", q, 0.0);
-            check(l < -30.0, "dyn notch: loud signal nulls at f0", l, -40.0);
+            loudNullCheck(bank, l, 1000.0, "dyn notch: loud signal nulls at f0");
         }
         // Dynamic LowCut (high-pass): quiet LF passes; loud LF gets cut
         {
-            auto bank = makeDynBank(BandType::LowCut, 24.0, 0.0, 1.0);
+            auto& bank = makeDynBank(BandType::LowCut, 24.0, 0.0, 1.0);
             double q = measure(bank, 100.0, 0.01);
             double l = measure(bank, 100.0, 0.9);
             check(std::fabs(q) < 1.5, "dyn low cut: quiet LF passes", q, 0.0);
-            check(l < -25.0, "dyn low cut: loud LF cut", l, -40.0);
+            loudNullCheck(bank, l, 100.0, "dyn low cut: loud LF cut");
         }
         // Dynamic HighCut (low-pass): quiet HF passes; loud HF gets cut
         {
-            auto bank = makeDynBank(BandType::HighCut, 24.0, 0.0, 1.0);
+            auto& bank = makeDynBank(BandType::HighCut, 24.0, 0.0, 1.0);
             double q = measure(bank, 10000.0, 0.01);
             double l = measure(bank, 10000.0, 0.9);
             check(std::fabs(q) < 1.5, "dyn high cut: quiet HF passes", q, 0.0);
-            check(l < -25.0, "dyn high cut: loud HF cut", l, -40.0);
+            loudNullCheck(bank, l, 10000.0, "dyn high cut: loud HF cut");
         }
         // Dynamic LowShelf: quiet flat; loud -> ~-6 dB on LF
         {
-            auto bank = makeDynBank(BandType::LowShelf, 12.0, -6.0, 1.0);
+            auto& bank = makeDynBank(BandType::LowShelf, 12.0, -6.0, 1.0);
             double q = measure(bank, 100.0, 0.01);
             double l = measure(bank, 100.0, 0.9);
             check(std::fabs(q) < 1.5, "dyn low shelf: quiet flat", q, 0.0);
@@ -592,7 +632,7 @@ int main() {
         }
         // Dynamic HighShelf: quiet flat; loud -> ~+6 dB on HF
         {
-            auto bank = makeDynBank(BandType::HighShelf, 12.0, 6.0, 1.0);
+            auto& bank = makeDynBank(BandType::HighShelf, 12.0, 6.0, 1.0);
             double q = measure(bank, 10000.0, 0.01);
             double l = measure(bank, 10000.0, 0.9);
             check(std::fabs(q) < 1.5, "dyn high shelf: quiet flat", q, 0.0);
@@ -600,7 +640,7 @@ int main() {
         }
         // Dynamic FlatTilt: quiet flat; loud -> tilt applied (~3 dB at 1 kHz midpoint)
         {
-            auto bank = makeDynBank(BandType::FlatTilt, 12.0, 6.0, 1.0);
+            auto& bank = makeDynBank(BandType::FlatTilt, 12.0, 6.0, 1.0);
             double q = measure(bank, 1000.0, 0.01);
             double l = measure(bank, 1000.0, 0.9);
             check(std::fabs(q) < 1.5, "dyn flat tilt: quiet flat", q, 0.0);
@@ -609,7 +649,7 @@ int main() {
         // Dynamic BandPass: in-band content engages the band and removes
         // out-of-band content; quiet in-band content leaves everything alone.
         {
-            BandBank bank = makeDynBank(BandType::BandPass, 12.0, 0.0, 4.0);
+            BandBank& bank = makeDynBank(BandType::BandPass, 12.0, 0.0, 4.0);
             auto mixedRms = [&](double amp) {
                 std::vector<double> L(9600), R(9600);
                 double ph1 = 0.0, ph2 = 0.0;
