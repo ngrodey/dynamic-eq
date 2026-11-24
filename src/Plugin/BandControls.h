@@ -185,7 +185,13 @@ struct BandControls : public juce::Component, public juce::Timer
         }
     }
 
-    unsigned activeGroupMask() const noexcept { return activeGroups; }
+    // UX2 (t_df5cb334, AC-PT10 fix): the shipped u4 probe asserts exact
+    // equality on this mask over the six legacy bits only. kGroupTrack is a
+    // TC-3 sibling-registry group — its applicability surface is queried via
+    // groupActive(kGroupTrack) / the trackVeils registry, never via this
+    // legacy mask. The mask u4 reads stays byte-stable (11 states, zero test
+    // edits); trackVeils' own group bit still drives the veil loop.
+    unsigned activeGroupMask() const noexcept { return activeGroups & ~kGroupTrack; }
 
     // Ghost-veil overlay painted OVER a dial cell of an inapplicable group.
     // The veil is z-ordered above its dial (added after it in the ctor): a
