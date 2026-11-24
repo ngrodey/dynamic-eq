@@ -159,6 +159,32 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     addVeil(asymDial,   kGroupAsymGate);
     addVeil(grangeDial, kGroupAsymGate);
 
+    // UX2 (t_df5cb334, TC-1/TC-3): ghost veils for the Track/Gate/Src combos,
+    // in a SIBLING registry with its own index space 0..2 (track/gate/src).
+    // Added AFTER all dials AND their veils so each combo veil z-orders above
+    // its combo and swallows its mouse events (dimmed combo + veil = input
+    // blocked twice over; ComboBox::setEnabled already blocks interaction).
+    //
+    // Z-ORDER FIX (run-1 PT6 lesson): the combo veils are created AFTER the
+    // combo boxes, so a plain addAndMakeVisible would leave them BELOW the
+    // combos in the child list — a visible veil would never hit-test over its
+    // cell (the u4 hit-test idiom, "veiled X hit-tests to veil", would fail
+    // for combos). bringChildToFront re-orders each veil above its combo; the
+    // dial veils never needed this because addVeil runs after every dial.
+    trackVeils.reserve(3);
+    auto addComboVeil = [this](juce::ComboBox& c, unsigned group) {
+        trackVeils.push_back({ &c, group, std::make_unique<DimVeil>() });
+        addAndMakeVisible(trackVeils.back().veil.get());
+        trackVeils.back().veil->setVisible(false);   // inactive until updateGroupStates()
+        const int idx = int(trackVeils.size()) - 1;
+        trackVeils.back().veil->setOnHover([this, idx](bool entering, juce::ModifierKeys mods) { trackVeilHovered(idx, entering, mods); });
+        trackVeils.back().veil->setAccessible(true);   // AC-A1 parity: reason text is the a11y surface
+    };
+    addComboVeil(trackBox, kGroupTrack);
+    addComboVeil(gateBox,  kGroupTrack);
+    addComboVeil(srcBox,   kGroupTrack);
+    for (auto& v : trackVeils) v.veil->toFront(false);   // veil strictly above its combo cell (JUCE Component::toFront; bringChildToFront is a Container, not Component, API)
+
     dynButton.onClick = [this] {
         auto* p = proc.getAPVTS().getParameter(bandId(band, "dyn"));
         p->setValueNotifyingHost(p->getValue() > 0.5f ? 0.0f : 1.0f);
@@ -192,9 +218,16 @@ void BandControls::syncFromParams() {
     typeBox.setSelectedId(int(apvts.getParameter(bandId(band, "type"))->getValue()) + 1, dontSendNotification);
     modeBox.setSelectedId(int(apvts.getParameter(bandId(band, "mode"))->getValue()) + 1, dontSendNotification);
     shapeBox.setSelectedId(int(apvts.getParameter(bandId(band, "bellshape"))->getValue()) + 1, dontSendNotification);
-    trackBox.setSelectedId(int(apvts.getParameter(bandId(band, "track"))->getValue()) + 1, dontSendNotification);
-    gateBox.setSelectedId(int(apvts.getParameter(bandId(band, "gate"))->getValue()) + 1, dontSendNotification);
-    srcBox.setSelectedId(int(apvts.getParameter(bandId(band, "sc"))->getValue()) + 1, dontSendNotification);
+    // UX2 (t_df5cb334 PT6 lesson): choice params carry a 0..N-1 INDEX; the
+    // shipped getValue() read only agrees with the index for 0/1-valued bools.
+    // For track/gate/sc (3/3/2 choices) getValue() returns the 0..1 NORMALISED
+    // value — track=1 (Auto) came back 0.5 -> int()==0 -> combo showed "Off"
+    // while the raw value stayed 1 (the values were always locked; only the
+    // display was wrong). AudioParameterChoice::getIndex() is the correct seam,
+    // same as the DSP consumer (EquinoxProcessor.cpp:221).
+    trackBox.setSelectedId(dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "track")))->getIndex() + 1, dontSendNotification);
+    gateBox.setSelectedId(dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "gate")))->getIndex() + 1, dontSendNotification);
+    srcBox.setSelectedId(dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "sc")))->getIndex() + 1, dontSendNotification);
     dynButton.setToggleState(apvts.getParameter(bandId(band, "dyn"))->getValue() > 0.5f, dontSendNotification);
 
     // dials take the band's palette colour (purple -> red by frequency rank)
@@ -303,6 +336,7 @@ void BandControls::updateGroupStates() {
     if (typeUsesSlope(type))                       active |= kGroupSlope;
     if (isSpectralBellType(type))                  active |= kGroupAsymGate;
     if (dyn)                                       active |= kGroupDynamics;
+    if (isSpectralBellType(type))                  active |= kGroupTrack;   // UX2 TC-2: shipped predicate, never re-derived
 
     const bool maskChanged = active != activeGroups;
     const unsigned prevMask = activeGroups;   // applicability lane: classifier input
@@ -325,6 +359,27 @@ void BandControls::updateGroupStates() {
         // enable-semantics change here (the lines above are the frozen U4 loop).
         const String reason = on ? String()
                                  : veilReasonForParam(dialParamName(v.dial), static_cast<ControlGroup>(v.group), type, dyn, slope);
+        v.veil->setTooltip(reason);
+        v.veil->setHelpText(reason);
+        v.veil->setDescription(on ? String()
+                                  : shortMirrorOf(reason));
+    }
+
+    // UX2 (t_df5cb334, TC-1/TC-4/TC-5): the Track/Gate/Src combo veils — same
+    // loop shape as the dial veil loop above, sibling registry (TC-3).
+    // Inactive: combo disabled + ghost veil + canonical reason on the veil
+    // cell (tooltip = helpText = veilReasonForParam row, description = short
+    // mirror); the combo itself carries NO copy (exact parity with veiled
+    // dials). Active (Spectral Bell): veil hidden, tooltip cleared — the
+    // combos behave byte-identically to today. TC-5: values are LOCKED, never
+    // reset — this loop touches presentation state only and never writes a
+    // parameter.
+    for (auto& v : trackVeils) {
+        const bool on = (active & v.group) != 0u;
+        if (v.combo->isEnabled() != on) v.combo->setEnabled(on);
+        v.veil->setVisible(!on);
+        const String reason = on ? String()
+                                 : veilReasonForParam(comboParamName(v.combo), static_cast<ControlGroup>(v.group), type, dyn, slope);
         v.veil->setTooltip(reason);
         v.veil->setHelpText(reason);
         v.veil->setDescription(on ? String()
@@ -447,7 +502,34 @@ String BandControls::veilReasonForParam(const String& param, ControlGroup g, int
     if (param == "Attack")     return dyn ? String() : frozenCopy ("Attack: N/A — Dynamic is off; static curve applies at all levels");     // 25
     if (param == "Release")    return dyn ? String() : frozenCopy ("Release: N/A — Dynamic is off; static curve applies at all levels");    // 26
     if (param == "Peak/RMS")   return dyn ? String() : frozenCopy ("Peak/RMS: N/A — Dynamic is off; static curve applies at all levels");   // 27
+    // UX2 (t_df5cb334, TC-4): rows 28-30 — the Track/Gate/Src combo keys
+    // (review/track-combo-applicability/02-copy-matrix.md; byte-frozen, em
+    // dashes literal; the mandated sentence sits verbatim inside row 28).
+    // Reachability is guaranteed by the kGroupTrack veil (TC-2): only
+    // non-Spectral-Bell types ever reach these rows (DR5).
+    if (param == "Track") return frozenCopy ("Track: N/A — Pitch tracking available on Spectral Bell bands only");   // 28
+    if (param == "Gate")  return frozenCopy ("Gate: N/A — Spectral gate available on Spectral Bell bands only");     // 29
+    if (param == "Src")   return frozenCopy ("Src: N/A — Tracking source available on Spectral Bell bands only");    // 30
     return String();
+}
+
+// UX2 AC-PT8 probe seam: the three combo rows through the SAME dispatch as
+// the dial rows (single source — the probe never re-derives the copy).
+String BandControls::trackComboVeilReason(const String& key) {
+    return veilReasonForParam(key, kGroupTrack, kAsymBell, false, 0.0);   // type/dyn/slope unused by rows 28-30
+}
+
+String BandControls::trackComboShortReason(const String& key) {
+    return shortMirrorOf(trackComboVeilReason(key));
+}
+
+// UX2 TC-3: which combo a combo-veil cell belongs to (copy key = the name the
+// user reads on the control: "Track: …", "Gate: …", "Src: …" — TG7).
+const char* BandControls::comboParamName(const ComboBox* c) const {
+    if (c == &trackBox) return "Track";
+    if (c == &gateBox)  return "Gate";
+    if (c == &srcBox)   return "Src";
+    return "";
 }
 
 // Display name a veil dial carries (matches the frozen copy's Param prefix).
@@ -564,6 +646,21 @@ void BandControls::veilHovered(int idx, bool entering, juce::ModifierKeys mods) 
     repaint();
 }
 
+// UX2 (TC-3): identical hover semantics for the combo-veil sibling registry
+// (own index space 0..2): press immunity, single hairline, halo cleared on
+// the other cells — the AC-H2/AC-H4 contract extended, never reinterpreted.
+void BandControls::trackVeilHovered(int idx, bool entering, juce::ModifierKeys mods) {
+    if (idx < 0 || idx >= int (trackVeils.size())) return;
+    if (mods.isAnyMouseButtonDown()) return;
+    trackVeils[size_t (idx)].veil->setHoverOutline(entering);
+    if (entering) {
+        for (auto& v : veiledDials) v.veil->setHoverOutline(false);
+        for (int i = 0; i < int (trackVeils.size()); ++i)
+            if (i != idx) trackVeils[size_t (i)].veil->setHoverOutline(false);
+    }
+    repaint();
+}
+
 // AC-H5/AC-H6: hovering a LIVE dial lights the hover halo on every visible
 // veil of the panel (they share the cue vocabulary); hidden veils stay false;
 // hovering a veiled dial is handled by the veil itself, not the (disabled)
@@ -582,6 +679,12 @@ void BandControls::setPanelHalo(bool on) {
     bool changed = false;
     for (auto& v : veiledDials) {
         const bool want = on && v.veil->isVisible();  // hidden veils stay false
+        if (v.veil->isHoverOutline() != want) { v.veil->setHoverOutline(want); changed = true; }
+    }
+    // UX2 (TC-3): the combo veils share the cue vocabulary — the halo
+    // extends to every VISIBLE combo veil (hidden ones stay false).
+    for (auto& v : trackVeils) {
+        const bool want = on && v.veil->isVisible();
         if (v.veil->isHoverOutline() != want) { v.veil->setHoverOutline(want); changed = true; }
     }
     if (changed) repaint();
@@ -697,15 +800,28 @@ void BandControls::paint(Graphics& g) {
     }
 
     // live pitch readout when the band is pitch-tracking (SurferEQ-style)
-    const int track = int(rawParam(proc, band, "track"));
-    if (track > 0) {
-        const float pitch = proc.getTrackedPitchUi()[band];
+    // UX2 (TC-6/AC-PT9): paint-gated by kGroupTrack — a non-Spectral-Bell
+    // band with a stale track>0 value paints NOTHING here (the value is
+    // locked, not reset, TC-5; only its readout is suppressed). The decision
+    // lives in trackingReadoutText() so the probe asserts it without pixels.
+    const String readout = trackingReadoutText();
+    if (!readout.isEmpty()) {
         g.setColour(accent);
         g.setFont(eqxui::tabularFont(eqxui::kFontFloor));   // U6/R9: tabular — tracked Hz readout changes value live
-        g.drawText(pitch > 20.0f ? "tracking " + String(pitch, 1) + " Hz"
-                                 : "tracking...",
-                   14, getHeight() - 16, 200, 13, Justification::centredLeft, false);
+        g.drawText(readout, 14, getHeight() - 16, 200, 13, Justification::centredLeft, false);
     }
+}
+
+// UX2 AC-PT9 seam: "" unless the shown band is a Spectral Bell (kGroupTrack
+// active — the shipped isSpectralBellType predicate via updateGroupStates)
+// AND track > 0. On AsymBell the strings are byte-identical to the shipped
+// readout ("tracking <Hz> Hz" / "tracking...").
+String BandControls::trackingReadoutText() const {
+    if (! groupActive (kGroupTrack)) return String();
+    if (int (rawParam (proc, band, "track")) <= 0) return String();
+    const float pitch = proc.getTrackedPitchUi()[band];
+    return pitch > 20.0f ? "tracking " + String (pitch, 1) + " Hz"
+                         : String ("tracking...");
 }
 
 void BandControls::resized() {
@@ -766,6 +882,9 @@ void BandControls::resized() {
     // are NOT altered by group state — positions are fixed by design (spec
     // §3.4 "groups never move"); only veil visibility changes.
     for (auto& v : veiledDials) v.veil->setBounds(v.dial->getBounds());
+    // UX2 (TC-3): combo veils mirror their combo bounds exactly (same
+    // veil == its cell contract as the dial loop above).
+    for (auto& v : trackVeils) v.veil->setBounds(v.combo->getBounds());
 }
 
 // OWNER DIRECTIVE 2026-11-02: the component-drag path (mouseDown arming /

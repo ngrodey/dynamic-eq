@@ -1,0 +1,116 @@
+ok      PT7 veiledDialCount stays 11 (dial registry byte-stable) (got 11, want 11)
+ok      PT7 trackVeilCount == 3 (sibling registry) (got 3, want 3)
+ok      PT7 combo veil order track/gate/src (bounds mirror combos after resized)
+ok      PT7 every dial veil still covers exactly its dial cell
+ok      PT8 veilReasonForParam row [Track]
+ok      PT8 short mirror [Track]
+ok      PT8 canonical <= 90 chars [Track] (65)
+ok      PT8 veilReasonForParam row [Gate]
+ok      PT8 short mirror [Gate]
+ok      PT8 canonical <= 90 chars [Gate] (63)
+ok      PT8 veilReasonForParam row [Src]
+ok      PT8 short mirror [Src]
+ok      PT8 canonical <= 90 chars [Src] (64)
+ok      PT8 mandated sentence verbatim inside Track row
+ok      PT1 combos disabled + veils visible [Bell_static]
+ok      PT1 veil bounds == combo bounds exactly [Bell_static]
+ok      PT1 veil copy canonical/short, combo copy-free [Bell_static]
+ok      PT1 veil cells accessible [Bell_static]
+ok      PT1 combos disabled + veils visible [Bell_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [Bell_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [Bell_dynamic]
+ok      PT1 veil cells accessible [Bell_dynamic]
+ok      PT1 combos disabled + veils visible [Notch_static]
+ok      PT1 veil bounds == combo bounds exactly [Notch_static]
+ok      PT1 veil copy canonical/short, combo copy-free [Notch_static]
+ok      PT1 veil cells accessible [Notch_static]
+ok      PT1 combos disabled + veils visible [Notch_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [Notch_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [Notch_dynamic]
+ok      PT1 veil cells accessible [Notch_dynamic]
+ok      PT1 combos disabled + veils visible [LowShelf_static]
+ok      PT1 veil bounds == combo bounds exactly [LowShelf_static]
+ok      PT1 veil copy canonical/short, combo copy-free [LowShelf_static]
+ok      PT1 veil cells accessible [LowShelf_static]
+ok      PT1 combos disabled + veils visible [LowShelf_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [LowShelf_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [LowShelf_dynamic]
+ok      PT1 veil cells accessible [LowShelf_dynamic]
+ok      PT1 combos disabled + veils visible [HighShelf_static]
+ok      PT1 veil bounds == combo bounds exactly [HighShelf_static]
+ok      PT1 veil copy canonical/short, combo copy-free [HighShelf_static]
+ok      PT1 veil cells accessible [HighShelf_static]
+ok      PT1 combos disabled + veils visible [HighShelf_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [HighShelf_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [HighShelf_dynamic]
+ok      PT1 veil cells accessible [HighShelf_dynamic]
+ok      PT1 combos disabled + veils visible [LowCut_static]
+ok      PT1 veil bounds == combo bounds exactly [LowCut_static]
+ok      PT1 veil copy canonical/short, combo copy-free [LowCut_static]
+ok      PT1 veil cells accessible [LowCut_static]
+ok      PT1 combos disabled + veils visible [LowCut_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [LowCut_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [LowCut_dynamic]
+ok      PT1 veil cells accessible [LowCut_dynamic]
+ok      PT1 combos disabled + veils visible [HighCut_static]
+ok      PT1 veil bounds == combo bounds exactly [HighCut_static]
+ok      PT1 veil copy canonical/short, combo copy-free [HighCut_static]
+ok      PT1 veil cells accessible [HighCut_static]
+ok      PT1 combos disabled + veils visible [HighCut_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [HighCut_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [HighCut_dynamic]
+ok      PT1 veil cells accessible [HighCut_dynamic]
+ok      PT1 combos disabled + veils visible [BandPass_static]
+ok      PT1 veil bounds == combo bounds exactly [BandPass_static]
+ok      PT1 veil copy canonical/short, combo copy-free [BandPass_static]
+ok      PT1 veil cells accessible [BandPass_static]
+ok      PT1 combos disabled + veils visible [BandPass_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [BandPass_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [BandPass_dynamic]
+ok      PT1 veil cells accessible [BandPass_dynamic]
+ok      PT1 combos disabled + veils visible [TiltShelf_static]
+ok      PT1 veil bounds == combo bounds exactly [TiltShelf_static]
+ok      PT1 veil copy canonical/short, combo copy-free [TiltShelf_static]
+ok      PT1 veil cells accessible [TiltShelf_static]
+ok      PT1 combos disabled + veils visible [TiltShelf_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [TiltShelf_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [TiltShelf_dynamic]
+ok      PT1 veil cells accessible [TiltShelf_dynamic]
+ok      PT1 combos disabled + veils visible [FlatTilt_static]
+ok      PT1 veil bounds == combo bounds exactly [FlatTilt_static]
+ok      PT1 veil copy canonical/short, combo copy-free [FlatTilt_static]
+ok      PT1 veil cells accessible [FlatTilt_static]
+ok      PT1 combos disabled + veils visible [FlatTilt_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [FlatTilt_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [FlatTilt_dynamic]
+ok      PT1 veil cells accessible [FlatTilt_dynamic]
+ok      PT1 combos disabled + veils visible [AllPass_static]
+ok      PT1 veil bounds == combo bounds exactly [AllPass_static]
+ok      PT1 veil copy canonical/short, combo copy-free [AllPass_static]
+ok      PT1 veil cells accessible [AllPass_static]
+ok      PT1 combos disabled + veils visible [AllPass_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [AllPass_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [AllPass_dynamic]
+ok      PT1 veil cells accessible [AllPass_dynamic]
+ok      PT2 AsymBell combos live, veils hidden, tooltips empty [AsymBell_static]
+ok      PT2 AsymBell combos live, veils hidden, tooltips empty [AsymBell_dynamic]
+FAIL    PT6 Bell track combo shows Auto dimmed (selectedId 2) (got 1, want 2)
+ok      PT6 Bell track combo dimmed (disabled)
+ok      PT6 track/gate/sc raw values unchanged across veil toggles
+ok      PT6 APVTS change log: veil paths wrote ZERO param changes (got 0, want 0)
+FAIL    PT6 swap to Spectral Bell re-lives combos with retained selections
+ok      PT3 click/drag/wheel on dimmed combos: raw values byte-identical
+ok      PT3 displayed selection unchanged after input barrage
+ok      PT3 press-immunity: held-button enter arms no hairline
+ok      PT4 hover arms hairline (isHoverOutline)
+ok      PT4 shown tip == canonical Track string exactly
+ok      PT4 mouse exit clears hairline
+ok      PT4 live-dial hover halo extends to visible combo veils
+ok      PT5 typeBox onChange flips enabled+veil-hidden synchronously
+ok      PT5 host write flips within one 20 Hz sync tick
+ok      PT9 non-AsymBell track>0: readout paints NOTHING (all 10 types)
+ok      PT9 AsymBell readout unchanged (tracking...)
+ok      PT9 AsymBell readout unchanged (tracking 440.0 Hz)
+ok      PT9 AsymBell track=0: no readout
+
+track-combo-veil probe: 2 failed check(s)

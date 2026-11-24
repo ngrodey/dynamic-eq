@@ -442,3 +442,19 @@ target_link_libraries(eqx-c1b-tp7-ab-lag PRIVATE
 )
 target_compile_definitions(eqx-c1b-tp7-ab-lag PRIVATE JUCE_USE_DIRECT2D=0 C1B_LAG_READER=1)
 target_compile_options(eqx-c1b-tp7-ab-lag PRIVATE /utf-8)
+
+# UX2 (t_df5cb334): Track/Gate/Src combo-veil acceptance probe —
+# review/track-combo-applicability/04-acceptance-spec.md AC-PT1..AC-PT9.
+# Exit code == number of failed checks. Software renderer (veil/copy contracts,
+# same requirement as eqx-u4-probe) + /utf-8 (byte-exact canonical copy, same
+# reason as the CA8 targets above).
+add_executable(eqx-track-combo-probe tests/track_combo_veil_probe.cpp)
+target_include_directories(eqx-track-combo-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-track-combo-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-track-combo-probe PRIVATE JUCE_USE_DIRECT2D=0)
+target_compile_options(eqx-track-combo-probe PRIVATE /utf-8)

@@ -152,6 +152,12 @@ struct BandControls : public juce::Component, public juce::Timer
         kGroupDynamics = 1u << 3,   // thr, range, atk, rel, mix — Dynamic on only
         kGroupGain     = 1u << 4,   // gain — types whose design consumes gainDb
         kGroupQ        = 1u << 5,   // q — types with a second-order Q dimension
+        // UX2 (t_5b56d0cb TC-1/TC-2, review/track-combo-applicability): the
+        // Track/Gate/Src combos are consumed exclusively by the spectral
+        // engine (03-grounding TG17-TG27) — active iff the shipped
+        // isSpectralBellType predicate holds (single source of truth; never
+        // re-derive the type test).
+        kGroupTrack    = 1u << 6,   // track + gate + src combos — Spectral Bell only
     };
 
     // Single source of truth for the rules — public so U3b/U5/U6 lanes gate
@@ -263,6 +269,18 @@ struct BandControls : public juce::Component, public juce::Timer
     // the V1 copy gate can exercise EVERY row through a program seam.
     static juce::String veilReasonForParam(const juce::String& param, ControlGroup group,
                                            int typeValue, bool dyn, double slopeDbOct);
+    // UX2 (t_df5cb334, TC-4/AC-PT8): the three combo rows (keys "Track"/
+    // "Gate"/"Src" — review/track-combo-applicability/02-copy-matrix.md,
+    // inventory 27 -> 30) are single-sourced through the SAME dispatch as the
+    // dial rows: veilReasonForParam above gains the three keys for
+    // kGroupTrack. Exposed as a named seam so the acceptance probe asserts
+    // byte-equality against the matrix without re-deriving the strings.
+    static juce::String trackComboVeilReason(const juce::String& key);   // "Track"|"Gate"|"Src"
+    // UX2 AC-PT9 (TC-6): the paint-only "tracking …" readout decision —
+    // "" when the kGroupTrack group is inactive (non-Spectral-Bell band),
+    // the shipped string otherwise. paint() consumes it verbatim; the probe
+    // asserts the decision without pixel sampling.
+    juce::String trackingReadoutText() const;
     // Full veil-cell seam for the probe gates (V2/AT text readback, V3/FH1
     // hover drills via DimVeil::onHover / setHoverOutline).
     DimVeil& veilCell(int i) { return *veiledDials[size_t (i)].veil; }
@@ -273,6 +291,9 @@ struct BandControls : public juce::Component, public juce::Timer
     // tick counter (30..11 active, <=10 cleared; 0 when idle), and whether
     // the event outline is currently active. No production consumer.
     bool veilHoverOutline(int i) const { return veiledDials[i].veil->isHoverOutline(); }
+    // UX2 (TC-3/AC-PT7): same hairline seam for the SIBLING combo-veil
+    // registry (own index space 0..2, order track/gate/src).
+    bool trackVeilHoverOutline(int i) const { return trackVeils[size_t (i)].veil->isHoverOutline(); }
     int couplingFlashTicks() const noexcept { return couplingFlashTicks_; }
     bool flashOutlineActive() const { return flashVeilIdx_ >= 0 && couplingFlashTicks_ > kFlashTailTicks; }
 
@@ -282,6 +303,9 @@ struct BandControls : public juce::Component, public juce::Timer
     // can therefore never carry two outlines at once.
     void dialHovered(Dial& d, bool entering);
     void veilHovered(int veilIdx, bool entering, juce::ModifierKeys mods);
+    // UX2 (TC-3): same hover semantics for the combo-veil registry (own
+    // index space 0..2): single hairline, press immunity, halo cleared.
+    void trackVeilHovered(int idx, bool entering, juce::ModifierKeys mods);
 
     void paintOverChildren(juce::Graphics&) override;   // coupling event outline (event-gated only)
 
@@ -313,6 +337,14 @@ struct BandControls : public juce::Component, public juce::Timer
     Dial* veiledDialAt(int i) const noexcept { return veiledDials[i].dial; }
     unsigned veiledGroupAt(int i) const noexcept { return veiledDials[i].group; }
     Component* veilAt(int i) const noexcept { return veiledDials[i].veil.get(); }   // DimVeil* upcast
+
+    // UX2 (t_df5cb334, TC-3/AC-PT7): SIBLING traversal of the combo-veil
+    // registry — its own index space 0..2 in track/gate/src order. The dial
+    // registry above is byte-stable at 11 (resized() and the shipped u4
+    // probe dereference VeiledDial::dial; a combo cell has no Dial*).
+    int trackVeilCount() const noexcept { return (int) trackVeils.size(); }
+    Component* trackVeilAt(int i) const noexcept { return trackVeils[size_t (i)].veil.get(); }
+    const DimVeil& trackVeilCell(int i) const { return *trackVeils[size_t (i)].veil; }
 
     // Label ink tokens: normal label colour vs text.dim #6B7480
     // (review/ui-redesign.md §5.1 palette; dimmed labels are NEVER hidden).
@@ -347,7 +379,13 @@ struct BandControls : public juce::Component, public juce::Timer
     // design consumes nothing for that dial (see typeUsesFreq/Gain/Q).
     struct VeiledDial { Dial* dial; unsigned group; std::unique_ptr<DimVeil> veil; };
     std::vector<VeiledDial> veiledDials;
-    unsigned activeGroups = kGroupFreq | kGroupGain | kGroupQ | kGroupSlope | kGroupAsymGate | kGroupDynamics;
+    // UX2 (TC-3): combo veils live in a SIBLING registry (own indices 0..2,
+    // track/gate/src order) — never appended to veiledDials: resized() and
+    // the frozen u4 probe dereference VeiledDial::dial, and a ComboBox cell
+    // has none. veiledDialCount() stays 11 (AC-PT7).
+    struct VeiledCombo { juce::ComboBox* combo; unsigned group; std::unique_ptr<DimVeil> veil; };
+    std::vector<VeiledCombo> trackVeils;
+    unsigned activeGroups = kGroupFreq | kGroupGain | kGroupQ | kGroupSlope | kGroupAsymGate | kGroupDynamics | kGroupTrack;
 
     // ---- control-applicability lane state (card t_73048665) ----------------
     // Coupling event-flash: armed ONLY on a slope-caused Q group-bit flip
@@ -365,6 +403,8 @@ struct BandControls : public juce::Component, public juce::Timer
     int shownType_ = -1;             // shown band's type at the previous update (-1 = first)
     void updateCoupling(unsigned prev, int prevType, unsigned now, int nowType, double slope);
     void setPanelHalo(bool on);
+    // UX2 AC-A1 parity: combo veil nodes stay reachable to assistive tech.
+    static juce::String trackComboShortReason(const juce::String& key);   // shortMirrorOf(row)
     // AC-A1 short mirror + AC-A2 coupling short form (screen-reader channels).
     static juce::String shortReasonForVeiledDial(ControlGroup group, int typeValue,
                                                   bool dyn, double slopeDbOct);
@@ -372,6 +412,7 @@ struct BandControls : public juce::Component, public juce::Timer
     static juce::String shortMirrorOf(const juce::String& canonical);
     static const char* canonicalParamName(ControlGroup group);
     const char* dialParamName(const Dial* d) const;
+    const char* comboParamName(const juce::ComboBox* c) const;   // UX2: "Track"|"Gate"|"Src"
     Component* veilForDial(const Dial* d) const;   // dial -> its veil cell (nullptr if none)
     int veilHoverIdx_ = -1;                        // veil cell currently pointer-over
 
