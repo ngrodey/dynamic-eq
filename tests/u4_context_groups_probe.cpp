@@ -367,10 +367,14 @@ static int veilCompositeViolations (const Image& before, const Image& after,
 // UNSLOP layout-proportions pass (card t_fd347276): the row-1 label band moved
 // to y=132..144 (kGridTop + kRowPitch), so the col0/row1 sample site moved
 // below it to (30,156) — still the empty grid cell, still fill-only.
+// UNSLOP gamma-guard fix (card t_6bfe8334): the combo-row site moved to y=58
+// because the zone hairline occupies y=55..56 (measured in
+// review/evidence/u4_s1_bell_static.png: rows 55-56 are 0x212730 AA-blended
+// borderHairline over fill; rows >=57 are pure fill 0x171c23).
 static bool gammaGuard (const Image& img, const Colour&) {
     const Colour expect = Colour (0xff171c23u);
     bool ok = true;
-    for (const Point<int> pt : { Point<int> (30, 156), Point<int> (320, 56) }) {
+    for (const Point<int> pt : { Point<int> (30, 156), Point<int> (320, 58) }) {
         const Colour c = img.getPixelAt (pt.x, pt.y);
         const int dr = std::abs (int (c.getRed())   - int (expect.getRed()));
         const int dg = std::abs (int (c.getGreen()) - int (expect.getGreen()));
