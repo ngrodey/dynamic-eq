@@ -1,0 +1,69 @@
+NOTCHFIX BATTERY 2026-11-25 08:28:17  HEAD=333387e3ae632c7c04694af4f86c7e3eece062ff
+=== eqx-tests.exe exit=0
+ok    dynamic spectral band moves auto gain            (2.9681 dB)
+
+ALL TESTS PASSED
+=== eqx-processor-tests.exe exit=0
+ok     t_929da0ce model-curve guard suite            (0 check(s) failed)
+
+ALL PROCESSOR TESTS PASSED
+=== eqx-analyzer-tests.exe exit=0
+ok     analyzer: chunked blocks still detect         (-0.6269, want ~0 dB)
+
+ALL ANALYZER TESTS PASSED
+=== eqx-spectral-probe.exe exit=0
+220Hz sine gain 6.05 dB (want ~6)
+gated eng 0.00 (want ~0)
+probe done
+=== eqx-ag-drag-probe.exe exit=0
+ok   impulse engagement steps bounded (no per-transient pumping) got=0.0000 want~0.0000
+
+AG-DRAG GATE: ALL PASS
+=== eqx-cd-probe.exe exit=1
+FAIL   CD-G tilt placement gain not written (gated)             got     0.0000  want     6.0000 (tol 0.050)
+OVERALL: FAILURES PRESENT
+=== eqx-d1-probe.exe exit=0
+audio 2.37 dB  GUI@centre(e=0.315) 2.37 dB
+full-eng: audio 6.01  GUI 6.01
+probe done
+=== eqx-shelf-q-probe.exe exit=0
+  poles: all |z|<1 OK
+
+SHELF-Q PROBE: ALL CRITERIA PASSED
+=== eqx-display-truth-probe.exe exit=0
+ok     TP8 non-spectral band: no ghost, node at parked freq
+
+== RESULT: 0 failed check(s) ==
+=== eqx-u2-probe.exe exit=0
+ok     D-3 combo row fits the 660 panel (no legacy clipping)
+
+U2 docked-menu lock-in probe: 0 failure(s)
+=== eqx-u2b-probe.exe exit=0
+ok     N-6 open seam window dies with editor2
+
+U2b docked-menu persistence probe: 0 failure(s)
+=== eqx-u3-probe.exe exit=0
+ok     U3-2 thr kept after node                             got   -10.2000  want   -10.2000 (tol 0.300)
+
+U3 probe: 0 failure(s)
+=== eqx-u3b-probe.exe exit=0
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u6b_r9_nodes_selected.png  (900x500)
+
+U3b probe: 0 failure(s)
+=== eqx-u4-probe.exe exit=0
+ok     CAPTURE new evidence file written
+
+U4 probe: 0 failure(s)
+=== eqx-u5-probe.exe exit=0
+ok     M restored width: all 22 active tabs fit, arrows gone      got true
+
+U5 probe: 0 failure(s)
+=== eqx-track-combo-probe.exe exit=0
+ok      PT9 AsymBell track=0: no readout
+
+track-combo-veil probe: 0 failed check(s)
+=== eqx-gui-tests.exe exit=0
+OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): PASS  (0 failed core checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: PASS  (0 failed checks across 9 groups; exit code == failed checks)
+BATTERY_SUMMARY fail_suites=1
