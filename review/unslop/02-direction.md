@@ -5,7 +5,7 @@ sung pitch, drawn on a live analyzer. No forbidden words used.
 
 - **Product.** A dynamic equalizer for mix engineers that watches pitch and
   moves its bell with the note — EQ and gate in one band.
-- **Character.** Exact, quiet, one glowing filament.
+- **Character.** Exact, focused, one glowing filament with sparkles.
 - **World.** Studio night: an oscilloscope in a dark room, precision meters,
   phosphor traces, machined dial faces. The neutrals are already ink-tinted
   graphite (UiTokens.h) — that ramp stays; it belongs to this world.
@@ -13,7 +13,7 @@ sung pitch, drawn on a live analyzer. No forbidden words used.
   canvas — analyzer wash, boost/cut fills, the tracking bell with its parked
   ghost ring and tether; the only place the full frequency palette lives.
   (2) the selected band's identity — one hue, used once per surface: the tab
-  pill, the node ring, the dial value arcs.
+  pill, the node ring, the dial value arcs. 
 - **Signature.** The tether: a hairline from the parked ghost ring to the live
   node — "where this bell lives when nothing is sung." The same idea appears
   once more in chrome: a 3 px hue filament down the panel's left edge marks
@@ -37,6 +37,7 @@ sung pitch, drawn on a live analyzer. No forbidden words used.
 4. **Numbers agree.** Header Hz readout adopts the dial's kHz/Hz format rule;
    `+/-` → `±`; unit labels consistent.
 5. **One glyph stroke** for chevron/`+`/tick marks, defined once in eqxui.
+6. Dials should be different sizes with the most used as the largest of the bunch.
 
 Frozen and untouched by every pass: the 30-row reason matrix, `tracking…`
 strings, veil mechanics (CA2/CA3, AC-PT), accessibility (AC-A1/AC-A4), ink R4.6,
