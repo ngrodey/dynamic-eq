@@ -19,7 +19,9 @@
 //   6. EQDisplay double-click gain gate (EQDisplay.cpp:~1080): with the band
 //      type at Spectral Bell (a gain-using type), a canvas double-click on a
 //      free slot writes the click's dB gain (pre-fix the misread 1 == Notch
-//      skipped the write).
+//      skipped the write). The slot is chosen by the firstFree rule (lowest
+//      free index wins), so bands 0+1 are seeded enabled to make band2 the
+//      target (u5 B5 precondition).
 //
 // Build: cmake --build build-ux2-release --config Release --target eqx-notch-snap-probe
 // Run:   build-ux2-release/Release/eqx-notch-snap-probe.exe  (exit == failed checks)
@@ -192,18 +194,27 @@ int main()
     // 7) EQDisplay double-click gain gate (EQDisplay.cpp ~:1080): the panel's
     //    last selection is Spectral Bell (type0 == idx 10, live from step 1;
     //    a gain-using type per BandControls::typeUsesGain). Double-click a
-    //    FREE slot (band 1: en1 default 0) at a known dB -> the gain write
-    //    must land. Pre-fix the gate misread idx 10 as 1 (Notch) and SKIPPED
-    //    the write, leaving the slot's default gain. (The cd probe's CD-G rig
-    //    proves the double-click placement path.)
-    //    The click point must be true empty space: displayBandParams reads raw
-    //    APVTS regardless of en{i}, so band1's DEFAULT node (1 kHz, 0 dB) sits
-    //    exactly under the click and would swallow the first down as a node
-    //    grab. Park band1's node far away (20 Hz, -30 dB corner) and target
-    //    band2's slot instead (cd-probe CD-G recipe: click far from anchors).
+    //    FREE slot at a known dB -> the gain write must land. Pre-fix the gate
+    //    misread idx 10 as 1 (Notch) and SKIPPED the write, leaving the slot's
+    //    default gain.
+    //    SLOT TARGETING IS THE firstFree RULE (u5 B5, proven green: "lowest-
+    //    index empty slot wins"): the enable loop takes the FIRST free band,
+    //    and every en{i} defaults false (EquinoxProcessor.cpp:86), so bands 0
+    //    and 1 must be seeded enabled for band2 to be the target. (The earlier
+    //    "park band1, target band2" recipe was invented: a disabled band is
+    //    skipped by BOTH the free-slot test and hitTestBand (EQDisplay.cpp:
+    //    :131), so parking a disabled band's node targets nothing — the click
+    //    enabled band0, the lowest free slot, exactly per spec.) Parking the
+    //    now-ENABLED band0/band1 nodes at the 20 Hz/-30 dB corner keeps the
+    //    first down on empty space (24 px grab pads + Q rings stay clear of
+    //    the 1 kHz/+6 dB click).
     //    The gesture follows the u5 B5 double-click-create recipe (explicit
     //    setComponentUnderMouse + four setButtons steps inside the 300 ms
     //    multi-click window).
+    setRaw (apvts, "en0", 1.0);
+    setRaw (apvts, "en1", 1.0);
+    setRaw (apvts, EquinoxProcessor::bandParamId (0, "freq"), 20.0);
+    setRaw (apvts, EquinoxProcessor::bandParamId (0, "gain"), -30.0);
     setRaw (apvts, EquinoxProcessor::bandParamId (1, "freq"), 20.0);
     setRaw (apvts, EquinoxProcessor::bandParamId (1, "gain"), -30.0);
     ProbeDisplay canvas (*proc);
