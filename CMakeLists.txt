@@ -195,6 +195,17 @@ target_link_libraries(eqx-u4-probe PRIVATE
 )
 target_compile_definitions(eqx-u4-probe PRIVATE JUCE_USE_DIRECT2D=0)
 
+# THROWAWAY unslop diagnostic sampler (card t_fd347276) — remove after debug.
+add_executable(eqx-unslop-dbg tests/_unslop_dbg_sampler.cpp)
+target_include_directories(eqx-unslop-dbg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-unslop-dbg PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-unslop-dbg PRIVATE JUCE_USE_DIRECT2D=0)
+
 # CA8 copy-frozen gate (t_73048665): frozen copy contains em/en dashes. Without
 # an explicit /utf-8, MSVC interprets the UTF-8 source bytes through the ANSI
 # codepage AND re-encodes literals through it, so every dash in narrow string
