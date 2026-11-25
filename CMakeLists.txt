@@ -419,6 +419,19 @@ target_include_directories(eqx-c1b-tp7-cost PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/
 target_link_libraries(eqx-c1b-tp7-cost PRIVATE equinox-dpeq-plugin)
 target_compile_options(eqx-c1b-tp7-cost PRIVATE /utf-8)
 
+# UX2d (t_6a2bb84c): TP7 repaint-cost diagnostic — counts root paintEntireComponent
+# calls per tick class (repaint-bubbling mechanism check for the veil lane).
+add_executable(eqx-ux2d-repaint-probe tests/_ux2d_tp7_repaint_probe.cpp)
+target_include_directories(eqx-ux2d-repaint-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-ux2d-repaint-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-ux2d-repaint-probe PRIVATE JUCE_USE_DIRECT2D=0)
+target_compile_options(eqx-ux2d-repaint-probe PRIVATE /utf-8)
+
 # FIX-TP1 (t_551c6ca3): TP7 A/B — exact AC-TP7 rig run against the fixed reader
 # and (second build, C1B_LAG_READER) the shipped laggy reader, same machine/run.
 add_executable(eqx-c1b-tp7-ab tests/_c1b_tp7_paint_ab.cpp)
