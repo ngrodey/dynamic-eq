@@ -215,9 +215,22 @@ void BandControls::showBand(int b) {
 
 void BandControls::syncFromParams() {
     auto& apvts = proc.getAPVTS();
-    typeBox.setSelectedId(int(apvts.getParameter(bandId(band, "type"))->getValue()) + 1, dontSendNotification);
-    modeBox.setSelectedId(int(apvts.getParameter(bandId(band, "mode"))->getValue()) + 1, dontSendNotification);
-    shapeBox.setSelectedId(int(apvts.getParameter(bandId(band, "bellshape"))->getValue()) + 1, dontSendNotification);
+    // UX2e TP7 perf (card t_a0d318bc): every setter below repaints UNCONDITIONALLY
+    // (Dial::setValue/setColour/setDisplayText, ComboBox::setSelectedId), and each
+    // child repaint bubbles a full-bounds repaint request up to the heavyweight
+    // peer — the 20 Hz sync was paying ~1 ms/tick of zero-information repaints
+    // (UX2d repaint probe: 937 root paints in 937 ticks). Gate each write on an
+    // actual value change; the visible state is byte-identical, only redundant
+    // repaint requests disappear.
+    // UX2e TP7 perf: ComboBox::setSelectedId repaints unconditionally even when
+    // the selection is unchanged — gate it (visible state identical).
+    auto syncChoice = [] (juce::ComboBox& box, int want) {
+        if (box.getSelectedId() != want + 1)
+            box.setSelectedId(want + 1, dontSendNotification);
+    };
+    syncChoice(typeBox, int(apvts.getParameter(bandId(band, "type"))->getValue()));
+    syncChoice(modeBox, int(apvts.getParameter(bandId(band, "mode"))->getValue()));
+    syncChoice(shapeBox, int(apvts.getParameter(bandId(band, "bellshape"))->getValue()));
     // UX2 (t_df5cb334 PT6 lesson): choice params carry a 0..N-1 INDEX; the
     // shipped getValue() read only agrees with the index for 0/1-valued bools.
     // For track/gate/sc (3/3/2 choices) getValue() returns the 0..1 NORMALISED
@@ -225,19 +238,38 @@ void BandControls::syncFromParams() {
     // while the raw value stayed 1 (the values were always locked; only the
     // display was wrong). AudioParameterChoice::getIndex() is the correct seam,
     // same as the DSP consumer (EquinoxProcessor.cpp:221).
-    trackBox.setSelectedId(dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "track")))->getIndex() + 1, dontSendNotification);
-    gateBox.setSelectedId(dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "gate")))->getIndex() + 1, dontSendNotification);
-    srcBox.setSelectedId(dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "sc")))->getIndex() + 1, dontSendNotification);
-    dynButton.setToggleState(apvts.getParameter(bandId(band, "dyn"))->getValue() > 0.5f, dontSendNotification);
+    syncChoice(trackBox, dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "track")))->getIndex());
+    syncChoice(gateBox, dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "gate")))->getIndex());
+    syncChoice(srcBox, dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "sc")))->getIndex());
+    if (dynButton.getToggleState() != (apvts.getParameter(bandId(band, "dyn"))->getValue() > 0.5f))
+        dynButton.setToggleState(apvts.getParameter(bandId(band, "dyn"))->getValue() > 0.5f, dontSendNotification);
 
     // dials take the band's palette colour (purple -> red by frequency rank)
     const Colour c = bandPaletteColour(bandColourT(proc, band));
     for (Dial* d : { &freqDial, &gainDial, &qDial, &slopeDial, &thrDial, &rangeDial,
                      &atkDial, &relDial, &mixDial, &asymDial, &grangeDial })
-        d->setColour(c);
+        if (d->colour_ != c) d->setColour(c);
 
-    freqDial.setValue(rawParam(proc, band, "freq"));
-    gainDial.setValue(rawParam(proc, band, "gain"));
+    // UX2e TP7 perf (card t_a0d318bc): repaint only when the sync actually
+    // changes something. setValue() clamps to the dial window, so compare the
+    // clamped value against the dial's current value() (its inverse mapping).
+    auto syncDial = [this] (Dial& d, const char* id, const juce::String& text) {
+        const double v = rawParam(proc, band, id);
+        const double clamped = std::clamp(v, d.lo_, d.hi_);
+        // Compare in NORM space — the dial's native state. value()'s pow
+        // round-trip drifts ~1e-6 on log dials and would re-trigger setValue
+        // (and a repaint) on every steady tick.
+        const double wantNorm = d.log_ ? std::log(clamped / d.lo_) / std::log(d.hi_ / d.lo_)
+                                       : (clamped - d.lo_) / (d.hi_ - d.lo_);
+        if (std::abs(d.normValue() - wantNorm) > 1e-12) d.setValue(v);
+        if (d.display_ != text) d.setDisplayText(text);
+    };
+    const double f = rawParam(proc, band, "freq");
+    syncDial(freqDial, "freq", f >= 1000.0 ? String(f / 1000.0, 2) + " kHz" : String(f, 0) + " Hz");
+    syncDial(gainDial, "gain", String(rawParam(proc, band, "gain"), 1) + " dB");
+    // UX2e TP7 perf: the Q dial's spectral window re-derives on every sync;
+    // gate the whole block on an actual window change (raw q/freq are stable
+    // between writes, so this is a no-op comparison on steady ticks).
     // t_9d114a02 §A: per-band spectral Q dial window. The APVTS q parameter spans
     // 0.05..36 for every band, but a spectral bell centred at f0 only responds over a
     // subset of that dial: below qWindowLo the 6-tap narrow-Q floor freezes the kernel,
@@ -260,34 +292,23 @@ void BandControls::syncFromParams() {
     {
         const double qRaw  = rawParam(proc, band, "q");
         const double qWant = std::clamp(qRaw, qLo, qHi);
-        const double qHave = qDial.value();
-        if (std::abs(qHave - qWant) > 1e-6 * qWant) {   // dial spans another window
+        // UX2e TP7 perf: compare the dial's NORM (exact for the log mapping)
+        // instead of value()'s pow round-trip — a steady tick must be a pure
+        // no-op, never a 1e-6 drift that re-ranges (and repaints) the dial.
+        const double wantNorm = std::log(qWant / qLo) / std::log(qHi / qLo);
+        if (std::abs(qDial.normValue() - wantNorm) > 1e-12) {   // dial spans another window
             qDial.setRange(qLo, qHi, std::sqrt(qLo * qHi), true, 110);
         }
     }
-    qDial.setValue(rawParam(proc, band, "q"));
-    slopeDial.setValue(rawParam(proc, band, "slope"));
-    thrDial.setValue(rawParam(proc, band, "thr"));
-    rangeDial.setValue(rawParam(proc, band, "range"));
-    atkDial.setValue(rawParam(proc, band, "atk"));
-    relDial.setValue(rawParam(proc, band, "rel"));
-    mixDial.setValue(rawParam(proc, band, "pmix"));
-    asymDial.setValue(rawParam(proc, band, "asym"));
-    grangeDial.setValue(rawParam(proc, band, "grange"));
-
-    // value readouts under each dial
-    const double f = rawParam(proc, band, "freq");
-    freqDial.setDisplayText(f >= 1000.0 ? String(f / 1000.0, 2) + " kHz" : String(f, 0) + " Hz");
-    gainDial.setDisplayText(String(rawParam(proc, band, "gain"), 1) + " dB");
-    qDial.setDisplayText(String(rawParam(proc, band, "q"), 2));
-    slopeDial.setDisplayText(String(rawParam(proc, band, "slope"), 0));
-    thrDial.setDisplayText(String(rawParam(proc, band, "thr"), 0));
-    rangeDial.setDisplayText(String(rawParam(proc, band, "range"), 0));
-    atkDial.setDisplayText(String(rawParam(proc, band, "atk"), 1));
-    relDial.setDisplayText(String(rawParam(proc, band, "rel"), 0));
-    mixDial.setDisplayText(String(rawParam(proc, band, "pmix") * 100.0, 0) + "%");
-    asymDial.setDisplayText(String(rawParam(proc, band, "asym"), 2));
-    grangeDial.setDisplayText(String(rawParam(proc, band, "grange"), 1));
+    syncDial(qDial, "q", String(rawParam(proc, band, "q"), 2));
+    syncDial(slopeDial, "slope", String(rawParam(proc, band, "slope"), 0));
+    syncDial(thrDial, "thr", String(rawParam(proc, band, "thr"), 0));
+    syncDial(rangeDial, "range", String(rawParam(proc, band, "range"), 0));
+    syncDial(atkDial, "atk", String(rawParam(proc, band, "atk"), 1));
+    syncDial(relDial, "rel", String(rawParam(proc, band, "rel"), 0));
+    syncDial(mixDial, "pmix", String(rawParam(proc, band, "pmix") * 100.0, 0) + "%");
+    syncDial(asymDial, "asym", String(rawParam(proc, band, "asym"), 2));
+    syncDial(grangeDial, "grange", String(rawParam(proc, band, "grange"), 1));
 
     updateGroupStates();   // U4/R4: every band-state change reflects in group dim/disable
 }
@@ -347,8 +368,11 @@ void BandControls::updateGroupStates() {
     for (auto& v : veiledDials) {
         const bool on = (active & v.group) != 0u;
         if (v.dial->isEnabled() != on) v.dial->setEnabled(on);   // Dial::mouseDown is gated on isEnabled
-        v.veil->setVisible(!on);                                  // ghost veil above the cell (dim, not hide)
-        v.veil->setBounds(v.dial->getBounds());                   // veil rides exactly on its dial cell
+        if (v.veil->isVisible() != !on) v.veil->setVisible(!on);  // ghost veil above the cell (dim, not hide)
+        // UX2e TP7 perf: setBounds always repaints; only re-assert when the
+        // geometry actually drifted (dial bounds are frozen — G2).
+        const Rectangle<int> cell = v.dial->getBounds();
+        if (v.veil->getBounds() != cell) v.veil->setBounds(cell);  // veil rides exactly on its dial cell
         // Applicability lane (card t_73048665, AC-H1/AC-A1): veil text — the
         // frozen reason string set VERBATIM on all three channels: tooltip =
         // the hover text itself (DimVeil is a plain SettableTooltipClient, so
@@ -377,7 +401,7 @@ void BandControls::updateGroupStates() {
     for (auto& v : trackVeils) {
         const bool on = (active & v.group) != 0u;
         if (v.combo->isEnabled() != on) v.combo->setEnabled(on);
-        v.veil->setVisible(!on);
+        if (v.veil->isVisible() != !on) v.veil->setVisible(!on);   // UX2e: no repaint churn on unchanged visibility
         const String reason = on ? String()
                                  : veilReasonForParam(comboParamName(v.combo), static_cast<ControlGroup>(v.group), type, dyn, slope);
         v.veil->setTooltip(reason);
