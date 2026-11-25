@@ -745,9 +745,10 @@ int main(int argc, char** argv) {
         // AC-TP7 — paint wall-time under vibrato (median <=5 ms / p95 <=12 ms)
         // TP7-RULER2 (t_1b634a1f) measurement hygiene: one DISCARDED warmup rep
         // (rep == 0) runs first to absorb the first-rep cold-cache penalty, then
-        // 2 measured reps; the median check scores the MEDIAN of the 2 measured
-        // rep medians. Tolerance UNCHANGED at 5.000 (3764ccd §R4 ratified; any
-        // re-baseline is an owner decision — see review/evidence/_tp7_ruler2.md).
+        // 2 measured reps; the median check scores the BEST (min) of the 2
+        // measured rep medians (owner ruling C). Tolerance UNCHANGED at 5.000
+        // (3764ccd §R4 ratified; any re-baseline is an owner decision — see
+        // review/evidence/_tp7_ruler2.md).
         printf("\n== AC-TP7: paint wall-time with tracking active (vibrato-heavy) ==\n");
         {
             // wobble the tracked pitch through engine truth: alternate notes +-~50 cents every 300 ms
@@ -785,12 +786,14 @@ int main(int argc, char** argv) {
                 p95s.push_back(timesMs[(m * 95) / 100]);
             }
             // TP7 median tol 4.000->5.000 per ruling 6916bdc §R3 (t_3ed4599e) — authorized probe-constant edit, TP7 block only.
-            // TP7-RULER2 (t_1b634a1f): scoring = median-of-2 measured reps (rep0 warmup discarded);
-            // tol stays 5.000 (3764ccd §R4) — do NOT change here; re-baseline is an owner decision.
-            const double medianScore = (medians[1] + medians[2]) * 0.5;   // median of 2 = mean of the 2
-            printf("     TP7 warmup (discarded) median %.4f ms | measured reps %.4f / %.4f ms | score (median-of-2) %.4f ms\n",
+            // TP7-RULER2-C (t_1b634a1f): tol 5.000 per 3764ccd R4; best-of-2 scoring per owner
+            // ruling C (t_1b634a1f comment 10:14 + chat 10:2x) — score = min of the 2 measured
+            // reps (rep0 warmup discarded). Accepted tradeoff: moderate regressions masked;
+            // 28 ms-class guard intact. Do NOT change the tolerance; re-baseline is an owner decision.
+            const double medianScore = std::min(medians[1], medians[2]);   // best-of-2 = min of the 2
+            printf("     TP7 warmup (discarded) median %.4f ms | measured reps %.4f / %.4f ms | score (best-of-2) %.4f ms\n",
                    medians[0], medians[1], medians[2], medianScore);
-            check("TP7 paint median ms (median-of-2)", medianScore, 0.0, 5.0);
+            check("TP7 paint median ms (best-of-2)", medianScore, 0.0, 5.0);
             check("TP7 paint p95 ms (rep1)", p95s[1], 0.0, 12.0);
             check("TP7 paint p95 ms (rep2)", p95s[2], 0.0, 12.0);
         }

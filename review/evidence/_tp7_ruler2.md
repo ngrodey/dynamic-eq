@@ -56,3 +56,45 @@ must not, and did not, change the tolerance.
 - `review/evidence/_tp7r2_run1.txt`, `_tp7r2_run2.txt`, `_tp7r2_run3.txt` —
   three fresh full `eqx-display-truth-probe` runs with the new methodology.
 - Prior evidence: 88f9851 (drift verdict), 7fd1d1a + `_tp7_cool1.txt` (cold probe).
+
+---
+
+# OWNER RULING C (2026-11-25) — best-of-2 scoring, tol stays 5.000
+
+## Decision
+
+Owner ruling **C** (chat reply 'c', 2026-11-25 ~10:22 MST; card t_1b634a1f
+orchestrator comment 10:14): **KEEP tolerance 5.000** (3764ccd §R4 unchanged)
+and change TP7 scoring from median-of-2 to **BEST-OF-2**: score = **min** of the
+two measured rep medians (rep 0 warmup rep remains discarded). Implemented in
+`tests/display_truth_probe.cpp` TP7 block only.
+
+## Numbers that forced the ruling (median-of-2 methodology, strata contention)
+
+- `_tp7r2_run1.txt` score **5.5465** — RED vs 5.000
+- `_tp7r2_run2.txt` score **5.0624** — RED vs 5.000
+- `_tp7r2_run3.txt` score **4.9902** — GREEN vs 5.000
+
+Environment contamination evidence (pinned): 7fd1d1a cold probe 6.42/6.84;
+88f9851 baseline 0fc6177 also red — zero code regression. strata.exe contention
+keeps scores within ±0.06–0.55 ms of the ruler.
+
+## Accepted tradeoff (per option C wording)
+
+- Best-of-2 passes at floor ~4.9: a run is green if *either* measured rep lands
+  under 5.000.
+- **Moderate regressions are masked**: a regression that pushes only one rep, or
+  nudges both reps modestly above the quiet band, can still pass.
+- **28 ms-class guard intact**: a regression of the class 6916bdc §R3 sized the
+  ruler against moves both reps far above 5.000, so min-of-2 still catches it.
+
+## Quiet-machine band
+
+Historical quiet-machine scores: **4.61–4.89** (UX2e battery, t_a0d318bc).
+Under ruling C the expected agent-run score region is the lower envelope of
+that band plus contention noise.
+
+## Evidence (ruling C runs)
+
+- `review/evidence/_tp7r2_c_run1.txt`, `_tp7r2_c_run2.txt`, `_tp7r2_c_run3.txt`
+  — three fresh full `eqx-display-truth-probe` runs with best-of-2 scoring.
