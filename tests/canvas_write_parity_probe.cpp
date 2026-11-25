@@ -531,6 +531,7 @@ int main() {
         auto proc = makeProc();
         auto& apvts = proc->getAPVTS();
         setRaw (apvts, "type0", 7.0);   // panel's last selection is Tilt Shelf (P-4 semantics)
+        setRaw (apvts, "gain0", 12.0);  // sentinel: 12.0 != click 6.0 != default 0.0 — proves skip-not-write
 
         GestureCounts cFreq, cGain;
         attach (apvts, "freq0", cFreq); attach (apvts, "gain0", cGain);
@@ -541,7 +542,7 @@ int main() {
         rig.dbl (Point<float> { 400.0f, 200.0f });   // empty canvas -> band0 born
 
         check ("CD-G tilt placement freq lands at click (ungated)", raw (apvts, "freq0"), xToFreq (400.0), 4.0);
-        check ("CD-G tilt placement gain not written (gated)",      raw (apvts, "gain0"), 6.0, 0.05);      // APVTS type default preserved, NOT click y=-10 (skip-not-clamp)
+        check ("CD-G tilt placement gain not written (gated)",      raw (apvts, "gain0"), 12.0, 0.05);    // sentinel preserved (skip-not-write); click value 6.0 would mean the gate leaked
         check ("CD-G tilt placement enabled + selected",            raw (apvts, "en0") + disp.currentSelectedBand (), 1.0, 0.001);
         check ("CD-G placement arms no bracket",                    cFreq.begins + cFreq.ends + cGain.begins + cGain.ends, 0.0, 0.001);
 
