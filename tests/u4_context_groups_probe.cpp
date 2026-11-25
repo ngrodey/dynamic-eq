@@ -114,7 +114,7 @@ static void checkLum (const String& name, double got, double lo, double hi) {
     fflush (stdout);
 }
 
-static constexpr int PW = 660, PH = 200;      // panel size (Editor kPanelW x BandControls::kPanelH; unslop 4px-scale pass, card t_fd347276)
+static constexpr int PW = 660, PH = 204;      // panel size (Editor kPanelW x BandControls::kPanelH; unslop 4px-scale pass, card t_fd347276)
 static constexpr int EDW = 1000, EDH = 620;   // fake editor size
 static constexpr int PX = 16, PY = 16;        // panel position inside fake editor
 
@@ -364,10 +364,13 @@ static int veilCompositeViolations (const Image& before, const Image& after,
 // grid cell col0/row1 and (320,56) in the combo-row gap below the zone
 // hairline at y=56. Direct2D gamma shift would still blow the tolerance
 // (U1 dialprobe precedent 3d4450 -> 3d424b).
+// UNSLOP layout-proportions pass (card t_fd347276): the row-1 label band moved
+// to y=132..144 (kGridTop + kRowPitch), so the col0/row1 sample site moved
+// below it to (30,156) — still the empty grid cell, still fill-only.
 static bool gammaGuard (const Image& img, const Colour&) {
     const Colour expect = Colour (0xff171c23u);
     bool ok = true;
-    for (const Point<int> pt : { Point<int> (30, 150), Point<int> (320, 56) }) {
+    for (const Point<int> pt : { Point<int> (30, 156), Point<int> (320, 56) }) {
         const Colour c = img.getPixelAt (pt.x, pt.y);
         const int dr = std::abs (int (c.getRed())   - int (expect.getRed()));
         const int dg = std::abs (int (c.getGreen()) - int (expect.getGreen()));

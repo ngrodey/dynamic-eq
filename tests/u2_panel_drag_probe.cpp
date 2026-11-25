@@ -54,10 +54,10 @@ static void checkInt(const char* name, int got, int want) {
 static_assert (BandControls::kTitleH     == 24,  "title strip stays 24 px");
 static_assert (BandControls::kRowH       == 28,  "control row stays 28 px");
 static_assert (BandControls::kGridTop    == 68,  "grid top below combo row");
-static_assert (BandControls::kGridBottom == 184, "dial-grid bottom");
-static_assert (BandControls::kPanelH     == 200, "docked menu height");
+static_assert (BandControls::kGridBottom == 188, "dial-grid bottom");
+static_assert (BandControls::kPanelH     == 204, "docked menu height");
 
-static constexpr int PW = 660, PH = 200;      // legacy seat width, docked height
+static constexpr int PW = 660, PH = 204;      // legacy seat width, docked height
 static constexpr int EDW = 1000, EDH = 620;   // fake editor size (parent component)
 
 // Native-free ComponentPeer (from u3_synthetic_probe.cpp), parent bounds param.
@@ -133,8 +133,8 @@ int main() {
     checkInt  ("D-1 strip children (must be 0 — glyph deleted)", stripChildren, 0);
     checkInt  ("D-1 control row starts at y=24",        minChildTop, 24);
     checkInt  ("D-1 freqDial top (68+12)",              controls.freqDial.getY(),      80);
-    checkInt  ("D-1 freqDial bottom",                   controls.freqDial.getBottom(), 130);
-    checkInt  ("D-1 grangeDial bottom (grid end)",      controls.grangeDial.getBottom(), 184);
+    checkInt  ("D-1 freqDial bottom",                   controls.freqDial.getBottom(), 132);
+    checkInt  ("D-1 grangeDial bottom (grid end)",      controls.grangeDial.getBottom(), 188);
     checkInt  ("D-1 panel height",                      controls.getHeight(), PH);
 
     bool stripReachable = true;

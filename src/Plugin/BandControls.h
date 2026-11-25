@@ -370,8 +370,8 @@ struct BandControls : public juce::Component, public juce::Timer
     static constexpr int kX0 = 8, kRowPitch = 64, kLabelH = 12;
     static constexpr int kColW = 108;    // reference column width for the 660 px legacy panel; docked panels divide the real width (resized()/paint())
     static constexpr int kGridTop    = kTitleH + kRowH + 16;                // 68
-    static constexpr int kGridBottom = kGridTop + kRowPitch + kLabelH + 40; // 184
-    static constexpr int kPanelH     = kGridBottom + 16;                    // 200
+    static constexpr int kGridBottom = kGridTop + kRowPitch + kLabelH + 44; // 188 (row-1 dial bottom; 44 = the small-dial cell height)
+    static constexpr int kPanelH     = kGridBottom + 16;                    // 204
 
     EquinoxProcessor& proc;
     juce::ComboBox typeBox, modeBox, shapeBox, trackBox, gateBox, srcBox;

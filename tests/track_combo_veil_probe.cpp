@@ -68,7 +68,7 @@ static void checkStr (const String& name, const String& got, const String& want)
     if (! ok) ++g_failed;
 }
 
-static constexpr int PW = 660, PH = 200;      // panel size (Editor kPanelW x BandControls::kPanelH; unslop 4px-scale pass, card t_fd347276)
+static constexpr int PW = 660, PH = 204;      // panel size (Editor kPanelW x BandControls::kPanelH; unslop 4px-scale pass, card t_fd347276)
 static constexpr int EDW = 1000, EDH = 620;   // fake editor size
 static constexpr int PX = 16, PY = 16;        // panel position inside fake editor
 

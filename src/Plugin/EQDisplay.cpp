@@ -902,8 +902,8 @@ void EQDisplay::paint(Graphics& g) {
         // now assembles whole hint segments from the left until one would no
         // longer fit — degradation drops whole gestures, never slices words.
         static const char* const kHintSegs[] = {
-            "double-click: add band", "drag node: freq/gain", "drag ring: Q",
-            "drag threshold line", "scroll: dB scale" };
+            "double-click adds a band", "drag the node for freq and gain", "drag the ring for Q",
+            "drag the threshold line", "scroll to zoom the dB scale" };
         g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (11 px floor)
         const int avail = w - kHintRightInset - 12;
         String hint;

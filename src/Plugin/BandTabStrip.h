@@ -60,14 +60,14 @@ struct BandTabStrip : public juce::Component, public juce::Timer
     int addNextFreeBand();
 
     // ---- geometry constants (paint/resized/probe share these) ----
-    static constexpr int kTabH    = 30;   // strip height (row above the docked menu)
+    static constexpr int kTabH    = 32;   // strip height (row above the docked menu; unslop 4px scale)
     static constexpr int kTabMinW = 34;   // a numeral pill never shrinks below this
     static constexpr int kTabMaxW = 56;   // ...nor stretches past this when very wide
     static constexpr int kTabGap  = 4;
     static constexpr int kArrowW  = 24;   // each scroll arrow's hit zone
     static constexpr int kPad     = 8;    // strip end padding
     static constexpr int kCapW    = 64;   // capacity readout ("4 / 24") reserved at right
-    static constexpr int kChipW   = 22;   // "+" add-band chip, left of the readout (always present)
+    static constexpr int kChipW   = 24;   // "+" add-band chip, left of the readout (always present; on the 4 px scale)
 
     struct TabState
     {

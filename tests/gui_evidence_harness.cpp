@@ -509,7 +509,7 @@ int main (int argc, char** argv) {
     Group gU2 { "U2 menu locked to the bottom: drag path deleted, panel inert (T-C synthetic mouse)" };
     currentGroup = &gU2;
     {
-        static constexpr int PW = 660, PH = 200;   // BandControls::kPanelH; legacy 660 seat width (unslop 4px-scale pass, card t_fd347276)
+        static constexpr int PW = 660, PH = 204;   // BandControls::kPanelH; legacy 660 seat width (unslop 4px-scale pass, card t_fd347276)
 
         auto proc = std::make_unique<EquinoxProcessor>();
         proc->setRateAndBufferSizeDetails (48000.0, 512);

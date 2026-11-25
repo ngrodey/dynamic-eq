@@ -892,17 +892,17 @@ void BandControls::resized() {
     auto cell = [&](int col, int row, int h) {
         return Rectangle<int>(kX0 + col * colW, kGridTop + row * kRowPitch + kLabelH, colW - 8, h);
     };
-    freqDial.setBounds(cell(0, 0, 50));   // biggest dial — most used
-    gainDial.setBounds(cell(1, 0, 44));   // second tier
-    qDial.setBounds(cell(2, 0, 44));      // second tier
-    slopeDial.setBounds(cell(3, 0, 40));
-    thrDial.setBounds(cell(4, 0, 40));
-    rangeDial.setBounds(cell(5, 0, 40));
-    atkDial.setBounds(cell(1, 1, 40));
-    relDial.setBounds(cell(2, 1, 40));
-    mixDial.setBounds(cell(3, 1, 40));
-    asymDial.setBounds(cell(4, 1, 40));
-    grangeDial.setBounds(cell(5, 1, 40));
+    freqDial.setBounds(cell(0, 0, 52));   // biggest dial — most used
+    gainDial.setBounds(cell(1, 0, 48));   // second tier
+    qDial.setBounds(cell(2, 0, 48));      // second tier
+    slopeDial.setBounds(cell(3, 0, 44));
+    thrDial.setBounds(cell(4, 0, 44));
+    rangeDial.setBounds(cell(5, 0, 44));
+    atkDial.setBounds(cell(1, 1, 44));
+    relDial.setBounds(cell(2, 1, 44));
+    mixDial.setBounds(cell(3, 1, 44));
+    asymDial.setBounds(cell(4, 1, 44));
+    grangeDial.setBounds(cell(5, 1, 44));
 
     // U4/R4: ghost veils ride exactly on their dial cells. NOTE: dial bounds
     // are NOT altered by group state — positions are fixed by design (spec
