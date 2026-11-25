@@ -60,6 +60,12 @@ namespace eqxui
     inline constexpr juce::uint32 graphicGridLine   = 0x22ffffffu; // frequency/dB grid lines (13% alpha)
     inline constexpr juce::uint32 stateAmber        = 0xfff4a83du; // dynamic-state pip (== palette orange)
 
+    // ---- glyph stroke (unslop pass, card t_fd347276): ONE stroke weight for
+    // every hand-drawn glyph in the product (tab-strip chevron, "+" chip,
+    // dial value tick). Direction 02-direction.md rule 5: one glyph stroke,
+    // defined once in eqxui.
+    inline constexpr float kGlyphStroke = 2.0f;
+
     // ---- typography (U6/R9 floor; U7 pass: modern sans-serif family)
     inline constexpr float kFontFloor = 11.0f;
 

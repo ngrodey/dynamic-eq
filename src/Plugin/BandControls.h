@@ -360,13 +360,18 @@ struct BandControls : public juce::Component, public juce::Timer
     // previously duplicated magic numbers (colW=108, gridTop=46, rowPitch=62).
     // U2 numbers: control row y=0 -> y=22; grid top 46 -> 68; dial-grid
     // bottom 160 -> 182; 16 px pitch-readout footer -> panel height 176 -> 198.
-    static constexpr int kTitleH = 22;   // title strip (child-free; panel no longer draggable — owner directive 2026-11-02)
-    static constexpr int kRowH   = 26;   // ComboBox/TextButton row, starts at kTitleH
-    static constexpr int kX0 = 6, kRowPitch = 62, kLabelH = 12;
+    // UNSLOP spacing pass (card t_fd347276, direction 02-direction.md rule 3):
+    // every constant on the 4 px scale; the old one-offs (kX0 6, the +20/+40/+16
+    // gaps, 42-vs-40 dial drift) are gone. Geometry VALUES moved — tests-side
+    // recalibration per the t_2469d089 / 4e88d30 precedent; what the probes
+    // CHECK (semantics, veil mechanics, TP7 ruler) is untouched.
+    static constexpr int kTitleH = 24;   // title strip (child-free; panel no longer draggable — owner directive 2026-11-02)
+    static constexpr int kRowH   = 28;   // ComboBox/TextButton row, starts at kTitleH
+    static constexpr int kX0 = 8, kRowPitch = 64, kLabelH = 12;
     static constexpr int kColW = 108;    // reference column width for the 660 px legacy panel; docked panels divide the real width (resized()/paint())
-    static constexpr int kGridTop    = kTitleH + kRowH + 20;               // 68 (was 46)
-    static constexpr int kGridBottom = kGridTop + kRowPitch + kLabelH + 40; // 182 (was 160)
-    static constexpr int kPanelH     = kGridBottom + 16;                    // 198 (was 176)
+    static constexpr int kGridTop    = kTitleH + kRowH + 16;                // 68
+    static constexpr int kGridBottom = kGridTop + kRowPitch + kLabelH + 40; // 184
+    static constexpr int kPanelH     = kGridBottom + 16;                    // 200
 
     EquinoxProcessor& proc;
     juce::ComboBox typeBox, modeBox, shapeBox, trackBox, gateBox, srcBox;

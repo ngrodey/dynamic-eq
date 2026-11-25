@@ -88,7 +88,7 @@ void Dial::paint(juce::Graphics& g) {
     valueTick.startNewSubPath(cx + (radius + 1.0f) * std::cos(av), cy + (radius + 1.0f) * std::sin(av));
     valueTick.lineTo(cx + (radius + 5.0f) * std::cos(av), cy + (radius + 5.0f) * std::sin(av));
     g.setColour(juce::Colour(eqxui::chromeInk));   // U6/R9 token: value unchanged — T-D classifier anchor (chroma 0.06)
-    g.strokePath(valueTick, juce::PathStrokeType(2.0f, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));
+    g.strokePath(valueTick, juce::PathStrokeType(eqxui::kGlyphStroke, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));   // unslop: one glyph stroke (eqxui token; same 2.0 px weight)
     g.fillEllipse(cx - 1.0f, cy - 1.0f, 2.0f, 2.0f);
     // value text under the dial: modern sans + 'tnum' tabular figures, no readout jitter
     g.setColour(juce::Colour(eqxui::textPrimary));   // U6/R9 token (was 0xffd0d4dc): >=14:1 on panel per review/04-tokens.md

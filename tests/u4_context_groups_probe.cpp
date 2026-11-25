@@ -114,7 +114,7 @@ static void checkLum (const String& name, double got, double lo, double hi) {
     fflush (stdout);
 }
 
-static constexpr int PW = 660, PH = 198;      // panel size (Editor kPanelW x BandControls::kPanelH)
+static constexpr int PW = 660, PH = 200;      // panel size (Editor kPanelW x BandControls::kPanelH; unslop 4px-scale pass, card t_fd347276)
 static constexpr int EDW = 1000, EDH = 620;   // fake editor size
 static constexpr int PX = 16, PY = 16;        // panel position inside fake editor
 
@@ -356,15 +356,16 @@ static int veilCompositeViolations (const Image& before, const Image& after,
 // Software-renderer gamma guard: two known empty-panel-interior pixels must be
 // exactly the panel fill colour (Direct2D would shift them — U1 dialprobe
 // precedent 3d4450 -> 3d424b).
-// OWNER DIRECTIVE 2026-11-02 (hue-matched docked menu): BandControls::paint now
-// fills surface.panel PLUS an 8%-alpha band-hue wash over the whole surface, so
-// the exact-fill expectation is panel.interpolatedWith(accent, 0.08). The guard
-// samples two WASH-ONLY sites (no child/pill/hairline above them): (30,150) in
-// the empty grid cell col0/row1 and (320,56) in the combo-row gap below the
-// zone hairline at y=50.5. Direct2D gamma shift would still blow the tolerance
+// UNSLOP color pass (card t_fd347276, direction 02-direction.md rule 1): the
+// 8%-alpha band-hue wash is GONE — chrome is plain surface.panel + neutral
+// hairline. The exact-fill expectation is the bare panel fill again (the wash
+// era's panel.interpolatedWith(accent, 0.08) is retired). The guard samples
+// two wash-free sites (no child/hairline above them): (30,150) in the empty
+// grid cell col0/row1 and (320,56) in the combo-row gap below the zone
+// hairline at y=56. Direct2D gamma shift would still blow the tolerance
 // (U1 dialprobe precedent 3d4450 -> 3d424b).
-static bool gammaGuard (const Image& img, const Colour& accent) {
-    const Colour expect = Colour (0xff171c23u).interpolatedWith (accent, 0.08f);
+static bool gammaGuard (const Image& img, const Colour&) {
+    const Colour expect = Colour (0xff171c23u);
     bool ok = true;
     for (const Point<int> pt : { Point<int> (30, 150), Point<int> (320, 56) }) {
         const Colour c = img.getPixelAt (pt.x, pt.y);

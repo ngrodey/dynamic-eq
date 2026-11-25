@@ -746,14 +746,14 @@ Colour BandControls::accentColour() const {
 }
 
 void BandControls::paint(Graphics& g) {
-    // OWNER DIRECTIVE 2026-11-02 (bottom-dock + hue-matched menu): the docked
-    // menu reads as ONE modern piece with the selected band's frequency range:
-    // surface.panel fill + band-hue wash + 1 px accent border + left accent
-    // bar + tinted title pill, all in the band's palette colour — menu colour
-    // == the colour of the frequency range that was selected (owner request).
-    // This deliberately supersedes ui-redesign.md §5 item 1 ("no band hue in
-    // chrome") for the band panel ONLY: here the hue is meaningful identity,
-    // literally the selection's range colour, not decoration.
+    // UNSLOP color pass (card t_fd347276, direction 02-direction.md rule 1):
+    // chrome goes quiet. The 8% hue wash, the 55% hue border and the 20% hue
+    // title pill are GONE — the panel is surface.panel + neutral hairline,
+    // like the tab strip. The left hue FILAMENT (the signature: "the band
+    // this strip belongs to") is the panel's only hue in chrome. The owner's
+    // hue-identity rule survives exactly where it is meaningful: the
+    // filament, the header's type name, the tracking readout, and the shown
+    // band's dial arcs (rule 2, option (a)).
     // U2's opaque-fill lesson (no translucent ghost surface) and U6's token/
     // typography rules carry over unchanged.
     const Colour accent = accentColour();
@@ -761,22 +761,20 @@ void BandControls::paint(Graphics& g) {
 
     g.setColour(Colour(eqxui::surfacePanel));
     g.fillRoundedRectangle(r, 10.0f);
-    g.setColour(accent.withAlpha(0.08f));                 // hue wash: the whole menu tinted to the selection
-    g.fillRoundedRectangle(r, 10.0f);
-    g.setColour(accent.withAlpha(0.55f));                 // accent border replaces the old neutral hairline
+    g.setColour(Colour(eqxui::borderHairline));            // neutral hairline (unslop: replaces the hue border)
     g.drawRoundedRectangle(r.reduced(0.5f), 10.0f, 1.0f);
-    g.setColour(accent.withAlpha(0.9f));                  // left accent bar: selection identity anchor
-    g.fillRoundedRectangle(5.0f, 10.0f, 3.0f, r.getHeight() - 20.0f, 1.5f);
+    g.setColour(accent.withAlpha(0.9f));                   // left hue filament: the signature detail
+    g.fillRoundedRectangle(8.0f, 12.0f, 3.0f, r.getHeight() - 24.0f, 1.5f);
 
-    // title strip as a tinted pill (was: flat strip fill + "drag to move" hint —
-    // the hint text was retired with the panel's lock to the window bottom)
-    g.setColour(accent.withAlpha(0.20f));
-    g.fillRoundedRectangle(4.0f, 2.0f, r.getWidth() - 8.0f, 20.0f, 6.0f);
+    // title strip — quiet: no pill, no wash; the header text carries the band
     g.setColour(Colour(eqxui::textPrimary));
     const double f = rawParam(proc, band, "freq");
     const double gain = rawParam(proc, band, "gain");
+    // UNSLOP copy pass (rule 4): the header adopts the freq dial's kHz/Hz
+    // format rule — one number format per number, screen-wide.
+    const juce::String freqText = f >= 1000.0 ? String(f / 1000.0, 2) + " kHz" : String(f, 0) + " Hz";
     const juce::String title = "Band " + String(band + 1) + "   "
-               + String(f, 1) + " Hz   "
+               + freqText + "   "
                + String(gain, 2) + " dB";
     // U7: tabular modern sans + fit-shrink. The fixed 13 px mono title clipped
     // mid-number against the type-name zone on narrow panels (text bleeding
@@ -788,7 +786,7 @@ void BandControls::paint(Graphics& g) {
          && std::ceil(juce::GlyphArrangement::getStringWidth(titleFont, title)) > titleZoneW - 10; --s)
         titleFont = eqxui::tabularFont(s);
     g.setFont(titleFont);
-    g.drawText(title, 14, 3, titleZoneW, 18, Justification::centredLeft);
+    g.drawText(title, 16, 4, titleZoneW, 18, Justification::centredLeft);
     // right end: the band TYPE name, painted in the band hue — second identity
     // channel (U5 §3.5 content), now carrying the owner's hue rule.
     auto* tp = proc.getAPVTS().getRawParameterValue(EquinoxProcessor::bandParamId(band, "type"));
@@ -801,8 +799,8 @@ void BandControls::paint(Graphics& g) {
     // zone separator under the ComboBox/TextButton row (border.hairline token —
     // reads as grouped sections, the modern "card" rhythm)
     g.setColour(Colour(eqxui::borderHairline));
-    g.drawLine(8.0f, float(kTitleH + kRowH) + 2.5f,
-               float(getWidth()) - 8.0f, float(kTitleH + kRowH) + 2.5f, 1.0f);
+    g.drawLine(float(kX0), float(kTitleH + kRowH) + 4.0f,
+               float(getWidth()) - float(kX0), float(kTitleH + kRowH) + 4.0f, 1.0f);
 
     // dial labels — drawn above each dial slot (grid matches resized():
     // row 0 = big frequency dial + small dials, row 1 = small dials)
@@ -819,7 +817,7 @@ void BandControls::paint(Graphics& g) {
     const int colW = (getWidth() - 2 * kX0) / 6;   // mirrors resized(): docked panels divide the real width
     for (const auto& c : cells) {
         g.setColour((activeGroups & c.group) ? Colour(kLabelInk) : Colour(kLabelInkDim));
-        g.drawText(c.label, kX0 + c.col * colW, kGridTop + c.row * kRowPitch, colW - 4, kLabelH,
+        g.drawText(c.label, kX0 + c.col * colW, kGridTop + c.row * kRowPitch, colW - 8, kLabelH,
                    Justification::centredLeft, false);
     }
 
@@ -832,7 +830,7 @@ void BandControls::paint(Graphics& g) {
     if (!readout.isEmpty()) {
         g.setColour(accent);
         g.setFont(eqxui::tabularFont(eqxui::kFontFloor));   // U6/R9: tabular — tracked Hz readout changes value live
-        g.drawText(readout, 14, getHeight() - 16, 200, 13, Justification::centredLeft, false);
+        g.drawText(readout, 16, getHeight() - 16, 200, 13, Justification::centredLeft, false);
     }
 }
 
@@ -862,7 +860,7 @@ void BandControls::resized() {
     // Comfort floors keep every label legible; a hard 48 px floor plus widest-
     // first shaving keeps the row inside even the minimum 720-px editor.
     const int innerW = jmax(1, top.getWidth() - 2 * kX0);
-    const int gap    = innerW >= 560 ? 6 : 4;
+    const int gap    = 8;                               // unslop: one on-grid gap (was 6 : 4)
     const int base[8] = { 118, 78, 92, 86, 92, 84, 78, 84 };  // legacy 660-row proportions (sum 712)
     const int minW[8] = { 72, 56, 64, 60, 64, 58, 72, 74 };   // comfort floors (text legibility)
     const double s = double(innerW - 7 * gap) / 712.0;
@@ -882,20 +880,24 @@ void BandControls::resized() {
     dynButton.setBounds(x, top.getY(), w[6], kRowH);      x += w[6] + gap;
     deleteButton.setBounds(x, top.getY(), w[7], kRowH);
 
-    // Dial grid: frequency is the LARGEST dial (headline of the selected
-    // node), everything else is small. Labels drawn in paint() above each cell.
+    // Dial grid — UNSLOP layout-proportions pass (direction 02-direction.md
+    // rule 6, owner: "dials should be different sizes with the most used as
+    // the largest of the bunch"): three deliberate sizes — Frequency (the most
+    // used control) largest, Gain/Q second tier, everything else one small
+    // size. The old 42-vs-40 drift is gone; hit-test semantics unchanged (the
+    // veil rides the cell, Dial behaviour untouched).
     // Columns divide the REAL panel width (paint() uses the same expression) —
     // 108 px exactly at the legacy 660 px panel, wider on wider docks.
     const int colW = (getWidth() - 2 * kX0) / 6;
     auto cell = [&](int col, int row, int h) {
-        return Rectangle<int>(kX0 + col * colW, kGridTop + row * kRowPitch + kLabelH, colW - 6, h);
+        return Rectangle<int>(kX0 + col * colW, kGridTop + row * kRowPitch + kLabelH, colW - 8, h);
     };
-    freqDial.setBounds(cell(0, 0, 50));   // biggest dial
-    gainDial.setBounds(cell(1, 0, 42));
-    qDial.setBounds(cell(2, 0, 42));
-    slopeDial.setBounds(cell(3, 0, 42));
-    thrDial.setBounds(cell(4, 0, 42));
-    rangeDial.setBounds(cell(5, 0, 42));
+    freqDial.setBounds(cell(0, 0, 50));   // biggest dial — most used
+    gainDial.setBounds(cell(1, 0, 44));   // second tier
+    qDial.setBounds(cell(2, 0, 44));      // second tier
+    slopeDial.setBounds(cell(3, 0, 40));
+    thrDial.setBounds(cell(4, 0, 40));
+    rangeDial.setBounds(cell(5, 0, 40));
     atkDial.setBounds(cell(1, 1, 40));
     relDial.setBounds(cell(2, 1, 40));
     mixDial.setBounds(cell(3, 1, 40));

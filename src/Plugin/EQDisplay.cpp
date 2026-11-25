@@ -358,7 +358,8 @@ void EQDisplay::paint(Graphics& g) {
         g.drawText (juce::String (int (std::llround (windowTopSm))) + " dB top",
                     w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
     else           // legacy symmetric readout — unchanged for zoom-mode displays
-        g.drawText("+/-" + juce::String(int(dbRange)) + " dB", w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
+        // UNSLOP copy pass (card t_fd347276): real ± glyph, not the "+/-" pseudo-glyph.
+        g.drawText("\u00b1" + juce::String(int(dbRange)) + " dB", w - kReadoutRightInset, 4, 74, 12, Justification::centredRight, false);
 
     // analyzer — filled gray area (Pro-Q style) so the incoming sound is
     // clearly visible behind the EQ. REV-3 (owner 2026-11-02, "less square"):

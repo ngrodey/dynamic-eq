@@ -509,7 +509,7 @@ int main (int argc, char** argv) {
     Group gU2 { "U2 menu locked to the bottom: drag path deleted, panel inert (T-C synthetic mouse)" };
     currentGroup = &gU2;
     {
-        static constexpr int PW = 660, PH = 198;   // BandControls::kPanelH; legacy 660 seat width
+        static constexpr int PW = 660, PH = 200;   // BandControls::kPanelH; legacy 660 seat width (unslop 4px-scale pass, card t_fd347276)
 
         auto proc = std::make_unique<EquinoxProcessor>();
         proc->setRateAndBufferSizeDetails (48000.0, 512);
@@ -622,9 +622,11 @@ int main (int argc, char** argv) {
     // FULL canvas width and the spectrometer gets everything above it — both
     // rects are carved from ONE rect in Editor::resized(), so occlusion is
     // structurally impossible (proven at three editor sizes incl. the 720x420
-    // minimum); (b) the menu chrome (surface wash, 1 px border, left accent
-    // bar, title pill) is painted in the SELECTED BAND'S frequency-range
-    // colour — pixel proof sampling bandPaletteColour(bandColourT(...));
+    // minimum); (b) the selection's frequency-range colour is carried by the
+    // menu's identity channels — the left hue FILAMENT and the header's band-
+    // type name (unslop pass card t_fd347276 retired the whole-surface wash,
+    // the hue border and the tinted title pill) — pixel proof sampling
+    // bandPaletteColour(bandColourT(...));
     // (c) a legacy save that asked for a FLOATING panel reopens DOCKED with
     // the free position normalised away.
     // -----------------------------------------------------------------------
@@ -778,17 +780,25 @@ int main (int argc, char** argv) {
             const Colour accHigh = ctl.accentColour();
 
             // (6,150): left accent bar, a vertical gap with no child coverage;
-            // (400,12): title pill interior (strip is child-free);
+            // (400,12): header zone (unslop: the tinted title pill is gone — the
+            // band-type name painted in the band hue lands here);
             // (400,63): bare panel surface between combo separator and label row.
+            // UNSLOP color pass (card t_fd347276, direction 02-direction.md rule 1):
+            // the whole-menu hue wash and the tinted title pill are GONE — the
+            // panel's only chrome hue is the left FILAMENT (the signature).
+            // The DO-6 checks move to the surviving identity channels:
+            // (6,150): left hue filament, a vertical gap with no child coverage;
+            // (400,12): header band-type name, painted in the band hue;
+            // (400,63): bare panel surface — now hue-free at every band.
             const Colour barLow  = low.getPixelAt (6, 150),  barHigh  = high.getPixelAt (6, 150);
-            const Colour pillLow = low.getPixelAt (400, 12), pillHigh = high.getPixelAt (400, 12);
+            const Colour typeLow = low.getPixelAt (400, 12), typeHigh = high.getPixelAt (400, 12);
             const Colour washLow = low.getPixelAt (400, 63), washHigh = high.getPixelAt (400, 63);
 
-            checkBool ("DO-6 accent bar @30Hz matches the band's palette colour",      colourDist (barLow, accLow)  < 0.30);
-            checkBool ("DO-6 accent bar @15kHz matches the band's palette colour",     colourDist (barHigh, accHigh) < 0.30);
-            checkBool ("DO-6 bar hue diverges across the frequency range (>0.35)",     colourDist (barLow, barHigh)  > 0.35);
-            checkBool ("DO-6 title pill carries the band hue (diverges >0.05)",        colourDist (pillLow, pillHigh) > 0.05);
-            checkBool ("DO-6 whole-menu hue wash diverges (>0.015)",                   colourDist (washLow, washHigh) > 0.015);
+            checkBool ("DO-6 hue filament @30Hz matches the band's palette colour",     colourDist (barLow, accLow)  < 0.30);
+            checkBool ("DO-6 hue filament @15kHz matches the band's palette colour",    colourDist (barHigh, accHigh) < 0.30);
+            checkBool ("DO-6 filament hue diverges across the frequency range (>0.35)", colourDist (barLow, barHigh)  > 0.35);
+            checkBool ("DO-6 header type name carries the band hue (diverges >0.05)",   colourDist (typeLow, typeHigh) > 0.05);
+            checkBool ("DO-6 panel surface is hue-free (wash removed; diverges <0.015)", colourDist (washLow, washHigh) < 0.015);
             const String dLow = accLow.toString(), dHigh = accHigh.toString();
             printf ("       DO-6 palette hue: 30Hz -> %s   15kHz -> %s   bar dist %.3f / %.3f\n",
                     dLow.toStdString().c_str(), dHigh.toStdString().c_str(),

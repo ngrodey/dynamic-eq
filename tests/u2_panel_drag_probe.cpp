@@ -47,13 +47,17 @@ static void checkInt(const char* name, int got, int want) {
 }
 
 // Compile-time guards on the docked-menu layout constants.
-static_assert (BandControls::kTitleH     == 22,  "title strip stays 22 px");
-static_assert (BandControls::kRowH       == 26,  "control row stays 26 px");
+// UNSLOP spacing pass (card t_fd347276): geometry VALUES recalibrated tests-side
+// per the t_2469d089 / 4e88d30 precedent — the panel moved onto the 4 px scale
+// (kTitleH 22->24, kRowH 26->28, kX0 6->8, kRowPitch 62->64, kPanelH 198->200).
+// What this probe CHECKS is unchanged: child-free strip, inert panel, hit-testing.
+static_assert (BandControls::kTitleH     == 24,  "title strip stays 24 px");
+static_assert (BandControls::kRowH       == 28,  "control row stays 28 px");
 static_assert (BandControls::kGridTop    == 68,  "grid top below combo row");
-static_assert (BandControls::kGridBottom == 182, "dial-grid bottom");
-static_assert (BandControls::kPanelH     == 198, "docked menu height");
+static_assert (BandControls::kGridBottom == 184, "dial-grid bottom");
+static_assert (BandControls::kPanelH     == 200, "docked menu height");
 
-static constexpr int PW = 660, PH = 198;      // legacy seat width, docked height
+static constexpr int PW = 660, PH = 200;      // legacy seat width, docked height
 static constexpr int EDW = 1000, EDH = 620;   // fake editor size (parent component)
 
 // Native-free ComponentPeer (from u3_synthetic_probe.cpp), parent bounds param.
@@ -127,10 +131,10 @@ int main() {
         minChildTop = std::min (minChildTop, b.getY());
     }
     checkInt  ("D-1 strip children (must be 0 — glyph deleted)", stripChildren, 0);
-    checkInt  ("D-1 control row starts at y=22",        minChildTop, 22);
+    checkInt  ("D-1 control row starts at y=24",        minChildTop, 24);
     checkInt  ("D-1 freqDial top (68+12)",              controls.freqDial.getY(),      80);
     checkInt  ("D-1 freqDial bottom",                   controls.freqDial.getBottom(), 130);
-    checkInt  ("D-1 grangeDial bottom (grid end)",      controls.grangeDial.getBottom(), 182);
+    checkInt  ("D-1 grangeDial bottom (grid end)",      controls.grangeDial.getBottom(), 184);
     checkInt  ("D-1 panel height",                      controls.getHeight(), PH);
 
     bool stripReachable = true;

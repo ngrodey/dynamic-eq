@@ -178,7 +178,7 @@ void BandTabStrip::paint(Graphics& g)
         const bool can = used < eqx::kMaxBands;
         g.setColour(Colour(eqxui::borderHairline));
         g.drawRoundedRectangle(chip, 6.0f, 1.0f);
-        g.setFont(eqxui::tabularFont(14.0f));
+        g.setFont(eqxui::uiFont(14.0f));   // unslop: glyph in the UI family (the "+" is text, not a number)
         g.setColour(Colour(can ? eqxui::textPrimary : eqxui::textDim));
         g.drawText("+", addChipRect(), Justification::centred);
     }
@@ -188,13 +188,15 @@ void BandTabStrip::paint(Graphics& g)
     {
         auto drawArrow = [&g](const Rectangle<int>& a, bool pointLeft, bool enabled)
         {
-            if (enabled) { g.setColour(Colour(0x0fffffff)); g.fillRoundedRectangle(a.toFloat(), 6.0f); }
+            // unslop details pass: active state = a surface step (opaque
+            // surface.chrome), not a translucent white wash.
+            if (enabled) { g.setColour(Colour(eqxui::surfaceChrome)); g.fillRoundedRectangle(a.toFloat(), 6.0f); }
             g.setColour(enabled ? Colour(eqxui::textPrimary) : Colour(eqxui::textDim));
             const float cx = float(a.getCentreX()), cy = float(a.getCentreY());
             Path chevron;
             if (pointLeft) { chevron.startNewSubPath(cx + 4.0f, cy - 6.0f); chevron.lineTo(cx - 4.0f, cy); chevron.lineTo(cx + 4.0f, cy + 6.0f); }
             else           { chevron.startNewSubPath(cx - 4.0f, cy - 6.0f); chevron.lineTo(cx + 4.0f, cy); chevron.lineTo(cx - 4.0f, cy + 6.0f); }
-            g.strokePath(chevron, PathStrokeType(2.0f, PathStrokeType::curved, PathStrokeType::rounded));   // JUCE 9 enums: JointStyle::curved + EndCapStyle::rounded
+            g.strokePath(chevron, PathStrokeType(eqxui::kGlyphStroke, PathStrokeType::curved, PathStrokeType::rounded));   // unslop: one glyph stroke (eqxui token)
         };
         drawArrow(leftArrowRect(),  true,  leftArrowEnabled());
         drawArrow(rightArrowRect(), false, rightArrowEnabled());
