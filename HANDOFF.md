@@ -23,6 +23,15 @@ as history at the bottom.
   stale 2026-10-15 bundle remains backed up at
   `build/backup-installed-20261015.vst3/`. In Live: Preferences → Plug-ins &
   Media → VST3 → **Re-Scan** to pick up the new build.
+- **Release VST3 REINSTALLED for Ableton: 2026-11-25 11:59 (V4 gate, HEAD
+  `891ee8d`)** at `C:\Program Files\Common Files\VST3\equinox-dpeq-plugin.vst3`
+  (module sha256 `a35281871ea090512b9a750c3a389673c710b8bc1cb9fb2256bb3914c0e1101a`,
+  byte-identical to the `build-v4-release` Release artefact; idle-machine 17-suite
+  battery green first — `== RESULT: 0 failed check(s) ==`, TP7 best-of-2 4.9204 ms
+  within tol 5.000; evidence `review/evidence/_v4r2_truth.txt` + `_v4r2_install.txt`).
+  The prior 2026-11-25 06:55 install (module
+  `c266433d97d4fd1ff789d3d5c4f4a8c3ca15287ad8cca51eb6ba1af1ef24f0d7`, pre-notch-snap-fix)
+  was backed up to `build/backup-installed-20261125.vst3/` before replacement.
 - Full battery re-run green in **both Debug and Release** at the pinned tree —
   11 headless suites × 2 configs, **22/22 exit 0** (full logs in
   `review/evidence/v3-delivery/`):

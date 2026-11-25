@@ -1,0 +1,239 @@
+V4R2 COMBINED BATTERY TAIL @ 891ee8d38664cf497b65d8b2c5135cebb2dab70d — 2026-11-25 11:59 MST — idle machine (see _v4r2_idle.txt), NO rebuild (existing build-v4-release binaries)
+Full log: review/evidence/_v4r2_bat.txt
+
+  ...(tail below)
+  ok    LowShelf control matches probe19 reference 5.27  (5.2788 dB)
+  ok    retuned spectral band matches model              (0.0000 dB)
+  ok    auto gain sees spectral band retune >=1 dB       (4.5695 dB)
+  ok    dyn spectral band fully engaged on sustained tone (1.0000 dB)
+  ok    spectral band: detector == applied engagement    (0.0000 dB)
+  ok    member curve == engine taps at live e            (0.0000 dB)
+  ok    e=0.5 blend follows gain change (not frozen)     (9.5083 dB)
+  ok    e=0.5 blend restores original after retune       (0.0000 dB)
+  ok    trim == engagement-weighted composite integral (dynamic) (-0.6623 dB)
+  ok    dynamic spectral band moves auto gain            (2.9681 dB)
+  
+  ALL TESTS PASSED
+
+  ...(tail below)
+  ok     model curve == measured audio gain            (140.0 Hz: audio +6.53 dB, curve +6.53 dB)
+  ok     model curve == measured audio gain            (150.0 Hz: audio +6.30 dB, curve +6.30 dB)
+  ok     static spectral band fully engaged            (eng 1.00)
+  ok     EQDisplay curve == measured audio gain        (105.0 Hz: audio +6.39, EQDisplay +6.39, engine +6.39 dB)
+  ok     EQDisplay curve == measured audio gain        (115.0 Hz: audio +6.60, EQDisplay +6.60, engine +6.60 dB)
+  ok     EQDisplay curve == measured audio gain        (135.0 Hz: audio +6.61, EQDisplay +6.61, engine +6.61 dB)
+  ok     EQDisplay curve == measured audio gain        (145.0 Hz: audio +6.43, EQDisplay +6.43, engine +6.43 dB)
+  ok     EQDisplay curve == measured audio gain        (155.0 Hz: audio +6.14, EQDisplay +6.14, engine +6.14 dB)
+  ok     EQDisplay curve == measured audio gain        (165.0 Hz: audio +5.76, EQDisplay +5.76, engine +5.76 dB)
+  ok     t_929da0ce model-curve guard suite            (0 check(s) failed)
+  
+  ALL PROCESSOR TESTS PASSED
+
+  ...(tail below)
+  ok     analyzer: 1k sine peak ~0 dBFS                (-0.6269, want ~0 dB)
+  ok     analyzer: 1k sine in correct bin              (42.0000, want 1000*2048/48000=42.7)
+  ok     analyzer: silence -> floor                    (-120.0000, want <= -120 dB)
+  ok     analyzer: half-scale 5k sine ~-6.5 dB         (-6.6475, want ~-6.5 dB)
+  ok     analyzer: two-tone low peak                   (-6.2453, want > -10 dB)
+  ok     analyzer: two-tone high peak                  (-6.0206, want > -10 dB)
+  ok     analyzer: chunked blocks still detect         (-0.6269, want ~0 dB)
+  
+  ALL ANALYZER TESTS PASSED
+
+  ...(tail below)
+  impulse peak at 768 val 1.0269 (want 768)
+  D2: 1k sine processed
+  1kHz sine gain 6.01 dB (want ~6)
+  E: 10k processed
+  10kHz sine gain -0.00 dB (want ~0)
+  resp @1k 6.01 dB, @100k? no: @20Hz 0.00 dB
+  F: asym cfg set
+  asym a=0.5 @200: 5.97  @300: 4.06  @120: 4.95
+  tracked pitch 220.0 Hz (want ~220)
+  220Hz sine gain 6.05 dB (want ~6)
+  gated eng 0.00 (want ~0)
+  probe done
+
+  ...(tail below)
+  ok   AG-on pinned-e drag applied-gain step in window      got=0.0000 want~0.0000
+  ok   AG-on pinned-e trim bookkeeping divergence guard     got=0.0000 want~0.0000
+  ok   AG-on pinned-e trim settles to target within 10 blocks of last param event got=1.0000 want~1.0000
+  ROW AGD-idle       | idle e=0.433 model=responseDb(f0)+trim=2.169 dB measured=2.192 dB
+  ok   AG-on idle output == DSP bookkeeping (responseDb+trim; DQ3 rule) got=0.0231 want~0.0000
+  ok   AG-on steady state: zero trim steps                  got=0.0000 want~0.0000
+  ROW AGD-B3impulse  | flipsE=0 (DQ1 baseline 135/138)
+  ok   engagement flips < 25% of DQ1 baseline 135           got=0.0000 want~0.0000
+  ROW AGD-B3impulse  | dEmax=0.0000 (DQ1 baseline 0.3130)
+  ok   impulse engagement steps bounded (no per-transient pumping) got=0.0000 want~0.0000
+  
+  AG-DRAG GATE: ALL PASS
+
+  ...(tail below)
+  ok     CD-G bell placement gain bracket == 0                    got     1.0000  want     1.0000 (tol 0.001)
+  ok     CD-H flash armed == 30                                   got    30.0000  want    30.0000 (tol 0.001)
+  ok     CD-H outline pixels at armed >= 50 (additive outline visible)
+  ok     CD-H ticks after 21 pumps == 9                           got     9.0000  want     9.0000 (tol 0.001)
+  ok     CD-H outline pixels at tail >= 30 (half-alpha envelope still paints)
+  ok     CD-H ticks cleared == 0                                  got     0.0000  want     0.0000 (tol 0.001)
+  ok     CD-H outline annulus back to baseline at idle (gate quiescence) got     0.0000  want     0.0000 (tol 0.001)
+  ok     CD-H idle render byte-identical to baseline              got     1.0000  want     1.0000 (tol 0.001)
+  ok     CD-H select-only click arms no flash                     got     0.0000  want     0.0000 (tol 0.001)
+  ok     CD-H values still locked after all gestures              got   999.9999  want  1000.0000 (tol 0.500)
+  
+  OVERALL: ALL PASS
+
+  ...(tail below)
+     1406.25   0.887      5.50      5.50      5.50      5.50      0.00 OK
+     3000.00   0.073      0.61      0.61      0.61      0.61      0.00 OK
+     3000.00   0.315      2.37      2.37      2.37      2.37      0.00 OK
+     3000.00   0.622      4.19      4.19      4.19      4.19      0.00 OK
+     3000.00   0.887      5.50      5.50      5.50      5.50      0.00 OK
+  ripple sweep (e=0.315): deepest -0.00 dB  peak 2.37 dB -> OK
+  ACCEPTANCE: PASS (0 cell failures)
+  
+  == GUI curve vs audio ==
+  audio 2.37 dB  GUI@centre(e=0.315) 2.37 dB
+  full-eng: audio 6.01  GUI 6.01
+  probe done
+
+  ...(tail below)
+    each blend vs ideal shelf(e*G) design: HEAD 3.1698 dB, new 0.5057 dB
+    (gate: new in-between deviation <= shipped HEAD deviation + 0.5 dB)
+  == C3: plateau gain (exact pinned ends), no gain error introduced ==
+    plateau: all rows OK
+  == C4: slope 6 stays legacy 1-pole (Q inert, both ends) ==
+    slope 6 Q sweep: identical OK
+  == C5: blend invariants (e=0 exact passthrough, fixed poles) ==
+    e=0 passthrough + fcHint fixed-pole: OK
+  == Stability scan (extremes): poles strictly inside unit circle ==
+    poles: all |z|<1 OK
+  
+  SHELF-Q PROBE: ALL CRITERIA PASSED
+
+  ...(tail below)
+  
+  == AC-TP3: track=0 byte-frozen + zero ghost pixels ==
+  ok     TP3 displayCenter == parked freq when track=0              got   110.0000  want   110.0000 (tol 0.000)
+  ok     TP3 ghost rule inactive when track=0
+  ok     TP3 composite max abs diff vs pre-change model             got     0.0000  want     0.0000 (tol 0.000)
+  ok     TP3 zero ghost-channel pixels at parked anchor (track=0)
+  
+  == AC-TP8: canvas node Hz == panel readout source (shared trackedUi) ==
+  ok     TP8 canvas anchor == panel trackedUi sample (1 paint tick) got   164.8320  want   164.8320 (tol 1.500)
+  ok     TP8 non-spectral band: no ghost, node at parked freq
+  
+  == RESULT: 0 failed check(s) ==
+
+  ...(tail below)
+  ok     D-2a panel x after strip-zone drag (stays 16)            got     16  want     16
+  ok     D-2a panel y after strip-zone drag (stays 16)            got     16  want     16
+  ok     D-2b panel x stays 0 after corner drag                   got      0  want      0
+  ok     D-2b panel y stays 0 after corner drag                   got      0  want      0
+  ok     D-2c panel x unmoved after surface drag                  got     16  want     16
+  ok     D-2c panel y unmoved after surface drag                  got     16  want     16
+  ok     D-2 onMoved NEVER fired
+  ok     D-3 Dynamic button press hit-tests to child (not panel)
+  ok     D-3 Delete button press hit-tests to child
+  ok     D-3 combo row fits the 660 panel (no legacy clipping)
+  
+  U2 docked-menu lock-in probe: 0 failure(s)
+
+  ...(tail below)
+  ok     N-5 seam window is top-level
+  ok     N-5 seam re-dock clears isDetached
+  ok     N-5 seam re-dock reparents to editor
+  ok     N-5 seam re-dock re-seated at bottom x                     got       0  want       0
+  ok     N-5 seam re-dock re-seated at bottom y                     got     390  want     390
+  ok     N-5 save taken mid-seam reopens DOCKED
+  ok     N-5 save mid-seam persisted docked=1                       got       1  want       1
+  ok     N-6 panel3 dies with editor3
+  ok     N-6 panel2 dies with editor2
+  ok     N-6 open seam window dies with editor2
+  
+  U2b docked-menu persistence probe: 0 failure(s)
+
+  ...(tail below)
+  ok     U3-1 band1 gain at P2                                got     0.0000  want     0.0000 (tol 0.200)
+  ok     U3-2 threshold dragged                               got   -10.2000  want   -10.2000 (tol 0.300)
+  ok     U3-2 Q NOT stolen                                    got     0.4000  want     0.4000 (tol 0.005)
+  ok     U3-2 gain untouched                                  got   -12.0000  want   -12.0000 (tol 0.005)
+  ok     U3-2 freq untouched                                  got   999.9999  want  1000.0000 (tol 0.500)
+  ok     U3-2 ring drag still works                           got     0.2933  want     0.2933 (tol 0.020)
+  ok     U3-2 thr kept after ring                             got   -10.2000  want   -10.2000 (tol 0.300)
+  ok     U3-2 node drag freq                                  got  2258.4866  want  2258.4865 (tol 3.000)
+  ok     U3-2 node drag gain                                  got    -6.0000  want    -6.0000 (tol 0.200)
+  ok     U3-2 thr kept after node                             got   -10.2000  want   -10.2000 (tol 0.300)
+  
+  U3 probe: 0 failure(s)
+
+  ...(tail below)
+             core median #BE8636 from 12 px
+  ok     P0 unselected node core >= 3.0:1 on viewport (red)   got       3.45  floor       3.00
+             core median #BA4444 from 4 px
+  ok     P0 all six node cores sampled >= 4 clean px
+         [png] H:\AI Projects\equinox-dpeq\review\evidence\u6b_r9_nodes_unselected.png  (900x500)
+             selected red core median #EF5350 from 4 px
+  ok     P0 selected red node brighter than unselected (luminance x1000) got     101.26  floor      15.00
+  ok     P0 selected red node carries text.raised ring pixels (>= 8)
+  ok     P0 unselected red node carries NO ring pixels
+         [png] H:\AI Projects\equinox-dpeq\review\evidence\u6b_r9_nodes_selected.png  (900x500)
+  
+  U3b probe: 0 failure(s)
+
+  ...(tail below)
+  ok     CAPTURE new evidence file written
+  ok     CAPTURE qDial veil visible @6 before veiled frame
+         [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_s6_veiled.png  (660x204)
+  ok     CAPTURE new evidence file written
+  ok     CAPTURE flash outline active at envelope midpoint
+         [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_flash_unveil.png  (660x204)
+  ok     CAPTURE new evidence file written
+  ok     CAPTURE envelope force-cleared before live frame     got      0  want      0
+         [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_s12_live.png  (660x204)
+  ok     CAPTURE new evidence file written
+  
+  U4 probe: 0 failure(s)
+
+  ...(tail below)
+  ok     M 22 active tabs overflow min width -> arrows shown        got true
+  ok     M window shows < 22 tabs                                   got true
+  ok     M at window start: left arrow disabled, right enabled      got true
+  ok     M right arrow point hit-tests to the strip                 got true
+  ok     M right arrow CLICK pages the list                         got true
+  ok     M end of list: right arrow disabled                        got true
+  ok     M end of list shows numeral 24                             got true
+  ok     M end of list: left arrow enabled                          got true
+  ok     M auto-scroll brings numeral 1 back                        got true
+  ok     M restored width: all 22 active tabs fit, arrows gone      got true
+  
+  U5 probe: 0 failure(s)
+
+  ...(tail below)
+  ok      PT4 hover arms hairline (isHoverOutline)
+  ok      PT4 shown tip == canonical Track string exactly
+  ok      PT4 mouse exit clears hairline
+  ok      PT4 live-dial hover halo extends to visible combo veils
+  ok      PT5 typeBox onChange flips enabled+veil-hidden synchronously
+  ok      PT5 host write flips within one 20 Hz sync tick
+  ok      PT9 non-AsymBell track>0: readout paints NOTHING (all 10 types)
+  ok      PT9 AsymBell readout unchanged (tracking...)
+  ok      PT9 AsymBell readout unchanged (tracking 440.0 Hz)
+  ok      PT9 AsymBell track=0: no readout
+  
+  track-combo-veil probe: 0 failed check(s)
+
+=== eqx-gui-tests.exe exit=0
+  ...(tail below)
+         [hi] mix wash px top-40 @2000 Hz = 0 (want ~0), peak-band (100 px) px = 217
+  ok     HI-MIX rev-2 top 40 rows clear at all three tone columns
+  ok     HI-MIX all three tone columns paint just below the headroom gap
+         [hi] mix wash px top-40 @10000 Hz = 0 (want ~0), peak-band (100 px) px = 110
+  ok     HI-MIX rev-2 top 40 rows clear at all three tone columns
+  ok     HI-MIX all three tone columns paint just below the headroom gap
+  AUTO-RANGE high-frequency coverage (1k/2k/10k): PASS  (21 checks, 0 failed)
+  
+  OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): PASS  (0 failed core checks)
+  OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+  OVERALL: PASS  (0 failed checks across 9 groups; exit code == failed checks)
+  BATTERY_SUMMARY fail_suites=0
+BATTERY_SUMMARY fail_suites=0

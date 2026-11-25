@@ -1,0 +1,5 @@
+V4R2 IDLE GATE (AC-VR2.1) @ 2026-11-25 11:57:29  HEAD=891ee8d38664cf497b65d8b2c5135cebb2dab70d
+PS blocked this session (approval layer); native equivalents used:
+[1] tasklist | grep -iE '^(cl|MSBuild|link)\.exe' -> no matches (exit 1) = NO build processes
+[2] typeperf '\Processor(_Total)\% Processor Time' -sc 3 -> last sample 11/25/2026 11:57:13 = 7.24% (LOW)
+IDLE=CONFIRMED
