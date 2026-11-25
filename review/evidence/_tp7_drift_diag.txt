@@ -1,0 +1,94 @@
+TP7-DRIFT DIAGNOSIS (t_1648a5b8) — 2026-11-25, quiet machine, read-only A/B
+=============================================================================
+
+VERDICT: (b) ENVIRONMENT DRIFT — the baseline commit 0fc6177 is ALSO red now.
+The f348b7c regression hypothesis is REFUTED by the decisive A/B: commit
+assignment does not predict the median; run order does.
+
+--------------------------------------------------------------------------------
+1. DECISIVE A/B TABLE — TP7 paint median ms (tol 5.000, ratified 3764ccd §R4)
+--------------------------------------------------------------------------------
+Runs interleaved base/base/head/head/base on one quiet machine; tasklist
+verified zero eqx-*/probe processes before EVERY run (QUIET_PRE_* markers).
+
+seq  commit    exe                          rep1      rep2    verdict
+ 1   0fc6177   build-tp7-base (fresh)      5.1943    5.3472    FAIL/FAIL
+ 2   0fc6177   build-tp7-base (fresh)      5.3930    5.4368    FAIL/FAIL
+ 3   7f674a7   build-ux2-release (warm)    5.4824    5.4463    FAIL/FAIL
+ 4   7f674a7   build-ux2-release (warm)    5.6243    5.6910    FAIL/FAIL
+ 5   0fc6177   build-tp7-base (fresh)      5.3752    5.5796    FAIL/FAIL   <- baseline LAST, still red
+
+p95 (tol 12.000) ok in all 10 reps (6.33-7.19).
+Baseline band NOW:  5.1943 - 5.5796 ms  (6 reps)
+HEAD band NOW:      5.4463 - 5.6910 ms  (4 reps)
+Bands overlap; baseline measured LAST (seq 5) sits inside the HEAD band.
+Historical green band (same commits, earlier hours): 4.61 - 4.89 ms.
+Machine drift vs ratified band: +0.6 to +0.8 ms (~+13%) at the SAME code.
+
+--------------------------------------------------------------------------------
+2. PROVENANCE GATE (baseline binary is genuinely the 0fc6177 vintage)
+--------------------------------------------------------------------------------
+- Worktree:  git worktree add "H:\AI Projects\wt-tp7-base" 0fc6177
+             HEAD is now at 0fc6177 (detached); checkout 09:08:10
+             (wt src/Plugin/EQDisplay.cpp mtime 2026-11-25 09:08:10, 73601 B
+              = pre-f348b7c size; HEAD copy is 74245 B — different source).
+- Configure: cmake -S wt-tp7-base -B build-tp7-base  (exit 0, 09:08-09:09)
+- Build:     cmake --build build-tp7-base --config Release --target
+             eqx-display-truth-probe  (BUILD_EXIT=0)
+- Built exe: H:\AI Projects\build-tp7-base\Release\eqx-display-truth-probe.exe
+             mtime 2026-11-25 09:11:19  (NEWER than 09:08:10 checkout — gate 1 PASS)
+- Build log compiled EQDisplay.cpp + BandControls.cpp from
+             H:\AI Projects\wt-tp7-base\... (42 wt-tp7-base path refs) — gate 2 PASS
+- Test-name grep in binary: "AC-TP7" x1, "TP7 paint median ms" x1 — gate 3 PASS
+- HEAD exe: H:\AI Projects\equinox-dpeq\build-ux2-release\Release\
+             eqx-display-truth-probe.exe mtime 07:34:03 > HEAD src mtimes
+             07:27:50 (f348b7c landed) — warm binary carries 7f674a7 src.
+- Probe source identical at both commits (git diff 0fc6177..7f674a7 touches
+  tests/canvas_write_parity_probe.cpp only among tests; display_truth_probe.cpp
+  unchanged) — the ruler itself is byte-identical across the A/B.
+
+--------------------------------------------------------------------------------
+3. DRIFT SIGNATURE
+--------------------------------------------------------------------------------
+- Monotonic within-session ramp: 5.19 -> 5.35 -> 5.39 -> 5.44 -> 5.48 -> 5.45
+  -> 5.62 -> 5.69 across ~35 min of back-to-back heavy runs (a full Release
+  build + five 20 s paint-loop probe runs), then partial recovery to 5.38 when
+  the baseline re-ran at seq 5. Classic sustained-load / thermal-ramp shape:
+  cost rises with cumulative CPU work and relaxes when the machine rests.
+- No concurrent eqx/probe processes at any measurement (tasklist each time).
+- Power scheme: High performance (8c5e7fda-...-a6e23a8c635c) — not a plan switch.
+- Signature is machine-wide slowdown of the paint loop, not a code-path change.
+
+--------------------------------------------------------------------------------
+4. CODE-PATH CORROBORATION (why f348b7c CANNOT cost TP7 ~5%)
+--------------------------------------------------------------------------------
+TP7 times disp.paintViaFullPath(frame) = paintEntireComponent(g,true) ->
+EQDisplay::paint (tests/display_truth_probe.cpp:772-775, :91). The three lines
+changed by f348b7c live in BandControls::syncFromParams (BandControls.cpp:231-233)
+and EQDisplay::mouseDown (EQDisplay.cpp:1080-1089). Neither is on the paint path:
+EQDisplay::paint reads processor.getBank()/trackedPitch Ui slots (EQDisplay.cpp
+paint prologue), never the APVTS combo seam; BandControls is not a child of
+EQDisplay (no addChildComponent in EQDisplay.cpp), so paintEntireComponent never
+descends into it. mouseDown is event-driven, not paint-driven. A display-seam
+read swap cannot alter the measured span. Consistent with the A/B result.
+
+--------------------------------------------------------------------------------
+5. RECOMMENDED OWNER-FACING RULER DECISION (I changed NO tolerance)
+--------------------------------------------------------------------------------
+Do NOT re-baseline yet. Sequence:
+  A) Machine cleanup/cool-down: let the box idle ~30-60 min (no builds), close
+     heavy desktop apps; then run eqx-display-truth-probe ONCE.
+     - If median returns to 4.6-4.9 -> pure thermal/load drift; keep tol 5.000,
+       add a battery-hygiene rule: TP7 must be measured after >=15 min idle and
+       never back-to-back with a full build.
+     - If median stays 5.2-5.7 after cool-down -> persistent environment shift
+       (OS update, background agent, power/thermal config); owner decision
+       needed: re-baseline tol (e.g. 5.500) with fresh ratified band, or fix the
+       machine. That is an owner ruling per 3764ccd §R4, not a worker edit.
+Recommended next card: "TP7-COOLDOWN-RECHECK — single eqx-display-truth-probe
+run after >=30 min idle; report median vs 4.61-4.89 historical band; if still
+red, escalate re-baseline decision to owner."
+
+RAW TRANSCRIPTS: review/evidence/_tp7ab_base_run{1,2,3}.txt,
+_tp7ab_head_run{1,2}.txt (full probe stdout per run).
+Cleanup: wt-tp7-base worktree + build-tp7-base removed after commit (outside repo).
