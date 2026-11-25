@@ -1,0 +1,86 @@
+UNSLOP BATTERY 2026-11-25 00:30:44  HEAD=0fc61771eeab43a27cab838758fb48d28a2cf66e
+=== eqx-tests.exe exit=0
+ALL TESTS PASSED
+=== eqx-processor-tests.exe exit=0
+ALL PROCESSOR TESTS PASSED
+=== eqx-analyzer-tests.exe exit=0
+ALL ANALYZER TESTS PASSED
+=== eqx-spectral-probe.exe exit=0
+(no status lines; last line: probe done)
+=== eqx-ag-drag-probe.exe exit=0
+(no status lines; last line: AG-DRAG GATE: ALL PASS)
+=== eqx-cd-probe.exe exit=0
+ok     CD-H outline pixels at tail >= 30 (half-alpha envelope still paints)
+OVERALL: ALL PASS
+=== eqx-d1-probe.exe exit=0
+ACCEPTANCE: PASS (0 cell failures)
+=== eqx-shelf-q-probe.exe exit=0
+SHELF-Q PROBE: ALL CRITERIA PASSED
+=== eqx-display-truth-probe.exe exit=0
+       painted peak   123.68 Hz @  +6.62 dB | engine peak   123.68 Hz @  +6.62 dB | row maxdiff 0.0000 dB (eng 1.000)
+       painted peak   129.95 Hz @  +7.36 dB | engine peak   129.95 Hz @  +7.36 dB | row maxdiff 0.0000 dB (eng 1.000)
+       painted peak   132.11 Hz @  +8.10 dB | engine peak   132.11 Hz @  +8.10 dB | row maxdiff 0.0000 dB (eng 1.000)
+       painted peak   126.78 Hz @  +6.10 dB | engine peak   126.78 Hz @  +6.10 dB | row maxdiff 0.0000 dB (eng 1.000)
+       painted peak   121.66 Hz @  +6.57 dB | engine peak   121.66 Hz @  +6.57 dB | row maxdiff 0.0000 dB (eng 1.000)
+ok     TP1 note1 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note1 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note1 painted peak dB within 0.05 of engine peak dB    got    -0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note2 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note2 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note2 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note3 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note3 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note3 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note4 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note4 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note4 painted peak dB within 0.05 of engine peak dB    got    -0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note5 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note5 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note5 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+== AC-TP7: paint wall-time with tracking active (vibrato-heavy) ==
+ok     TP7 paint median ms (rep1)                                 got     4.8866  want     0.0000 (tol 5.000)
+ok     TP7 paint p95 ms (rep1)                                    got     5.6679  want     0.0000 (tol 12.000)
+ok     TP7 paint median ms (rep2)                                 got     4.7521  want     0.0000 (tol 5.000)
+ok     TP7 paint p95 ms (rep2)                                    got     5.3608  want     0.0000 (tol 12.000)
+ok     TP8 canvas anchor == panel trackedUi sample (1 paint tick) got   164.8320  want   164.8320 (tol 1.500)
+== RESULT: 0 failed check(s) ==
+=== eqx-u2-probe.exe exit=0
+U2 docked-menu lock-in probe: 0 failure(s)
+=== eqx-u2b-probe.exe exit=0
+U2b docked-menu persistence probe: 0 failure(s)
+=== eqx-u3-probe.exe exit=0
+U3 probe: 0 failure(s)
+=== eqx-u3b-probe.exe exit=0
+           core median #7E56B2 from 8 px
+           core median #3683C3 from 12 px
+           core median #48AA70 from 12 px
+           core median #CACA54 from 12 px
+           core median #BE8636 from 12 px
+           core median #BA4444 from 4 px
+           selected red core median #EF5350 from 4 px
+U3b probe: 0 failure(s)
+=== eqx-u4-probe.exe exit=0
+[G5 paint evidence]
+U4 probe: 0 failure(s)
+=== eqx-u5-probe.exe exit=0
+ok     P enabled tab underline pip painted                        got true
+ok     P capacity readout text painted                            got true
+U5 probe: 0 failure(s)
+=== eqx-track-combo-probe.exe exit=0
+ok      PT9 non-AsymBell track>0: readout paints NOTHING (all 10 types)
+=== eqx-gui-tests.exe exit=0
+T-D value-arc paint contract - EQX-ARC-1 (architect addendum, D2 4.1): PASS  (6 checks, 0 failed)
+ok     B1FIX floor-valued bins painted <300Hz @dbRange=12
+ok     B1FIX level tick + engagement paint above old -6 dB clip gate
+B1FIX analyzer floor paint + range-default coverage (t_3c4111c8): PASS  (7 checks, 0 failed)
+ok     AUTO-4b tone wash paints just below the headroom gap
+ok     HI-1k wash paints just below the headroom gap
+ok     HI-2k wash paints just below the headroom gap
+ok     HI-10k wash paints just below the headroom gap
+ok     HI-MIX all three tone columns paint just below the headroom gap
+ok     HI-MIX all three tone columns paint just below the headroom gap
+ok     HI-MIX all three tone columns paint just below the headroom gap
+OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): PASS  (0 failed core checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: PASS  (0 failed checks across 9 groups; exit code == failed checks)
+BATTERY_SUMMARY fail_suites=0
