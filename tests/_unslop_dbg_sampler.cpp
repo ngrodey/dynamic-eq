@@ -63,13 +63,56 @@ int main() {
                      low.getPixelAt (pt.x, pt.y).getARGB(), high.getPixelAt (pt.x, pt.y).getARGB());
 
     // u4-style gammaGuard scene (bg 0xff0b0e12) with u4 corpus state:
-    // all dials at norm 0.5, 31 timer drains (bell_static replica).
-    for (const char* id : { "freq", "gain", "q", "slope", "thr", "range", "atk", "rel", "pmix", "asym", "grange" }) {
-        juce::String pid = juce::String (id) + "0";
-        if (auto* p = apvts.getParameter (pid)) p->setValueNotifyingHost (0.5f);
-    }
-    for (int i = 0; i < 31; ++i) controls.timerCallback();
-    {
+    // all dials at norm 0.5, 31 timer drains, per-state replica of the full
+    // 30-row corpus loop; dump any pixel deviating from 0xff171c23.
+    struct St { const char* tag; int type; bool dyn; double slope; };
+    const St sts[] = {
+        { "bell_static",           0,  false, -1.0 },
+        { "bell_dynamic",          0,  true,  -1.0 },
+        { "lowcut_static",         4,  false, -1.0 },
+        { "lowcut_dynamic",        4,  true,  -1.0 },
+        { "lowcut_static_6oct",    4,  false, 6.0 },
+        { "lowcut_dynamic_6oct",   4,  true,  6.0 },
+        { "spectral_bell_static",  10, false, -1.0 },
+        { "spectral_bell_dynamic", 10, true,  -1.0 },
+        { "notch_static",          1,  false, -1.0 },
+        { "notch_dynamic",         1,  true,  -1.0 },
+        { "lowshelf_static",       2,  false, 48.0 },
+        { "lowshelf_static_6oct",  2,  false, 6.0 },
+        { "lowshelf_dynamic",      2,  true,  48.0 },
+        { "lowshelf_dynamic_6oct", 2,  true,  6.0 },
+        { "highshelf_static",      3,  false, 48.0 },
+        { "highshelf_dynamic",     3,  true,  48.0 },
+        { "highshelf_static_6oct", 3,  false, 6.0 },
+        { "highshelf_dynamic_6oct",3,  true,  6.0 },
+        { "highcut_static",        5,  false, 48.0 },
+        { "highcut_dynamic",       5,  true,  48.0 },
+        { "highcut_static_6oct",   5,  false, 6.0 },
+        { "highcut_dynamic_6oct",  5,  true,  6.0 },
+        { "tiltshelf_static",      7,  false, 48.0 },
+        { "tiltshelf_dynamic",     7,  true,  48.0 },
+        { "flattilt_static",       8,  false, -1.0 },
+        { "flattilt_dynamic",      8,  true,  -1.0 },
+        { "bandpass_static",       6,  false, -1.0 },
+        { "bandpass_dynamic",      6,  true,  -1.0 },
+        { "allpass_static",        9,  false, -1.0 },
+        { "allpass_dynamic",       9,  true,  -1.0 },
+    };
+    auto setRawV = [] (juce::AudioProcessorValueTreeState& a, const juce::String& id, double v) {
+        auto* p = a.getParameter (id);
+        p->setValueNotifyingHost (p->getNormalisableRange().convertTo0to1 (float (v)));
+    };
+    for (auto st : sts) {
+        for (const char* id : { "freq", "gain", "q", "slope", "thr", "range", "atk", "rel", "pmix", "asym", "grange" }) {
+            juce::String pid = juce::String (id) + "0";
+            if (auto* p = apvts.getParameter (pid)) p->setValueNotifyingHost (0.5f);
+        }
+        setRawV (apvts, "type0", st.type);
+        setRawV (apvts, "dyn0", st.dyn ? 1.0 : 0.0);
+        if (st.slope >= 0.0) setRawV (apvts, "slope0", st.slope);
+        controls.showBand (0);
+        controls.updateGroupStates();
+        for (int i = 0; i < 31; ++i) controls.timerCallback();
         juce::Image img (juce::Image::ARGB, PW, PH, true);
         { juce::Graphics g (img);
           g.fillAll (juce::Colour (0xff0b0e12u));
@@ -80,9 +123,14 @@ int main() {
               g.saveState(); g.reduceClipRegion (ch->getBoundsInParent());
               g.setOrigin (ch->getX(), ch->getY());
               ch->paint (g); g.restoreState();
-          } }
-        for (auto pt : { juce::Point<int>(30,156), juce::Point<int>(30,150), juce::Point<int>(320,56) })
-            std::printf ("u4scene (%3d,%3d) = %08x\n", pt.x, pt.y, img.getPixelAt (pt.x, pt.y).getARGB());
+          }
+          controls.paintOverChildren (g); }
+        for (auto pt : { juce::Point<int>(30,156), juce::Point<int>(320,56) }) {
+            const juce::uint32 argb = img.getPixelAt (pt.x, pt.y).getARGB();
+            if (argb != 0xff171c23u)
+                std::printf ("GUARDFAIL [%s] (%3d,%3d) = %08x\n", st.tag, pt.x, pt.y, argb);
+        }
     }
+    std::printf ("corpus scan done\n");
     return 0;
 }
