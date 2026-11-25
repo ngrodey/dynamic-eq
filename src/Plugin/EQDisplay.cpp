@@ -1077,8 +1077,16 @@ void EQDisplay::mouseDown(const MouseEvent& e) {
                 // canonical default for gain-inapplicable types (the band's
                 // existing value is preserved — skip-not-clamp, CD-2).
                 setRawParam(EquinoxProcessor::bandParamId(i, "freq"), xToFreq(pos.x));
-                const int type = int (processor.getAPVTS().getParameter (EquinoxProcessor::bandParamId (i, "type"))
-                                          ->getValue());   // type lands at the panel's last selection (P-4)
+                // FIX-NOTCH-SNAP (t_1afaf455, diagnosis t_77c89dbc): the old
+                // getParameter()->getValue() read the NORMALISED 0..1 value and
+                // int()-truncated it — for the 11-choice type param Spectral
+                // Bell (idx 10) normalises to 1.0 -> misread 1 (Notch), so the
+                // gain write was SKIPPED for a gain-using type (and written for
+                // gain-inapplicable types whose idx/10 truncates to 0 == Bell).
+                // Choice params carry a 0..N-1 INDEX; read the raw value, the
+                // same seam every other read in this file uses (raw()/load()).
+                const int type = int (processor.getAPVTS().getRawParameterValue (
+                                          EquinoxProcessor::bandParamId (i, "type"))->load());   // type lands at the panel's last selection (P-4)
                 if (BandControls::typeUsesGain (type))
                     setRawParam(EquinoxProcessor::bandParamId(i, "gain"),
                                 std::clamp(yToDb(pos.y), -36.0, 36.0));

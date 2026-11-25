@@ -503,6 +503,40 @@ int main() {
         checkBool ("G names single-sourced: BandBank==typeBox", namesOk);
     }
 
+    // ---------- G2: NOTCH-SNAP regression sweep (FIX-NOTCH-SNAP t_1afaf455,
+    // verdict t_77c89dbc). Pre-fix, syncFromParams() re-derived the combo index
+    // from the NORMALISED getValue(): type idx 10 (Spectral Bell) -> int(10/10)
+    // == 1 -> combo snapped to "Notch"; mode idx 4 (Right) -> int(4/4) == 1 ->
+    // snapped to "Mid". For every type idx 0..10 and mode idx 0..4: drive the
+    // selection through the REAL typeBox/modeBox onChange() path, run one
+    // syncFromParams() tick, assert selectedId == idx+1. (JUCE gotcha:
+    // AudioParameterChoice::getValue() is private — assert the combo
+    // selectedId end-to-end, not the parameter's normalised value.)
+    {
+        ctl.showBand(0);
+        for (int idx = 0; idx <= 10; ++idx) {
+            ctl.typeBox.setSelectedId(idx + 1, dontSendNotification);
+            ctl.typeBox.onChange();
+            ctl.syncFromParams();
+            checkInt(("G2 typeBox survives sync tick, idx " + String(idx)).toRawUTF8(),
+                     ctl.typeBox.getSelectedId(), idx + 1);
+        }
+        for (int idx = 0; idx <= 4; ++idx) {
+            ctl.modeBox.setSelectedId(idx + 1, dontSendNotification);
+            ctl.modeBox.onChange();
+            ctl.syncFromParams();
+            checkInt(("G2 modeBox survives sync tick, idx " + String(idx)).toRawUTF8(),
+                     ctl.modeBox.getSelectedId(), idx + 1);
+        }
+        // Restore the seed state the P/M sections rely on (band0 = Bell,
+        // band1 = Bell; mode0 seed default untouched by the sweep's last write
+        // is reset to L+R, the processor default).
+        setRaw(apvts, "type0", 0.0);
+        setRaw(apvts, "mode0", 0.0);
+        ctl.syncFromParams();
+        checkInt ("G2 seed restored (type0 Bell)", ctl.typeBox.getSelectedId(), 1);
+    }
+
     // ---------- P: off-screen paint evidence (u4 recipe) --------------------
     {
         // Deterministic strip state: hub already on band2 (enabled 10 kHz);

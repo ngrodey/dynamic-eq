@@ -228,9 +228,9 @@ void BandControls::syncFromParams() {
         if (box.getSelectedId() != want + 1)
             box.setSelectedId(want + 1, dontSendNotification);
     };
-    syncChoice(typeBox, int(apvts.getParameter(bandId(band, "type"))->getValue()));
-    syncChoice(modeBox, int(apvts.getParameter(bandId(band, "mode"))->getValue()));
-    syncChoice(shapeBox, int(apvts.getParameter(bandId(band, "bellshape"))->getValue()));
+    syncChoice(typeBox,  dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "type")))->getIndex());
+    syncChoice(modeBox,  dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "mode")))->getIndex());
+    syncChoice(shapeBox, dynamic_cast<AudioParameterChoice*>(apvts.getParameter(bandId(band, "bellshape")))->getIndex());
     // UX2 (t_df5cb334 PT6 lesson): choice params carry a 0..N-1 INDEX; the
     // shipped getValue() read only agrees with the index for 0/1-valued bools.
     // For track/gate/sc (3/3/2 choices) getValue() returns the 0..1 NORMALISED

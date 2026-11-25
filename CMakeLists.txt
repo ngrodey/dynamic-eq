@@ -253,6 +253,21 @@ target_link_libraries(eqx-u5-probe PRIVATE
 )
 target_compile_definitions(eqx-u5-probe PRIVATE JUCE_USE_DIRECT2D=0)
 
+# FIX-NOTCH-SNAP regression probe (card t_1afaf455, verdict t_77c89dbc):
+# inverted-assertion promotion of the throwaway repro — combo selectedId
+# stays index-consistent through syncFromParams() (type/mode/shape) and the
+# EQDisplay double-click gain gate reads the raw index.
+add_executable(eqx-notch-snap-probe tests/notch_snap_probe.cpp)
+target_include_directories(eqx-notch-snap-probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(eqx-notch-snap-probe PRIVATE
+    equinox-dpeq-plugin
+    juce::juce_audio_processors
+    juce::juce_gui_basics
+    juce::juce_gui_extra
+)
+target_compile_definitions(eqx-notch-snap-probe PRIVATE JUCE_USE_DIRECT2D=0)
+target_compile_options(eqx-notch-snap-probe PRIVATE /utf-8)
+
 # UX1 display-truth probe (card t_0d5fc29f, AC-TP1..AC-TP8): off-screen evidence
 # for the tracking-aware EQDisplay — M1C/M1A/T0/DRAG scenarios via SyntheticPeer +
 # detail::MouseInputSourceImpl synthetic drags + direct paint() pixel captures.
