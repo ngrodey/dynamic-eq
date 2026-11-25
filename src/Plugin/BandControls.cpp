@@ -764,7 +764,7 @@ void BandControls::paint(Graphics& g) {
     g.setColour(Colour(eqxui::borderHairline));            // neutral hairline (unslop: replaces the hue border)
     g.drawRoundedRectangle(r.reduced(0.5f), 10.0f, 1.0f);
     g.setColour(accent.withAlpha(0.9f));                   // left hue filament: the signature detail
-    g.fillRoundedRectangle(8.0f, 12.0f, 3.0f, r.getHeight() - 24.0f, 1.5f);
+    g.fillRoundedRectangle(5.0f, 12.0f, 3.0f, r.getHeight() - 24.0f, 1.5f);
 
     // title strip — quiet: no pill, no wash; the header text carries the band
     g.setColour(Colour(eqxui::textPrimary));
@@ -794,7 +794,7 @@ void BandControls::paint(Graphics& g) {
     g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (11 px floor)
     g.setColour(accent);
     g.drawText(String(eqx::bandTypeName(static_cast<eqx::BandType>(typeIdx))),
-               getWidth() - 240, 4, 232, 16, Justification::centredRight);
+               397, 4, 240, 16, Justification::centredLeft);
 
     // zone separator under the ComboBox/TextButton row (border.hairline token —
     // reads as grouped sections, the modern "card" rhythm)
