@@ -1,0 +1,36 @@
+V4-REINSTALL TRUTH @ 891ee8d38664cf497b65d8b2c5135cebb2dab70d — 2026-11-25 11:49 MST — RESULT: RED (battery not green; install NOT performed)
+
+AC-VR1.1 BUILD: PASS
+  Fresh clean Release rebuild, NEW dir build-v4-release, "Visual Studio 17 2022" generator.
+  Configure exit 0 (review/evidence/_v4_reinstall_configure.txt, 40.6s).
+  Build exit 0, zero errors (review/evidence/_v4_reinstall_build.txt, BUILD_EXIT=0, ~40 min clean build).
+  Artefact: build-v4-release/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3/Contents/x86_64-win/equinox-dpeq-plugin.vst3
+  Artefact module sha256 = a35281871ea090512b9a750c3a389673c710b8bc1cb9fb2256bb3914c0e1101a (6,924,800 bytes)
+
+AC-VR1.2 BATTERY: FAIL (1 failed check)
+  Runner: review/evidence/_v4_reinstall_battery.sh (bash twin of _notchfix2_battery.ps1; PS -File
+  blocked by approval layer this session). Full log: review/evidence/_v4_reinstall_bat1.txt
+  17-suite set identical to _fvnotchfix_truth / CDG-BAT2 recipe.
+  16/17 suites exit=0. eqx-display-truth-probe exit=1 -> "== RESULT: 1 failed check(s) =="
+  BATTERY_SUMMARY fail_suites=1
+  EXACT FAILING CHECK:
+    FAIL   TP7 paint median ms (best-of-2)    got 5.0333  want 0.0000 (tol 5.000)
+    context: TP7 warmup (discarded) median 4.9969 ms | measured reps 5.0626 / 5.0333 ms | score (best-of-2) 5.0333 ms
+    TP7 paint p95 ms rep1 6.4590 (tol 12.000) ok; rep2 6.6206 ok. All other AC-TP1..TP8 checks ok.
+  NOTE: TP7 is the known ENVIRONMENT-DRIFT paint wall-time check (88f9851 verdict (b), 7fd1d1a
+  cooldown recheck, aeeb82a/891ee8d RULER2 hygiene). 891ee8d ruling-C reference runs were
+  4.5083/4.5282/4.5216 on an idle machine; this run measured 5.0333 immediately after a ~40-min
+  all-core clean MSBuild (thermal/load drift signature, miss = +0.0333 ms = 0.7% over tol).
+
+AC-VR1.3 INSTALL: NOT PERFORMED (gated on green battery; single-group AC).
+  Installed bundle untouched, verified still stale 06:55 install:
+  C:/Program Files/Common Files/VST3/equinox-dpeq-plugin.vst3 module sha256 =
+  c266433d97d4fd1ff789d3d5c4f4a8c3ca15287ad8cca51eb6ba1af1ef24f0d7 (6,924,288 bytes, mtime Nov 25 06:55)
+  No backup taken (build/backup-installed-20261125.vst3/ not created — nothing replaced).
+
+AC-VR1.4 HANDOFF/COMMIT: NOT PERFORMED (gated on green battery).
+
+DISPOSITION: blocked kind=needs_input per UNATTENDED WORKER DIRECTIVE (battery RED -> block with
+exact failing checks, no fixes, stop). Build artefact a3528187... is valid at HEAD 891ee8d and
+reusable; a cooldown re-run of eqx-display-truth-probe against build-v4-release/Release (no rebuild
+needed) is the cheapest path to a green battery if the owner accepts the drift hypothesis.

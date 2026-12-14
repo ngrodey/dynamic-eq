@@ -1,9 +1,9 @@
-# Equinox Dynamic EQ
+# Dynamic EQ — FreqThings
 
-A dynamic + spectral equalizer VST3 plugin for Ableton Live (and any VST3
-host), built with JUCE 9 / C++17. 24 bands, 11 filter types, per-band
-dynamics with Mid/Side processing, SurferEQ-style pitch tracking, asymmetric
-morphing bells, spectral gating, and an interactive spectrum display.
+A dynamic + spectral equalizer VST3 plugin by **FreqThings** for Ableton Live
+(and any VST3 host), built with JUCE 9 / C++17. 24 bands, 11 filter types,
+per-band dynamics with Mid/Side processing, SurferEQ-style pitch tracking,
+asymmetric morphing bells, spectral gating, and an interactive spectrum display.
 (Functionality only — no FabFilter code, name, or artwork.)
 
 **Installed for Ableton:** Release build deployed to
@@ -14,7 +14,7 @@ detach + rail clamp, EQX-ARC-1 dial fix, U4 context groups, U3b gestures, U5
 band list, U6/R9 accessibility tokens). This is the final artifact; prior
 installs are backed up under `build/backup-installed-*.vst3/`. See HANDOFF.md.
 In Live: Preferences → Plug-ins & Media → enable VST3 → Re-Scan →
-**Plug-ins → Effects → Equinox Dynamic EQ**. The plugin reports its spectral
+**Plug-ins → Effects → FreqThings → Dynamic EQ**. The plugin reports its spectral
 latency dynamically (0 / 768 samples via `setLatencySamples`) so Live
 time-compensates it when the spectral path is active. Keep Live's **Delay
 Compensation ON**.

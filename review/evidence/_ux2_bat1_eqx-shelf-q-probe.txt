@@ -1,0 +1,80 @@
+== C1: monotonic audible Q sensitivity (Q 0.5..12): response AT the dialled f0 varies monotonically with Q, swing >= 3 dB, static e=1.0 AND dynamic e=0.5 (corner-band max |Δ| reported) ==
+  Low  slope 12    +6.0  e=1.0: swing@f0  22.35 dB  mono yes  corner max|Δ| 21.97  OK
+  Low  slope 12    +6.0  e=0.5: swing@f0  17.83 dB  mono yes  corner max|Δ| 17.70  OK
+  Low  slope 12    -6.0  e=1.0: swing@f0  22.35 dB  mono yes  corner max|Δ| 21.98  OK
+  Low  slope 12    -6.0  e=0.5: swing@f0  14.93 dB  mono yes  corner max|Δ| 14.86  OK
+  Low  slope 24    +6.0  e=1.0: swing@f0  32.75 dB  mono yes  corner max|Δ| 32.56  OK
+  Low  slope 24    +6.0  e=0.5: swing@f0  22.65 dB  mono yes  corner max|Δ| 22.60  OK
+  Low  slope 24    -6.0  e=1.0: swing@f0  32.75 dB  mono yes  corner max|Δ| 32.56  OK
+  Low  slope 24    -6.0  e=0.5: swing@f0  19.92 dB  mono yes  corner max|Δ| 20.36  OK
+  Low  slope 36    +6.0  e=1.0: swing@f0  23.20 dB  mono yes  corner max|Δ| 24.82  OK
+  Low  slope 36    +6.0  e=0.5: swing@f0  11.33 dB  mono yes  corner max|Δ| 14.48  OK
+  Low  slope 36    -6.0  e=1.0: swing@f0  23.20 dB  mono yes  corner max|Δ| 24.82  OK
+  Low  slope 36    -6.0  e=0.5: swing@f0   9.68 dB  mono yes  corner max|Δ| 13.01  OK
+  Low  slope 48    +6.0  e=1.0: swing@f0  14.43 dB  mono yes  corner max|Δ| 18.70  OK
+  Low  slope 48    +6.0  e=0.5: swing@f0   5.26 dB  mono yes  corner max|Δ| 10.13  OK
+  Low  slope 48    -6.0  e=1.0: swing@f0  14.43 dB  mono yes  corner max|Δ| 18.70  OK
+  Low  slope 48    -6.0  e=0.5: swing@f0   4.53 dB  mono yes  corner max|Δ|  9.31  OK
+  Low  slope 60    +6.0  e=1.0: swing@f0   8.64 dB  mono yes  corner max|Δ| 14.71  info
+  Low  slope 60    +6.0  e=0.5: swing@f0   2.67 dB  mono yes  corner max|Δ|  7.72  info
+  Low  slope 60    -6.0  e=1.0: swing@f0   8.64 dB  mono yes  corner max|Δ| 14.71  info
+  Low  slope 60    -6.0  e=0.5: swing@f0   2.35 dB  mono yes  corner max|Δ|  7.20  info
+  Low  slope 96    +6.0  e=1.0: swing@f0   2.38 dB  mono yes  corner max|Δ|  8.97  info
+  Low  slope 96    +6.0  e=0.5: swing@f0   0.64 dB  mono yes  corner max|Δ|  4.60  info
+  Low  slope 96    -6.0  e=1.0: swing@f0   2.38 dB  mono yes  corner max|Δ|  8.97  info
+  Low  slope 96    -6.0  e=0.5: swing@f0   0.58 dB  mono yes  corner max|Δ|  4.41  info
+  High slope 12    +6.0  e=1.0: swing@f0  22.35 dB  mono yes  corner max|Δ| 21.97  OK
+  High slope 12    +6.0  e=0.5: swing@f0  17.76 dB  mono yes  corner max|Δ| 17.65  OK
+  High slope 12    -6.0  e=1.0: swing@f0  22.35 dB  mono yes  corner max|Δ| 21.98  OK
+  High slope 12    -6.0  e=0.5: swing@f0  14.90 dB  mono yes  corner max|Δ| 14.89  OK
+  High slope 24    +6.0  e=1.0: swing@f0  32.75 dB  mono yes  corner max|Δ| 32.56  OK
+  High slope 24    +6.0  e=0.5: swing@f0  22.61 dB  mono yes  corner max|Δ| 22.56  OK
+  High slope 24    -6.0  e=1.0: swing@f0  32.75 dB  mono yes  corner max|Δ| 32.56  OK
+  High slope 24    -6.0  e=0.5: swing@f0  19.91 dB  mono yes  corner max|Δ| 20.39  OK
+  High slope 36    +6.0  e=1.0: swing@f0  23.20 dB  mono yes  corner max|Δ| 24.82  OK
+  High slope 36    +6.0  e=0.5: swing@f0  11.31 dB  mono yes  corner max|Δ| 14.47  OK
+  High slope 36    -6.0  e=1.0: swing@f0  23.20 dB  mono yes  corner max|Δ| 24.82  OK
+  High slope 36    -6.0  e=0.5: swing@f0   9.68 dB  mono yes  corner max|Δ| 13.01  OK
+  High slope 48    +6.0  e=1.0: swing@f0  14.43 dB  mono yes  corner max|Δ| 18.70  OK
+  High slope 48    +6.0  e=0.5: swing@f0   5.24 dB  mono yes  corner max|Δ| 10.11  OK
+  High slope 48    -6.0  e=1.0: swing@f0  14.43 dB  mono yes  corner max|Δ| 18.70  OK
+  High slope 48    -6.0  e=0.5: swing@f0   4.52 dB  mono yes  corner max|Δ|  9.31  OK
+  High slope 60    +6.0  e=1.0: swing@f0   8.64 dB  mono yes  corner max|Δ| 14.71  info
+  High slope 60    +6.0  e=0.5: swing@f0   2.66 dB  mono yes  corner max|Δ|  7.71  info
+  High slope 60    -6.0  e=1.0: swing@f0   8.64 dB  mono yes  corner max|Δ| 14.71  info
+  High slope 60    -6.0  e=0.5: swing@f0   2.34 dB  mono yes  corner max|Δ|  7.21  info
+  High slope 96    +6.0  e=1.0: swing@f0   2.38 dB  mono yes  corner max|Δ|  8.97  info
+  High slope 96    +6.0  e=0.5: swing@f0   0.63 dB  mono yes  corner max|Δ|  4.60  info
+  High slope 96    -6.0  e=1.0: swing@f0   2.38 dB  mono yes  corner max|Δ|  8.97  info
+  High slope 96    -6.0  e=0.5: swing@f0   0.58 dB  mono yes  corner max|Δ|  4.41  info
+== C1b: tilt/flat remain Q-inert (documented veil scope) ==
+  TiltShelf/FlatTilt Q sweep delta: 0.000 OK (expect 0.000)
+== C2: Q=1 reproduces current curve within 0.2 dB (slopes 6..48) ==
+  static worst |new(Q=1) - HEAD|: 1.020e-12 dB (gate 0.01; Q=1 designs
+  critically-damped pairs == legacy cascade, so this is structural)
+  blend endpoints are exact (e=0 passthrough in C5; e=1 static above).
+  In-between e is a live dynamics intermediate, NOT a preset: HEAD's own
+  coefficient blend moves its poles with e (a1=-e*z1); the new blend
+  holds poles fixed at fc1 (t_929da0ce invariant) — a different
+  intermediate, so a raw HEAD-vs-new delta at partial e is informational.
+  in-between delta |HEAD-blend - new-blend| worst (info): 2.9744 dB
+  blend worst |new(Q=1) - HEAD| slope  6 (e=.25/.5/.75): 2.7514 dB
+  blend worst |new(Q=1) - HEAD| slope 12 (e=.25/.5/.75): 2.9744 dB
+  blend worst |new(Q=1) - HEAD| slope 18 (e=.25/.5/.75): 2.9041 dB
+  blend worst |new(Q=1) - HEAD| slope 24 (e=.25/.5/.75): 2.9205 dB
+  blend worst |new(Q=1) - HEAD| slope 30 (e=.25/.5/.75): 2.8924 dB
+  blend worst |new(Q=1) - HEAD| slope 36 (e=.25/.5/.75): 2.8966 dB
+  blend worst |new(Q=1) - HEAD| slope 42 (e=.25/.5/.75): 2.8819 dB
+  blend worst |new(Q=1) - HEAD| slope 48 (e=.25/.5/.75): 2.8835 dB
+  each blend vs ideal shelf(e*G) design: HEAD 3.1698 dB, new 0.5057 dB
+  (gate: new in-between deviation <= shipped HEAD deviation + 0.5 dB)
+== C3: plateau gain (exact pinned ends), no gain error introduced ==
+  plateau: all rows OK
+== C4: slope 6 stays legacy 1-pole (Q inert, both ends) ==
+  slope 6 Q sweep: identical OK
+== C5: blend invariants (e=0 exact passthrough, fixed poles) ==
+  e=0 passthrough + fcHint fixed-pole: OK
+== Stability scan (extremes): poles strictly inside unit circle ==
+  poles: all |z|<1 OK
+
+SHELF-Q PROBE: ALL CRITERIA PASSED

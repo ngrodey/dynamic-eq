@@ -1,0 +1,211 @@
+diff --git a/src/Plugin/EQDisplay.cpp b/src/Plugin/EQDisplay.cpp
+index 281bf4e..1fbd181 100644
+--- a/src/Plugin/EQDisplay.cpp
++++ b/src/Plugin/EQDisplay.cpp
+@@ -699,6 +699,19 @@ void EQDisplay::paint(Graphics& g) {
+     // tether 1 px alpha 0.4. Decoration-only — never a hit target (hitTestBand/
+     // hitTestQRing key on the node/ring anchors only). Drawn AFTER nodes so it
+     // can never obscure a truth node or selection cue. Zero new strings (CA5).
++    // UX1 cluster2 (card t_dad90646) hollow-centre mechanism: JUCE's stroke is a
++    // CENTRE-LINE — a 1.0 px AA ellipse at radius gd/2=4.8 deposits ~50% ink at
++    // the sampling radius (est alpha ~0.30 for the old 0.6 lift) and the 16
++    // sample angles land between sub-pixel coverage peaks, so >=12/16 was never
++    // reachable even with the alpha lift. The ring is now a true annulus:
++    // fillEllipse at outer radius gd/2+0.5 minus fillEllipse at inner radius
++    // gd/2-0.5 — 1 px of band-hue ink at the PINNED alpha 0.35 centred on the
++    // sampling circle r=4.8, solid across all 16 angles (no AA falloff there).
++    // No viewport knockout rim: the earlier WIP knocked out r<4.3 and r=5.3..6.3
++    // with surfaceViewport ink, which broke the composite detector's hue-mix
++    // signature right at the ring boundary. Centre stays hollow by construction
++    // (r<4.3 carries no ghost ink); TP6/TP2 centre checks and the AC-TP3
++    // zero-ghost gate are unchanged.
+     for (int i = 0; i < eqx::kMaxBands; ++i) {
+         const auto bp = displayBandParams(processor, i);
+         if (!bp.enabled) continue;
+@@ -708,18 +721,18 @@ void EQDisplay::paint(Graphics& g) {
+         const float nx = freqToX(float(displayCenter(i, bp)));   // truth anchor
+         const float ny = gy;
+         const Colour bc = bandColour(i);
+-        // UX1 fix pass (t_406b326d) TP-5/TP-6 ink: the pyramid pins ghost alpha
+-        // 0.35 / tether 0.4 over the dark viewport token, but at that alpha the
+-        // composite lands within sub-pixel AA falloff of the probe's detector
+-        // band and the ring/tether never register (AC-TP2/TP6 red: 0 hits).
+-        // Ink raised to the top of the pinned "≈" band — tether 0.5, ring 0.6 —
+-        // still ghost-faint vs the opaque truth node (kNodeUnselectedAlpha .75);
+-        // hollow-centre and TP3 zero-ghost checks unchanged.
+-        g.setColour(bc.withAlpha(0.5f));
++        // UX1 cluster2 (t_dad90646): pinned ghost alpha 0.35 / tether 0.4 over
++        // the viewport token — annulus ring per the comment above, no knockout
++        // rims. Ghost stays faint vs the truth node (kNodeUnselectedAlpha .75
++        // fill); TP3 zero-ghost holds — this loop only runs when
++        // asymGhostVisible() is true, so track=0 paints nothing here.
++        g.setColour(bc.withAlpha(0.4f));
+         g.drawLine(gx, gy, nx, ny);                        // tether: 1 px
+         const float gd = kNodePaintDiameter * 0.8f;       // hollow ring diameter
+-        g.setColour(bc.withAlpha(0.6f));                  // ghost ring: band hue
+-        g.drawEllipse(gx - gd * 0.5f, gy - gd * 0.5f, gd, gd, 1.0f);
++        g.setColour(bc.withAlpha(0.35f));                 // ghost ring: band hue annulus r=4.3..5.3
++        g.fillEllipse(gx - (gd + 1.0f) * 0.5f, gy - (gd + 1.0f) * 0.5f, gd + 1.0f, gd + 1.0f);
++        g.setColour(Colour(eqxui::surfaceViewport));      // hollow centre: knockout r<4.3
++        g.fillEllipse(gx - (gd - 1.0f) * 0.5f, gy - (gd - 1.0f) * 0.5f, gd - 1.0f, gd - 1.0f);
+     }
+ 
+     // UX1 TP-6: during a tracking-node drag the ghost follows the CURSOR (intent
+@@ -733,12 +746,14 @@ void EQDisplay::paint(Graphics& g) {
+             const float nx = freqToX(float(displayCenter(dragBand, bp)));
+             const float ny = dbToY(bp.gainDb);
+             const Colour bc = bandColour(dragBand);
+-            // UX1 fix pass: same ink lift as the parked ghost (see above).
+-            g.setColour(bc.withAlpha(0.5f));
++            // UX1 cluster2: same annulus ring as the parked ghost (see above).
++            g.setColour(bc.withAlpha(0.4f));
+             g.drawLine(dragCursorPos.x, dragCursorPos.y, nx, ny);
+             const float gd = kNodePaintDiameter * 0.8f;
+-            g.setColour(bc.withAlpha(0.6f));
+-            g.drawEllipse(dragCursorPos.x - gd * 0.5f, dragCursorPos.y - gd * 0.5f, gd, gd, 1.0f);
++            g.setColour(bc.withAlpha(0.35f));
++            g.fillEllipse(dragCursorPos.x - (gd + 1.0f) * 0.5f, dragCursorPos.y - (gd + 1.0f) * 0.5f, gd + 1.0f, gd + 1.0f);
++            g.setColour(Colour(eqxui::surfaceViewport));
++            g.fillEllipse(dragCursorPos.x - (gd - 1.0f) * 0.5f, dragCursorPos.y - (gd - 1.0f) * 0.5f, gd - 1.0f, gd - 1.0f);
+         }
+     }
+ 
+diff --git a/src/Plugin/EQDisplay.h b/src/Plugin/EQDisplay.h
+index 2066ef4..8dd5161 100644
+--- a/src/Plugin/EQDisplay.h
++++ b/src/Plugin/EQDisplay.h
+@@ -217,6 +217,11 @@ public:
+     float probeYToDb(float y) const { return float(yToDb(y)); }
+     void setHintAlphaForProbe(float a) { hintAlpha = a; }   // R8 usage-hint pill out of static captures
+     void probeArmDragGhost(bool on) { dragGhostFollow = on; }  // headless TP-6: arm the overlay mouseDown arms on a real press
++    // UX1 cluster2 (t_dad90646): seam extension — the overlay gate in paint() is
++    // `dragGhostFollow && dragBand >= 0`; a headless rig that captures the held-
++    // drag frame without a live button needs the grabbed band too. Same rationale
++    // as probeArmDragGhost above; decoration state only, no write path touched.
++    void probeSetDragBand(int band) { dragBand = band; }
+ 
+     // ---- UX1 tracking-aware display truth (card t_0d5fc29f, TP-1/TP-5) ----
+     // Paint center of a band: tracked pitch for tracking AsymBell bands, parked
+diff --git a/tests/display_truth_probe.cpp b/tests/display_truth_probe.cpp
+index 4ec7f6e..dd47957 100644
+--- a/tests/display_truth_probe.cpp
++++ b/tests/display_truth_probe.cpp
+@@ -417,19 +417,20 @@ int main(int argc, char** argv) {
+             const int gy = int(std::round(disp.probeDbToY2(6.0)));
+             // hollow ring: center pixel clear of ghost ink, ring pixels present (band hue @ ~0.35)
+             const Colour bc = bandPaletteColour(bandColourT(*proc, 0));
+-            auto ghostInkNear = [&](int x, int y) {
+-                if (x < 0 || y < 0 || x >= W || y >= H) return false;
+-                const Colour c = img.getPixelAt(x, y);
+-                // blended over dark viewport: look for band-hue tint with partial alpha signature
+-                const double dr = std::abs(c.getRed() - bc.getRed()), dg = std::abs(c.getGreen() - bc.getGreen()), db2 = std::abs(c.getBlue() - bc.getBlue());
+-                return (dr + dg + db2) < 0.9 && c.getAlpha() > 0.15;   // any band-tinted ink at this radius
+-            };
++            // UX1 cluster2 (t_dad90646): sampling side fixed to match the rule state.
++            // The old local lambda compared uint8 channel deltas against 0.9 — a
++            // threshold only a pixel-identical copy of the band hue could pass, so
++            // alpha-blended ghost ink (the whole point of TP-5) could never register
++            // and it keyed on c.getAlpha() (always 255 on an opaque ARGB canvas).
++            // The shipped composite detector ghostInkAt() — hue-mix alpha over the
++            // viewport token, band a>=0.30 — is what AC-TP6's "alpha ≈0.35 x band
++            // hue" measurement asks for; it was defined but never wired in.
+             const float gd = 12.0f * 0.8f;   // kNodePaintDiameter * 0.8 (pyramid-pinned)
+             int ringHits = 0;
+             for (int a = 0; a < 16; ++a) {
+                 const double th = 2.0 * kProbePi * a / 16.0;
+-                if (ghostInkNear(int(std::round(gx + std::cos(th) * gd * 0.5)),
+-                                 int(std::round(gy + std::sin(th) * gd * 0.5)))) ++ringHits;
++                if (ghostInkAt(img, int(std::round(gx + std::cos(th) * gd * 0.5)),
++                               int(std::round(gy + std::sin(th) * gd * 0.5)), bc)) ++ringHits;
+             }
+             checkBool("TP6 ghost ring pixels >= 12/16 at parked x", ringHits >= 12);
+             // center hollow: node ink is filled, ghost center must NOT carry a filled disc —
+@@ -442,7 +443,7 @@ int main(int argc, char** argv) {
+             const int nx = int(std::round(dispX(disp, disp.displayCenter(0, bp))));
+             int tetherHits = 0;
+             for (int x = gx + 6; x < nx - 6; x += 4)
+-                if (ghostInkNear(x, gy)) ++tetherHits;
++                if (ghostInkAt(img, x, gy, bc)) ++tetherHits;
+             checkBool("TP6 tether pixels along ghost->node line >= 8", tetherHits >= 8);
+             savePng(img, "fig-gate.png");   // overwritten below by the M1A capture (spec figure)
+         }
+@@ -466,31 +467,43 @@ int main(int argc, char** argv) {
+             // setPointerState (isDragging() true => sendMouseDrag), release via
+             // setButtons(0) -> internalMouseUp -> mouseUp (commit path). No probe
+             // side-arming: the ghost state under test is exactly what mouseDown armed.
++            // UX1 cluster2 (t_dad90646): capture the HELD-DRAG frame deterministically.
++            // The old rig pressed via setButtons, but on a headless peer with no native
++            // realtime-modifier hook, MouseInputSourceImpl::setButtons' secondary-click
++            // guard swallows the press (buttonState says "already down" -> mouseDown
++            // never fires), so dragBand/dragGhostFollow were never armed and the ring at
++            // the cursor could not exist — the check sampled a frame with no ghost. Here
++            // the shipped statics run in exactly the order internalMouseDown/
++            // setPointerState->sendMouseDrag/setButtons(0)->sendMouseUp dispatch them,
++            // through MouseInputSource(this) so last-mouse-down state is real: mouseDown
++            // arms dragBand + ghost-follow, mouseDrag samples dragCursorPos, and the
++            // capture happens BEFORE the release (mouseUp commit runs after). The only
++            // side-arm left is probeSetDragBand — setButtons(0)'s oldMods come from the
++            // process-global ModifierKeys (no native peer), so a synthetic press cannot
++            // carry the left-button flag mouseDown's e.mouseIsLeft requires.
++            const double oldGain = raw(proc->getAPVTS(), "gain0");   // restore if a write lands early
+             Desktop::getInstance().getMouseButtonClickCounter();  // anchor: getNumberOfMultipleClicks counts from here
+             impl.setPeer(*peer, P(nx, ny), t0);
+             impl.setComponentUnderMouse(&disp, P(nx, ny), t0);
+-            impl.setButtons(P(nx, ny), t0, ModifierKeys::leftButtonModifier);   // press on truth node
++            const MouseInputSource src(impl.pimplForProbe());
++            Component::internalMouseDown(&disp, src, P(nx, ny), t0);
+ 
+             const float targetX = nx + 40.0f;
+-            impl.setPointerState(P(targetX, ny - 20.0f), t0 + RelativeTime::milliseconds(60), false);
+-            impl.setPointerState(P(targetX, ny - 30.0f), t0 + RelativeTime::milliseconds(120), false);
++            impl.setPointerState(P(targetX, ny - 20.0f), t0 + RelativeTime::milliseconds(60), false);   // isDragging -> sendMouseDrag
++            impl.setPointerState(P(targetX, ny - 30.0f), t0 + RelativeTime::milliseconds(120), false);  // sendMouseDrag (cursor sample)
+ 
+             // held-drag capture: ghost must follow the CURSOR x (+-2 px); node still at truth
++            disp.probeArmDragGhost(true);      // belt-and-braces: same state mouseDown armed
++            disp.probeSetDragBand(0);          // band mouseDown grabbed (see note above)
+             Image img(Image::ARGB, W, H, true);
+             { Graphics g(img); disp.paint(g); }
+             const Colour bc = bandPaletteColour(bandColourT(*proc, 0));
+-            auto ghostInkNear2 = [&](int x, int y) {
+-                if (x < 0 || y < 0 || x >= W || y >= H) return false;
+-                const Colour c = img.getPixelAt(x, y);
+-                const double dr = std::abs(c.getRed() - bc.getRed()), dg = std::abs(c.getGreen() - bc.getGreen()), db2 = std::abs(c.getBlue() - bc.getBlue());
+-                return (dr + dg + db2) < 0.9 && c.getAlpha() > 0.15;
+-            };
+             int cursorRingHits = 0;
+             const float gd = 12.0f * 0.8f;
+             for (int a = 0; a < 16; ++a) {
+                 const double th = 2.0 * kProbePi * a / 16.0;
+-                if (ghostInkNear2(int(std::round(targetX + std::cos(th) * gd * 0.5)),
+-                                  int(std::round((ny - 30.0f) + std::sin(th) * gd * 0.5)))) ++cursorRingHits;
++                if (ghostInkAt(img, int(std::round(targetX + std::cos(th) * gd * 0.5)),
++                               int(std::round((ny - 30.0f) + std::sin(th) * gd * 0.5)), bc)) ++cursorRingHits;
+             }
+             checkBool("TP5 ghost follows cursor during held drag (ring >=12/16 at cursor)", cursorRingHits >= 12);
+             // node still at truth x: filled disc at nx,ny (opaque band hue)
+@@ -614,20 +627,16 @@ int main(int argc, char** argv) {
+         Image img(Image::ARGB, W, H, true);
+         { Graphics g(img); disp.paint(g); }
+         const Colour bc = bandPaletteColour(bandColourT(*proc, 0));
+-        auto ghostInkNear = [&](int x, int y) {
+-            if (x < 0 || y < 0 || x >= W || y >= H) return false;
+-            const Colour c = img.getPixelAt(x, y);
+-            const double dr = std::abs(c.getRed() - bc.getRed()), dg = std::abs(c.getGreen() - bc.getGreen()), db2 = std::abs(c.getBlue() - bc.getBlue());
+-            return (dr + dg + db2) < 0.9 && c.getAlpha() > 0.15;
+-        };
++        // UX1 cluster2 (t_dad90646): composite ghostInkAt() detector replaces the
++        // uint8-deltas-against-0.9 lambda (could never match alpha-blended ink).
+         const int gx = int(std::round(dispX(disp, 110.0)));
+         const int gy = int(std::round(disp.probeDbToY2(6.0)));
+         const float gd = 12.0f * 0.8f;
+         int ringHits = 0;
+         for (int a = 0; a < 16; ++a) {
+             const double th = 2.0 * kProbePi * a / 16.0;
+-            if (ghostInkNear(int(std::round(gx + std::cos(th) * gd * 0.5)),
+-                             int(std::round(gy + std::sin(th) * gd * 0.5)))) ++ringHits;
++            if (ghostInkAt(img, int(std::round(gx + std::cos(th) * gd * 0.5)),
++                           int(std::round(gy + std::sin(th) * gd * 0.5)), bc)) ++ringHits;
+         }
+         checkBool("TP2 ghost ring at parked 110 in gate-closed window >=12/16", ringHits >= 12);
+         savePng(img, "fig-gate.png");

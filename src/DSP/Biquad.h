@@ -39,9 +39,9 @@ struct Biquad {
 
     std::complex<double> response(double f, double fs) const {
         const double w = 2.0 * kPi * f / fs;
-        const std::complex<double> z1{ std::cos(-w), std::sin(-w) };
-        const std::complex<double> z2 = z1 * z1;
-        return (c.b0 + c.b1 * z1 + c.b2 * z2) / (1.0 + c.a1 * z1 + c.a2 * z2);
+        const std::complex<double> zn1{ std::cos(-w), std::sin(-w) };
+        const std::complex<double> zn2 = zn1 * zn1;
+        return (c.b0 + c.b1 * zn1 + c.b2 * zn2) / (1.0 + c.a1 * zn1 + c.a2 * zn2);
     }
 };
 

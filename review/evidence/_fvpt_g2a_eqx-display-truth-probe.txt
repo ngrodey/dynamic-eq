@@ -1,0 +1,89 @@
+evidence dir: H:\AI Projects\equinox-dpeq
+
+== AC-TP1: M1C-UI ride (track=1 gate=Always, melody 1.2s/note) ==
+ok     geom freqToX(1000)                                         got   474.5139  want   474.5139 (tol 0.500)
+       note 1 target  110.00 Hz -> node center   109.99 Hz (err   0.01)
+       painted peak   123.68 Hz @  +6.62 dB | engine peak   123.68 Hz @  +6.62 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 2 target  164.80 Hz -> node center   164.81 Hz (err   0.01)
+       painted peak   129.95 Hz @  +7.36 dB | engine peak   129.95 Hz @  +7.36 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 3 target  220.00 Hz -> node center   219.99 Hz (err   0.01)
+       painted peak   132.11 Hz @  +8.10 dB | engine peak   132.11 Hz @  +8.10 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 4 target  130.81 Hz -> node center   130.79 Hz (err   0.02)
+       painted peak   126.78 Hz @  +6.10 dB | engine peak   126.78 Hz @  +6.10 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 5 target   98.00 Hz -> node center    98.04 Hz (err   0.04)
+       painted peak   121.66 Hz @  +6.57 dB | engine peak   121.66 Hz @  +6.57 dB | row maxdiff 0.0000 dB (eng 1.000)
+ok     TP1 note1 node within +/-3 Hz of 110.00                    got     0.0102  want     0.0000 (tol 3.000)
+ok     TP1 note1 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note1 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note1 painted peak dB within 0.05 of engine peak dB    got    -0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note2 node within +/-3 Hz of 164.80                    got     0.0116  want     0.0000 (tol 3.000)
+ok     TP1 note2 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note2 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note2 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note3 node within +/-3 Hz of 220.00                    got     0.0099  want     0.0000 (tol 3.000)
+ok     TP1 note3 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note3 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note3 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note4 node within +/-3 Hz of 130.81                    got     0.0219  want     0.0000 (tol 3.000)
+ok     TP1 note4 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note4 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note4 painted peak dB within 0.05 of engine peak dB    got    -0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note5 node within +/-3 Hz of 98.00                     got     0.0447  want     0.0000 (tol 3.000)
+ok     TP1 note5 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note5 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note5 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+
+== AC-TP4: kernel parity (GUI row.bp.freq=displayCenter vs SpectralEngine) ==
+ok     TP4 max |GUI tap - engine tap| over 20 log freqs           got     0.0000  want     0.0000 (tol 0.050)
+
+== AC-TP6: ghost+tether present in M1C steady window ==
+ok     TP6 ghost rule active (AsymBell && track>0 && trackedUi>0 && |dlog2|>0.004)
+       [state] apvts.freq0=110.00 gain0=6.000 | bank.bp.freq=110.00 gainDb=6.000 trackedUi=97.99 displayCenter=97.99 ghostOn=1
+       [diag] bc=(70,175,224) gx=207 gy=168 nx=193 gd=9.6
+       [diag] ring: H..HHHHH........ (39,86,121) (166,199,219) (146,185,209) (43,96,132) mid=(39,86,121)
+       [diag] ring-window R4.3: HHHHHHHHHHHHHHHH in-window=16/16 legacy-hits=6/16 worst-margin=0.0256@a=8
+ok     TP6 ghost ring pixels >= 12/16 at parked x
+       [diag] hollow: mid=(38,82,116) inkA=0.508 window=[0.45,0.55]
+ok     TP6 ghost center hollow (no band-hue disc at parked x)
+       [diag] tether L=14.0 samples=1 hits=1 need=1 H
+ok     TP6 tether ink covers >=50% of the attribution window (>=1 hit)
+       [png] H:\AI Projects\equinox-dpeq\fig-gate.png  (860x420)
+
+== AC-TP5: drag semantics (ghost follows cursor, node stays at truth) ==
+ok     TP5 ghost follows cursor during held drag (ring >=12/16 at cursor)
+ok     TP5 node stays at tracked truth x during drag
+ok     TP5 parked freq lands within 2% of xToFreq(cursor)         got   136.2646  want   136.2646 (tol 2.725)
+ok     TP5 gain lands at cursor y                                 got    10.2857  want    10.2857 (tol 0.500)
+ok     TP5 post-release node x == truth within 66 ms              got   182.6375  want   182.6375 (tol 1.500)
+       [png] H:\AI Projects\equinox-dpeq\fig-drag.png  (860x420)
+
+== AC-TP7: paint wall-time with tracking active (vibrato-heavy) ==
+ok     TP7 paint median ms (rep1)                                 got     4.6525  want     0.0000 (tol 5.000)
+ok     TP7 paint p95 ms (rep1)                                    got     5.3233  want     0.0000 (tol 12.000)
+ok     TP7 paint median ms (rep2)                                 got     4.5647  want     0.0000 (tol 5.000)
+ok     TP7 paint p95 ms (rep2)                                    got     5.2695  want     0.0000 (tol 12.000)
+       [png] H:\AI Projects\equinox-dpeq\fig-ride.png  (860x240)
+
+== AC-TP2: M1A-UI gate-closed truth (GUI <=0.3 dB where audio applies ~0) ==
+       engagementUi=0.0000 displayCenter=220.00 Hz
+ok     TP2 GUI magnitude at 220 Hz <= 0.3 dB                      got     0.0000  want     0.0000 (tol 0.300)
+ok     TP2 GUI magnitude at 110 Hz <= 0.3 dB                      got     0.0000  want     0.4500 (tol 0.450)
+ok     TP2 engagementUi near zero (gate closed)
+ok     TP2 node anchored at tracked truth (~220 Hz)               got   219.9996  want   220.0000 (tol 4.000)
+ok     TP2 ghost visible at parked 110 while tracking 220
+       [diag] TP2 ring: HHHHHHHHHHHHHHHH (51,120,154) (34,69,88) (37,77,99) (33,66,84) mid=(51,120,154)
+       [diag] TP2 ring-window R4.3: HHHHHHHHHHHHHHHH in-window=16/16 legacy-hits=16/16 worst-margin=0.1000@a=0
+ok     TP2 ghost ring at parked 110 in gate-closed window >=12/16
+       [png] H:\AI Projects\equinox-dpeq\fig-gate.png  (860x420)
+
+== AC-TP3: track=0 byte-frozen + zero ghost pixels ==
+ok     TP3 displayCenter == parked freq when track=0              got   110.0000  want   110.0000 (tol 0.000)
+ok     TP3 ghost rule inactive when track=0
+ok     TP3 composite max abs diff vs pre-change model             got     0.0000  want     0.0000 (tol 0.000)
+ok     TP3 zero ghost-channel pixels at parked anchor (track=0)
+
+== AC-TP8: canvas node Hz == panel readout source (shared trackedUi) ==
+ok     TP8 canvas anchor == panel trackedUi sample (1 paint tick) got   164.8320  want   164.8320 (tol 1.500)
+ok     TP8 non-spectral band: no ghost, node at parked freq
+
+== RESULT: 0 failed check(s) ==

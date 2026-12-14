@@ -262,7 +262,10 @@ public:
     // test can composite candidate ink over the exact shipped scene and attribute
     // per-pixel contribution. Default (unset) = shipped behaviour, byte-identical.
     static bool tetherSuppressedForProbe() {
-        static const bool sup = [] { const char* e = getenv("EQX_NO_TETHER"); return e && e[0] == '1'; }();
+        static const bool sup = [] {
+            const auto v = juce::SystemStats::getEnvironmentVariable("EQX_NO_TETHER", {});
+            return v.startsWithChar('1');
+        }();
         return sup;
     }
     // UX1 cluster2 (t_dad90646): ghost-ring sampling seam — the probe's TP6 ring

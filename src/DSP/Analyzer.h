@@ -32,7 +32,7 @@ public:
         fillPos_ = 0;
         magDb_[0].fill(kFloorDb);
         magDb_[1].fill(kFloorDb);
-        active_.store(0, std::memory_order_relaxed);
+        active_.store(0, std::memory_order_release);
     }
 
     // Audio path: feed a stereo block; FFT runs on every half-frame boundary.
@@ -58,7 +58,7 @@ public:
 
     // UI thread: magnitude snapshot (dB), bin i covers [i*fs/N, (i+1)*fs/N).
     const std::array<float, kNumBins>& magnitudesDb() const {
-        return magDb_[active_.load(std::memory_order_relaxed)];
+        return magDb_[active_.load(std::memory_order_acquire)];
     }
     double binWidthHz() const { return fs_ / double(kFftSize); }
     double nyquistHz()  const { return fs_ * 0.5; }
@@ -156,7 +156,7 @@ private:
             const float mag = std::sqrt(re_[i] * re_[i] + im_[i] * im_[i]) * norm;
             out[i] = mag > 1e-6f ? float(20.0 * std::log10(double(mag))) : kFloorDb;
         }
-        active_.store(next, std::memory_order_relaxed);
+        active_.store(next, std::memory_order_release);
     }
 };
 

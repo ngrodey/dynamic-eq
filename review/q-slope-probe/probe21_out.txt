@@ -1,0 +1,91 @@
+probe21 acceptance (SHIPPED code), fs=48000
+GATE 110 Hz Q4 +6: peak 124.45 Hz 6.668 dB, @110 6.514 dB  (wall: 124.5/6.650/6.506)
+GATE 1 kHz  Q1 +6: peak 511.30 Hz 6.661 dB, @1000 6.005 dB  (lam=0 region: must be 6.000)
+GATE 100 Hz Q4 +6: peak 123.38 Hz 6.610 dB, @100  6.230 dB
+
+=== SECTION 2: qWindowLo/qWindowHi ===
+f0=   100  window [ 0.079,  36.00]  mid  1.681
+f0=   110  window [ 0.086,  36.00]  mid  1.764
+f0=   124  window [ 0.097,  36.00]  mid  1.872
+f0=   135  window [ 0.106,   2.83]  mid  0.548
+f0=   150  window [ 0.118,   3.14]  mid  0.608
+f0=   220  window [ 2.765,   4.61]  mid  3.569
+f0=   311  window [ 1.954,   6.51]  mid  3.568
+f0=   440  window [ 2.765,   9.22]  mid  5.047
+f0=  1000  window [ 2.094,  20.94]  mid  6.623
+f0=  3200  window [ 2.513,  36.00]  mid  9.512
+f0= 10000  window [ 7.854,  36.00]  mid 16.815
+f0= 20000  window [15.708,  36.00]  mid 23.780
+
+=== SECTION 3: window-edge deltas (e=1, +6 dB) ===
+f0=   100 Q[ 0.079| 1.681| 36.00]: dLo-mid  5.03 dHi-mid  1.70 dB | peak  134.54( +34.5%)  121.61( +21.6%)  125.17( +25.2%)
+f0=   110 Q[ 0.086| 1.764| 36.00]: dLo-mid  5.17 dHi-mid  1.57 dB | peak  133.77( +21.6%)  124.45( +13.1%)  128.10( +16.5%)
+f0=  1000 Q[ 2.094| 6.623| 20.94]: dLo-mid  4.22 dHi-mid  3.01 dB | peak 1052.56(  +5.3%)  993.49(  -0.7%)  993.49(  -0.7%)
+f0= 10000 Q[ 7.854|16.815| 36.00]: dLo-mid  3.26 dHi-mid  3.20 dB | peak 9934.86(  -0.7%) 9934.86(  -0.7%) 9934.86(  -0.7%)
+
+=== SECTION 4: blend boundary ===
+f0= 110 capcross Q= 2.30 peak  +13.1% | Q36 peak  +16.5% | slice d  1.92 dB
+f0= 120 capcross Q= 2.51 peak   +6.8% | Q36 peak   +9.9% | slice d  1.54 dB
+f0= 130 capcross Q= 2.72 peak   +2.3% | Q36 peak   +3.7% | slice d  1.57 dB
+f0= 135 capcross Q= 2.83 peak   -0.7% | Q36 peak   +0.8% | slice d  1.59 dB
+f0= 140 capcross Q= 2.93 peak   -2.1% | Q36 peak   -2.1% | slice d  1.62 dB
+f0= 150 capcross Q= 3.14 peak   -4.9% | Q36 peak   -4.9% | slice d  1.69 dB
+
+=== SECTION 5: blend kernel far-flatness ===
+110 Hz Q= 4.00: max tap offset 256 (<=256 ok), edge-tap amp 1.82e-03, far |resp| max 1.360 dB (guard 0.5)
+110 Hz Q=12.00: max tap offset 256 (<=256 ok), edge-tap amp 1.84e-03, far |resp| max 2.463 dB (guard 0.5)
+110 Hz Q=36.00: max tap offset 256 (<=256 ok), edge-tap amp 1.84e-03, far |resp| max 2.463 dB (guard 0.5)
+
+=== SECTION 6: shelf plateau (+12 dB fc 1 kHz, Q=1 legacy-identical) ===
+--- LowShelf (plateau @125 Hz) ---
+slope   12: sections  1 plateau +11.90 err -0.10 dB
+slope   18: sections  2 plateau +11.88 err -0.12 dB
+slope   24: sections  2 plateau +11.87 err -0.13 dB
+slope   30: sections  3 plateau +11.86 err -0.14 dB
+slope   36: sections  3 plateau +11.85 err -0.15 dB
+slope   42: sections  4 plateau +11.85 err -0.15 dB
+slope   48: sections  4 plateau +11.84 err -0.16 dB
+slope   54: sections  5 plateau +11.84 err -0.16 dB
+slope   60: sections  5 plateau +11.84 err -0.16 dB
+slope   66: sections  6 plateau +11.84 err -0.16 dB
+slope   72: sections  6 plateau +11.84 err -0.16 dB
+slope   78: sections  7 plateau +11.83 err -0.17 dB
+slope   84: sections  7 plateau +11.83 err -0.17 dB
+slope   90: sections  8 plateau +11.83 err -0.17 dB
+slope   96: sections  8 plateau +11.83 err -0.17 dB
+--- HighShelf (plateau @8 kHz) ---
+slope   12: sections  1 plateau +11.68 err -0.32 dB
+slope   18: sections  2 plateau +11.75 err -0.25 dB
+slope   24: sections  2 plateau +11.78 err -0.22 dB
+slope   30: sections  3 plateau +11.80 err -0.20 dB
+slope   36: sections  3 plateau +11.81 err -0.19 dB
+slope   42: sections  4 plateau +11.81 err -0.19 dB
+slope   48: sections  4 plateau +11.82 err -0.18 dB
+slope   54: sections  5 plateau +11.82 err -0.18 dB
+slope   60: sections  5 plateau +11.82 err -0.18 dB
+slope   66: sections  6 plateau +11.83 err -0.17 dB
+slope   72: sections  6 plateau +11.83 err -0.17 dB
+slope   78: sections  7 plateau +11.83 err -0.17 dB
+slope   84: sections  7 plateau +11.83 err -0.17 dB
+slope   90: sections  8 plateau +11.83 err -0.17 dB
+slope   96: sections  8 plateau +11.83 err -0.17 dB
+--- Q=1 equivalence vs legacy 1-pole cascade (design::lowShelf1 x n) ---
+worst |new(Q=1) - legacy| over k=1..8, f=60..20k: 2.505e-13 dB
+--- live Q dial on shelves (corner shoulder, slope 12/48/96 Q4) ---
+slope   12 Q= 1.00: plateau +11.90 corner-max +11.98
+slope   12 Q= 4.00: plateau +12.10 corner-max +22.16
+slope   12 Q=12.00: plateau +12.10 corner-max +32.57
+slope   48 Q= 1.00: plateau +11.84 corner-max +11.97
+slope   48 Q= 4.00: plateau +12.13 corner-max +16.83
+slope   48 Q=12.00: plateau +12.16 corner-max +33.59
+slope   96 Q= 1.00: plateau +11.83 corner-max +11.97
+slope   96 Q= 4.00: plateau +12.09 corner-max +13.09
+slope   96 Q=12.00: plateau +12.16 corner-max +21.00
+
+=== SECTION 7: cut regression ledger ===
+LowCut 120 Hz Q4 slope  12: sections 1  @1 kHz   0.29 dB
+LowCut 120 Hz Q4 slope  24: sections 2  @1 kHz   0.42 dB
+LowCut 120 Hz Q4 slope  48: sections 4  @1 kHz   0.54 dB
+LowCut 120 Hz Q4 slope  60: sections 5  @1 kHz   0.57 dB
+LowCut 120 Hz Q4 slope  96: sections 8  @1 kHz   0.62 dB
+LowCut 120 Hz Q4 slope 120: sections 8  @1 kHz   0.62 dB

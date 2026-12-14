@@ -1,0 +1,54 @@
+ok     N-1 starts docked
+ok     N-1 panel parent is the editor
+ok     N-1 panel x (canvas left)                                  got       0  want       0
+ok     N-1 panel width == editor width                            got    1000  want    1000
+ok     N-1 panel y == editor - bar - panel                        got     396  want     396
+ok     N-1 panel height                                           got     198  want     198
+ok     N-1 spectrum bottom == tab-strip top
+ok     N-1 menu never intersects spectrum
+ok     N-1 tabs never intersect spectrum
+ok     N-1 tab strip stacked on menu
+ok     N-1 title strip children (glyph deleted)                   got       0  want       0
+ok     N-1 persisted docked=1                                     got       1  want       1
+ok     N-1 persisted panelX zeroed                                got       0  want       0
+ok     N-1 persisted panelY zeroed                                got       0  want       0
+ok     N-2 panel unmoved after synthetic drags
+ok     N-2 onMoved NEVER fired
+ok     N-3 legacy docked=0 reopens DOCKED
+ok     N-3 reopened panel x                                       got       0  want       0
+ok     N-3 reopened panel y (bottom seat)                         got     396  want     396
+ok     N-3 reopened panel width == editor                         got    1000  want    1000
+ok     N-3 persisted docked normalised to 1                       got       1  want       1
+ok     N-3 persisted panelX zeroed                                got       0  want       0
+ok     N-3 persisted panelY zeroed                                got       0  want       0
+ok     N-3 selected band restored                                 got       5  want       5
+ok     N-4 1600x760 panel width == editor width                   got    1600  want    1600
+ok     N-4 1600x760 panel y == bottom seat                        got     536  want     536
+ok     N-4 1600x760 spectrum bottom == tab-strip top
+ok     N-4 1600x760 tab strip stacked on menu
+ok     N-4 1600x760 no menu/spectrum intersection
+ok     N-4 840x470 panel width == editor width                    got     840  want     840
+ok     N-4 840x470 panel y == bottom seat                         got     246  want     246
+ok     N-4 840x470 spectrum bottom == tab-strip top
+ok     N-4 840x470 tab strip stacked on menu
+ok     N-4 840x470 no menu/spectrum intersection
+ok     N-4 720x420 panel width == editor width                    got     720  want     720
+ok     N-4 720x420 panel y == bottom seat                         got     196  want     196
+ok     N-4 720x420 spectrum bottom == tab-strip top
+ok     N-4 720x420 tab strip stacked on menu
+ok     N-4 720x420 no menu/spectrum intersection
+ok     N-5 seam setDetached(true) detached
+ok     N-5 seam float window exists
+ok     N-5 seam panel reparented into window
+ok     N-5 seam window is top-level
+ok     N-5 seam re-dock clears isDetached
+ok     N-5 seam re-dock reparents to editor
+ok     N-5 seam re-dock re-seated at bottom x                     got       0  want       0
+ok     N-5 seam re-dock re-seated at bottom y                     got     396  want     396
+ok     N-5 save taken mid-seam reopens DOCKED
+ok     N-5 save mid-seam persisted docked=1                       got       1  want       1
+ok     N-6 panel3 dies with editor3
+ok     N-6 panel2 dies with editor2
+ok     N-6 open seam window dies with editor2
+
+U2b docked-menu persistence probe: 0 failure(s)

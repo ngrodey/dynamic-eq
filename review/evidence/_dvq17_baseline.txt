@@ -1,0 +1,16 @@
+BASELINE_UTC=2026-11-09T05:35:57Z
+6015b8ab8d52ba9c03ce1275345149e332966b78
+-- dirty tracked:
+ M CMakeLists.txt
+-- worktree blobs:
+b0c0e49b99861403efcc328de0b0ef10c528f9d1
+601154668964f8f4e65c5b5d7833499168eb92c2
+-- HEAD blobs:
+23f31bd034208504876f09b8fc4be0203b8bae72
+601154668964f8f4e65c5b5d7833499168eb92c2
+-- golden status rows (expect 0):
+0
+GOLDENS-CLEAN-AT-START
+-- installed bundles:
+drwxr-xr-x 1 ngrod 197609         0 Oct 13 12:30 equinox-dpeq-plugin.vst3
+drwxr-xr-x 1 ngrod 197609         0 Oct 27 02:27 equinox-spatial-plugin.vst3

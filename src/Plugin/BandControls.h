@@ -216,8 +216,8 @@ struct BandControls : public juce::Component, public juce::Timer
             g.fillRect(getLocalBounds());
             if (hoverOutline_)   // hover hairline: 1 px textDim stroke on the cell
             {
-                g.setColour(juce::Colour(eqxui::textDim));   // same rounded cell geometry as its Dial
-                g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f, 0.5f), 10.0f, 1.0f);
+                g.setColour(juce::Colour(eqxui::textDim));   // M3 medium container radius
+                g.drawRoundedRectangle(getLocalBounds().toFloat().reduced(0.5f, 0.5f), eqxui::kRadiusMedium, 1.0f);
             }
         }
         // Outline state is set only through the veil's own hover or BandControls::

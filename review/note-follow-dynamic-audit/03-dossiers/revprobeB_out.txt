@@ -1,0 +1,132 @@
+== band-level auto note-change acceptance (independent probe B) ==
+[ana] -> peak=218(1.000) f=109.97 freq_=0.00
+[ana] -> peak=218(0.999) f=110.21 freq_=109.97
+[ana] -> peak=218(0.999) f=110.12 freq_=110.16
+[ana] -> peak=218(1.000) f=109.91 freq_=110.13
+[ana] -> peak=219(1.001) f=109.79 freq_=109.96
+[ana] -> peak=219(1.001) f=109.79 freq_=109.83
+[ana] -> peak=218(1.000) f=109.91 freq_=109.80
+[ana] -> peak=218(0.999) f=110.12 freq_=109.89
+[ana] -> peak=218(0.999) f=110.21 freq_=110.07
+[ana] -> peak=218(1.000) f=109.96 freq_=110.18
+[ana] -> peak=218(1.000) f=109.97 freq_=110.01
+FAIL   first note 110 held 1 s            trk   109.98(-0.02%) modelPk   140.00(+27.27%) outPk   112.00(+1.82%) compG +6.51 dB enG +6.27 dB eng 1.000
+[ana] -> peak=109(0.852) f=219.39 freq_=109.98
+[ana] -> peak=109(1.000) f=219.83 freq_=219.39
+[ana] -> peak=109(1.000) f=220.03 freq_=219.73
+[ana] -> peak=109(1.000) f=220.00 freq_=219.97
+[ana] -> peak=109(1.000) f=220.00 freq_=219.99
+[ana] -> peak=109(1.000) f=220.03 freq_=220.00
+[ana] -> peak=109(1.000) f=219.83 freq_=220.02
+[ana] -> peak=109(1.000) f=220.03 freq_=219.87
+[ana] -> peak=109(1.000) f=220.00 freq_=220.00
+[ana] -> peak=109(1.000) f=220.00 freq_=220.00
+[ana] -> peak=109(1.000) f=220.03 freq_=220.00
+FAIL   note-change -> 220 held 1 s        trk   220.02(+0.01%) modelPk   234.00(+6.36%) outPk   220.00(+0.00%) compG +6.05 dB enG +5.75 dB eng 1.000
+[ana] -> peak=77(1.000) f=311.14 freq_=202.42
+[ana] -> peak=77(1.000) f=311.12 freq_=311.14
+[ana] -> peak=77(1.000) f=311.10 freq_=311.12
+[ana] -> peak=77(1.000) f=311.07 freq_=311.10
+[ana] -> peak=77(1.000) f=311.05 freq_=311.08
+[ana] -> peak=77(1.000) f=311.03 freq_=311.06
+[ana] -> peak=77(1.000) f=311.01 freq_=311.04
+[ana] -> peak=77(1.000) f=310.99 freq_=311.02
+[ana] -> peak=77(1.000) f=310.97 freq_=310.99
+[ana] -> peak=77(1.000) f=310.95 freq_=310.97
+FAIL   note-change -> 311 held 1 s        trk   310.95(-0.01%) modelPk   328.00(+5.47%) outPk   312.00(+0.32%) compG +6.05 dB enG +5.75 dB eng 1.000
+[ana] -> peak=55(0.998) f=439.81 freq_=286.08
+[ana] -> peak=55(0.998) f=439.80 freq_=439.81
+[ana] -> peak=55(0.998) f=440.03 freq_=439.80
+[ana] -> peak=55(0.998) f=440.22 freq_=439.98
+[ana] -> peak=55(0.998) f=440.02 freq_=440.17
+[ana] -> peak=55(0.998) f=439.81 freq_=440.06
+[ana] -> peak=55(0.998) f=439.80 freq_=439.86
+[ana] -> peak=55(0.998) f=440.03 freq_=439.82
+[ana] -> peak=55(0.998) f=440.22 freq_=439.98
+[ana] -> peak=55(0.998) f=440.02 freq_=440.17
+FAIL   note-change -> 440 held 1 s        trk   440.06(+0.01%) modelPk   422.00(-4.09%) outPk   440.00(+0.00%) compG +6.04 dB enG +5.74 dB eng 1.000
+[ana] -> peak=34(0.997) f=698.48 freq_=404.85
+[ana] -> peak=34(0.997) f=698.30 freq_=698.48
+[ana] -> peak=34(0.997) f=698.34 freq_=698.34
+[ana] -> peak=34(0.997) f=698.56 freq_=698.34
+[ana] -> peak=34(0.997) f=698.58 freq_=698.51
+[ana] -> peak=34(0.997) f=698.49 freq_=698.56
+[ana] -> peak=34(0.997) f=698.60 freq_=698.51
+[ana] -> peak=34(0.997) f=698.53 freq_=698.58
+[ana] -> peak=34(0.997) f=698.33 freq_=698.54
+[ana] -> peak=34(0.997) f=698.31 freq_=698.37
+ok     note-change -> 698 held 1 s        trk   698.33(-0.02%) modelPk   702.00(+0.51%) outPk   700.00(+0.22%) compG +6.00 dB enG +5.70 dB eng 1.000
+[ana] -> peak=33(0.949) f=716.59 freq_=698.33
+[ana] -> peak=32(0.995) f=740.03 freq_=712.51
+[ana] -> peak=32(0.996) f=740.19 freq_=733.89
+[ana] -> peak=32(0.995) f=740.02 freq_=738.78
+[ana] -> peak=32(0.995) f=739.96 freq_=739.74
+[ana] -> peak=32(0.995) f=739.89 freq_=739.91
+[ana] -> peak=32(0.995) f=740.03 freq_=739.89
+[ana] -> peak=32(0.996) f=740.18 freq_=740.00
+[ana] -> peak=32(0.995) f=740.02 freq_=740.14
+[ana] -> peak=32(0.995) f=739.97 freq_=740.04
+[ana] -> peak=32(0.995) f=739.90 freq_=739.99
+ok     note-change -> 739 held 1 s        trk   739.92(-0.01%) modelPk   750.00(+1.35%) outPk   740.00(+0.00%) compG +6.01 dB enG +5.70 dB eng 1.000
+[ana] -> peak=32(0.980) f=754.71 freq_=739.92
+[ana] -> peak=31(0.996) f=783.74 freq_=751.41
+[ana] -> peak=31(0.996) f=783.75 freq_=776.53
+[ana] -> peak=31(0.996) f=783.98 freq_=782.14
+[ana] -> peak=31(0.996) f=784.07 freq_=783.57
+[ana] -> peak=31(0.996) f=784.01 freq_=783.96
+[ana] -> peak=31(0.996) f=784.14 freq_=784.00
+[ana] -> peak=31(0.996) f=784.02 freq_=784.11
+[ana] -> peak=31(0.996) f=783.92 freq_=784.04
+[ana] -> peak=31(0.996) f=783.87 freq_=783.95
+[ana] -> peak=31(0.996) f=783.79 freq_=783.89
+ok     note-change -> 783 held 1 s        trk   783.81(-0.02%) modelPk   796.00(+1.53%) outPk   784.00(+0.00%) compG +6.01 dB enG +5.71 dB eng 1.000
+[ana] -> peak=24(1.000) f=999.77 freq_=721.10
+[ana] -> peak=24(1.000) f=999.77 freq_=937.59
+[ana] -> peak=24(1.000) f=999.77 freq_=985.90
+[ana] -> peak=24(1.000) f=999.77 freq_=996.67
+[ana] -> peak=24(1.000) f=999.77 freq_=999.08
+[ana] -> peak=24(1.000) f=999.77 freq_=999.62
+[ana] -> peak=24(1.000) f=999.77 freq_=999.74
+[ana] -> peak=24(1.000) f=999.77 freq_=999.76
+[ana] -> peak=24(1.000) f=999.77 freq_=999.77
+[ana] -> peak=24(1.000) f=999.77 freq_=999.77
+ok     note-change -> 1000 held 1 s       trk   999.77(-0.02%) modelPk   986.00(-1.40%) outPk  1000.00(+0.00%) compG +6.01 dB enG +5.70 dB eng 1.000
+[ana] -> peak=24(0.990) f=999.82 freq_=999.77
+[ana] -> peak=8(1.000) f=3007.21 freq_=999.81
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+[ana] -> peak=8(1.000) f=3007.21 freq_=3007.21
+ok     note-change -> 3000 held 1 s       trk  3007.21(+0.24%) modelPk  3000.00(+0.00%) outPk  3000.00(+0.00%) compG +6.00 dB enG +5.70 dB eng 1.000
+-- top-of-range tones, tol 1% --
+[ana] -> peak=7(0.983) f=3519.51 freq_=3007.21
+[ana] -> peak=7(0.982) f=3519.59 freq_=3405.20
+[ana] -> peak=7(0.983) f=3519.44 freq_=3494.07
+[ana] -> peak=7(0.982) f=3519.64 freq_=3513.78
+[ana] -> peak=7(0.982) f=3519.54 freq_=3518.33
+[ana] -> peak=7(0.983) f=3519.51 freq_=3519.27
+[ana] -> peak=7(0.982) f=3519.59 freq_=3519.46
+[ana] -> peak=7(0.983) f=3519.44 freq_=3519.56
+[ana] -> peak=7(0.982) f=3519.64 freq_=3519.47
+[ana] -> peak=7(0.982) f=3519.54 freq_=3519.60
+[ana] -> peak=7(0.983) f=3519.51 freq_=3519.56
+ok     note-change -> 3520 held 1 s       trk  3519.52(-0.01%) modelPk  3516.00(-0.11%) outPk  3520.00(+0.00%) compG +6.00 dB enG +5.70 dB eng 1.000
+[ana] -> peak=6(0.950) f=3903.89 freq_=3519.52
+[ana] -> peak=6(0.985) f=3900.72 freq_=3818.13
+[ana] -> peak=6(0.985) f=3900.72 freq_=3882.29
+[ana] -> peak=6(0.985) f=3900.72 freq_=3896.61
+[ana] -> peak=6(0.985) f=3900.72 freq_=3899.81
+[ana] -> peak=6(0.985) f=3900.72 freq_=3900.52
+[ana] -> peak=6(0.985) f=3900.72 freq_=3900.68
+[ana] -> peak=6(0.985) f=3900.72 freq_=3900.71
+[ana] -> peak=6(0.985) f=3900.72 freq_=3900.72
+[ana] -> peak=6(0.985) f=3900.72 freq_=3900.72
+[ana] -> peak=6(0.985) f=3900.72 freq_=3900.72
+ok     note-change -> 3900 held 1 s       trk  3900.72(+0.02%) modelPk  3890.00(-0.26%) outPk  3900.00(+0.00%) compG +6.00 dB enG +5.70 dB eng 1.000
+PROBE-B-FAILS=4

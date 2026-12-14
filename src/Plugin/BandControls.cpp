@@ -108,6 +108,7 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     dynButton.setButtonText("Dynamic");
     dynButton.setToggleState(false, dontSendNotification);
     deleteButton.setButtonText("Delete band");
+    deleteButton.setColour(TextButton::textColourOffId, Colour(eqxui::onErrorContainer));
 
     // OWNER DIRECTIVE 2026-11-02: the dock/float detach glyph was removed from
     // the product UI — the menu is bottom-docked (Editor::resized) and never
@@ -198,7 +199,8 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     typeBox.onChange = [this] { setParam(proc, band, "type", double(typeBox.getSelectedId() - 1));
                                updateGroupStates(); };   // U4/R4: slope/asym-gate groups follow the type
     modeBox.onChange = [this] { setParam(proc, band, "mode", double(modeBox.getSelectedId() - 1)); };
-    shapeBox.onChange = [this] { setParam(proc, band, "bellshape", double(shapeBox.getSelectedId() - 1)); };
+    shapeBox.onChange = [this] { setParam(proc, band, "bellshape", double(shapeBox.getSelectedId() - 1));
+                                 updateGroupStates(); };
     trackBox.onChange = [this] { setParam(proc, band, "track", double(trackBox.getSelectedId() - 1)); };
     gateBox.onChange = [this] { setParam(proc, band, "gate", double(gateBox.getSelectedId() - 1)); };
     srcBox.onChange = [this] { setParam(proc, band, "sc", double(srcBox.getSelectedId() - 1)); };
@@ -283,22 +285,19 @@ void BandControls::syncFromParams() {
     // mismatches the dial's current mapping: on any clamping event the window lands
     // within one 20 Hz sync (self-heals after an out-of-window drag).
     double qLo = 0.05, qHi = 36.0;
-    if (int(rawParam(proc, band, "type")) == 10) {      // BandType::AsymBell
+    const int rawType = int(rawParam(proc, band, "type"));
+    const int rawShape = int(rawParam(proc, band, "bellshape"));
+    const int effectiveType = (rawType == int(eqx::BandType::Bell) && rawShape == 1)
+                            ? int(eqx::BandType::AsymBell) : rawType;
+    if (effectiveType == int(eqx::BandType::AsymBell)) {
         const double qFs = proc.getSampleRateHz();
         const double qf  = rawParam(proc, band, "freq");
         qLo = eqx::qWindowLo(qf, qFs);
         qHi = eqx::qWindowHi(qf, qFs);
     }
-    {
-        const double qRaw  = rawParam(proc, band, "q");
-        const double qWant = std::clamp(qRaw, qLo, qHi);
-        // UX2e TP7 perf: compare the dial's NORM (exact for the log mapping)
-        // instead of value()'s pow round-trip — a steady tick must be a pure
-        // no-op, never a 1e-6 drift that re-ranges (and repaints) the dial.
-        const double wantNorm = std::log(qWant / qLo) / std::log(qHi / qLo);
-        if (std::abs(qDial.normValue() - wantNorm) > 1e-12) {   // dial spans another window
-            qDial.setRange(qLo, qHi, std::sqrt(qLo * qHi), true, 110);
-        }
+    if (std::abs(qDial.lo_ - qLo) > 1e-9 || std::abs(qDial.hi_ - qHi) > 1e-9) {
+        const double qDef = (qLo <= 1.0 && 1.0 <= qHi) ? 1.0 : std::sqrt(qLo * qHi);
+        qDial.setRange(qLo, qHi, qDef, true, 110);
     }
     syncDial(qDial, "q", String(rawParam(proc, band, "q"), 2));
     syncDial(slopeDial, "slope", String(rawParam(proc, band, "slope"), 0));
@@ -342,7 +341,11 @@ void BandControls::timerCallback() {
 // keep their fixed positions and stay visible (dimmed ≠ hidden), and no
 // parameter is ever read-modified or written here.
 void BandControls::updateGroupStates() {
-    const int    type = int(rawParam(proc, band, "type"));
+    const int    rawType = int(rawParam(proc, band, "type"));
+    const int    bellShape = int(rawParam(proc, band, "bellshape"));
+    // Match EquinoxProcessor::drainParams and EQDisplay: Bell + Asymmetric -> AsymBell.
+    const int    type = (rawType == int(eqx::BandType::Bell) && bellShape == 1)
+                      ? int(eqx::BandType::AsymBell) : rawType;
     const bool   dyn  = rawParam(proc, band, "dyn") > 0.5;
     const double slope = rawParam(proc, band, "slope");
 
@@ -474,7 +477,7 @@ String BandControls::reasonForVeiledDial(ControlGroup g, int type, bool dyn, dou
 // Canonical 27-row lookup keyed by the frozen display name the row carries
 // (copy-matrix table order): Q 1-6, Slope 7-12, Frequency 13-14, Gain 15-20,
 // Asymmetry 21, Gate Range 22, Threshold/Range/Attack/Release/Peak-RMS 23-27.
-String BandControls::veilReasonForParam(const String& param, ControlGroup g, int type, bool dyn, double slope) {
+String BandControls::veilReasonForParam(const String& param, ControlGroup /*g*/, int type, bool dyn, double slope) {
     (void) slope;   // Q rows 1-4 exist only at the 6 dB/oct veil; reachability
                     // is guaranteed by the same typeUses* inputs that veil the
                     // cell — the copy never contradicts the veil (AC-V2/DR5).
@@ -636,7 +639,7 @@ String BandControls::selectorTooltipText() const {
 // flipped between consecutive updateGroupStates derivations on the SAME shown
 // band with unchanged type AND unchanged Dynamic (the only remaining input is
 // a slope write); both directions arm. Type swaps and dyn-toggles never arm.
-void BandControls::updateCoupling(unsigned prev, int prevType, unsigned now, int nowType, double slope) {
+void BandControls::updateCoupling(unsigned prev, int prevType, unsigned now, int nowType, double /*slope*/) {
     if (prevType < 0)
         return;                                      // panel's first sync never arms
     if (prevType != nowType)
@@ -729,7 +732,7 @@ void BandControls::paintOverChildren(Graphics& g) {
     g.setColour(ink.withAlpha(a));
     g.drawRoundedRectangle (float (r.getX()) + 0.5f, float (r.getY()) + 0.5f,
                             float (r.getWidth()) - 1.0f, float (r.getHeight()) - 1.0f,
-                            10.0f, 1.0f);           // same rounded cell geometry as its Dial
+                            eqxui::kRadiusMedium, 1.0f);           // M3 medium container radius
 }
 
 Component* BandControls::veilForDial(const Dial* d) const {
@@ -760,11 +763,11 @@ void BandControls::paint(Graphics& g) {
     const auto r = getLocalBounds().toFloat();
 
     g.setColour(Colour(eqxui::surfacePanel));
-    g.fillRoundedRectangle(r, 10.0f);
-    g.setColour(Colour(eqxui::borderHairline));            // neutral hairline (unslop: replaces the hue border)
-    g.drawRoundedRectangle(r.reduced(0.5f), 10.0f, 1.0f);
-    g.setColour(accent.withAlpha(0.9f));                   // left hue filament: the signature detail
-    g.fillRoundedRectangle(5.0f, 12.0f, 3.0f, r.getHeight() - 24.0f, 1.5f);
+    g.fillRoundedRectangle(r, eqxui::kRadiusLarge);
+    g.setColour(Colour(eqxui::borderHairline));
+    g.drawRoundedRectangle(r.reduced(0.5f), eqxui::kRadiusLarge, 1.0f);
+    g.setColour(accent.withAlpha(0.9f));                   // M3 left band-hue accent bar
+    g.fillRoundedRectangle(5.0f, 14.0f, 3.0f, r.getHeight() - 28.0f, 1.5f);
 
     // title strip — quiet: no pill, no wash; the header text carries the band
     g.setColour(Colour(eqxui::textPrimary));
@@ -791,10 +794,10 @@ void BandControls::paint(Graphics& g) {
     // channel (U5 §3.5 content), now carrying the owner's hue rule.
     auto* tp = proc.getAPVTS().getRawParameterValue(EquinoxProcessor::bandParamId(band, "type"));
     const int typeIdx = tp ? int(tp->load()) : 0;
-    g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (11 px floor)
+    g.setFont(eqxui::uiFont(eqxui::kFontFloor + 3.0f));   // 14 px type badge
     g.setColour(accent);
     g.drawText(String(eqx::bandTypeName(static_cast<eqx::BandType>(typeIdx))),
-               397, 4, 240, 16, Justification::centredLeft);
+               397, 3, 240, 18, Justification::centredLeft);
 
     // zone separator under the ComboBox/TextButton row (border.hairline token —
     // reads as grouped sections, the modern "card" rhythm)
@@ -806,7 +809,7 @@ void BandControls::paint(Graphics& g) {
     // row 0 = big frequency dial + small dials, row 1 = small dials)
     // U4/R4: a label whose group is currently inapplicable uses the text.dim
     // token (#6B7480) — dimmed but NEVER hidden (layout memory survives).
-    g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (U6/R9 11 px floor)
+    g.setFont(eqxui::uiFont(eqxui::kFontFloor + 5.0f));   // 16 px dial labels (+5 px readability)
     struct Cell { const char* label; int col, row; unsigned group; };
     const Cell cells[] = {
         { "Frequency (Hz)", 0, 0, kGroupFreq }, { "Gain (dB)", 1, 0, kGroupGain }, { "Q", 2, 0, kGroupQ }, { "Slope (dB/oct)", 3, 0, kGroupSlope },
@@ -817,7 +820,7 @@ void BandControls::paint(Graphics& g) {
     const int colW = (getWidth() - 2 * kX0) / 6;   // mirrors resized(): docked panels divide the real width
     for (const auto& c : cells) {
         g.setColour((activeGroups & c.group) ? Colour(kLabelInk) : Colour(kLabelInkDim));
-        g.drawText(c.label, kX0 + c.col * colW, kGridTop + c.row * kRowPitch, colW - 8, kLabelH,
+        g.drawText(c.label, kX0 + c.col * colW, kGridTop + c.row * kRowPitch - 6, colW - 8, kLabelH + 6,
                    Justification::centredLeft, false);
     }
 

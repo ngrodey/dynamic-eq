@@ -3,10 +3,6 @@
 #include <cmath>
 #include <utility>
 #include <vector>
-#ifdef PT_DEBUG
-#include <cstdio>
-#include <cstdlib>
-#endif
 
 namespace eqx {
 
@@ -35,6 +31,8 @@ public:
         history_.assign(static_cast<size_t>(frameSize_ * 2), 0.0);
         rawSize_ = frameSize_ * 2;   // raw-rate ring (4320 @48k): covers >=30 periods
         raw_.assign(static_cast<size_t>(rawSize_), 0.0);
+        armA_.assign(static_cast<size_t>(rawSize_), 0.0);
+        armPSq_.assign(static_cast<size_t>(rawSize_), 0.0);
         frameBuf_.assign(static_cast<size_t>(frameSize_), 0.0);
         ac_.assign(static_cast<size_t>(frameSize_), 0.0);
         reset();
@@ -80,12 +78,6 @@ public:
     bool voiced() const { return freq_ > 0.0; }
 
 private:
-#ifdef PT_DEBUG
-    static int debugLevel() {
-        static int lvl = [] { const char* d = getenv("PT_DEBUG"); return d ? d[0] : 0; }();
-        return lvl;
-    }
-#endif
     void analyseFrame() {
         // newest frame at history index (writePos_-1), oldest at writePos_
         const int N = frameSize_;
@@ -106,16 +98,11 @@ private:
             heldFrames_ = 0;
         }
         lastFrameRms_ = rms;
-#ifdef PT_DEBUG
-        if (const char* d = getenv("PT_DEBUG")) { printf("[ana] rms=%.4f held=%d", rms, heldFrames_);
-            if (d[0]=='2') { int n=std::min(N,48); for(int i=0;i<n;++i) printf(" %.3f", frameBuf_[i]); }
-            printf("\n"); }
-#endif
-        if (rms < gate_ || heldFrames_ > bigHold_) { decayTo(0.0); return; }
+        if (rms < gate_ || heldFrames_ > bigHold_) { decayToZero(); return; }
 
         int minLag = std::max(2, static_cast<int>(downsampleRate_ / maxHz_ + 0.5));
         int maxLag = std::min(N - 2, static_cast<int>(downsampleRate_ / minHz_ + 0.5));
-        if (maxLag <= minLag) { decayTo(0.0); return; }
+        if (maxLag <= minLag) { decayToZero(); return; }
         // CPU guard: while a reliable pitch is held, only the lag span covering
         // about two octaves around the held period is scanned (1/8..8x the period).
         // If that scan finds nothing trustworthy the frame falls back to a full
@@ -135,7 +122,7 @@ private:
         // reliability floor and biases octave comparisons.
         double r0 = 0.0;
         for (int i = 0; i < N; ++i) r0 += frameBuf_[static_cast<size_t>(i)] * frameBuf_[static_cast<size_t>(i)];
-        if (r0 <= 1e-12) { decayTo(0.0); return; }
+        if (r0 <= 1e-12) { decayToZero(); return; }
         // Compute one lag below minLag too: the minLag boundary-peak test and
         // the parabolic/fold refinements read ac[minLag-1], and a stale entry
         // from the previous frame (different lag window) would poison them.
@@ -198,28 +185,7 @@ private:
         if (peak < 0 && maxLag > minLag && ascMin) {
             peak = minLag; peakVal = ac_[static_cast<size_t>(minLag)];
         }
-#ifdef PT_DEBUG
-        if (debugLevel() >= '3') {
-            printf("[cand] win %d..%d%s", minLag, maxLag, trackMode ? " track" : "");
-            if (ascMin && ac_[static_cast<size_t>(minLag)] > ac_[static_cast<size_t>(minLag - 1)])
-                printf(" L%d(%.3f*)", minLag, ac_[static_cast<size_t>(minLag)]);
-            double bp = 0.0; int shown = 0;
-            for (int lag = minLag + 1; lag < maxLag; ++lag) {
-                double a = ac_[static_cast<size_t>(lag - 1)], b = ac_[static_cast<size_t>(lag)], c = ac_[static_cast<size_t>(lag + 1)];
-                if (b > a && b >= c) {
-                    if (b > bp) bp = b;
-                    if (b > 0.25 && shown < 12) { printf(" L%d(%.3f)", lag, b); ++shown; }
-                }
-            }
-            printf(" best=%.3f pick=%d(%.3f)\n", bp, peak, peakVal);
-        }
-#endif
-        if (peak < 0) {
-#ifdef PT_DEBUG
-            if (debugLevel() >= '3') printf("[ana] -> DECAY peak<0\n");
-#endif
-            decayTo(0.0); return;
-        }
+        if (peak < 0) { decayToZero(); return; }
         // Reliability floor is enforced AFTER the raw refinement below. At the
         // top of the pitch range the coarse 24 kHz lag grid cannot self-correlate
         // a fractional-sample period across 12 harmonics (a perfect 740 Hz saw
@@ -284,8 +250,8 @@ private:
                 const double wa2 = -phi * (phi + 1.0) * (phi - 2.0) / 2.0;
                 const double wa3 = phi * (phi + 1.0) * (phi - 1.0) / 6.0;
                 const int hiA = W - 3;                 // last i where arm A fits
-                std::vector<double> armA(static_cast<size_t>(hiA));
-                std::vector<double> armPSq(static_cast<size_t>(hiA));  // prefix sums of A^2
+                auto& armA = armA_;
+                auto& armPSq = armPSq_;
                 double armEnergy = 0.0;
                 for (int i = 1; i < hiA; ++i) {
                     const double a = wa0 * raw_[static_cast<size_t>((base + i - 1) % rawSize_)]
@@ -351,33 +317,21 @@ private:
                         auto full = rawScan(cand, 0.0, false);
                         if (full.second < reliabilityFloor_) continue;
                         chosen = cand; fChosen = full.first; rChosen = full.second;
-#ifdef PT_DEBUG
-                        if (debugLevel() >= '3') printf("[descend] k=%d lag=%d r=%.3f\n", k, cand, full.second);
-#endif
                     }
                 }
                 peak = chosen; fRefined = fChosen; rawTrust = rChosen;
             }
         }
         if (peakVal < reliabilityFloor_ && rawTrust < reliabilityFloor_) {
-#ifdef PT_DEBUG
-            if (debugLevel() >= '3') printf("[ana] -> DECAY untrusted coarse=%.3f raw=%.3f\n", peakVal, rawTrust);
-#endif
-            decayTo(0.0); return;
+            decayToZero(); return;
         }
         double f = (rawTrust >= reliabilityFloor_) ? fRefined : fCoarse;
         if (f < minHz_ || f > maxHz_) {
-#ifdef PT_DEBUG
-            if (debugLevel() >= '3') printf("[ana] -> DECAY fringe f=%.1f\n", f);
-#endif
-            decayTo(0.0); return;
+            decayToZero(); return;
         }
 
         heldFrames_ = 0;
         clarity_ = std::max(peakVal, rawTrust);
-#ifdef PT_DEBUG
-        printf("[ana] -> peak=%d(%.3f) f=%.2f freq_=%.2f\n", peak, peakVal, f, freq_);
-#endif
         if (freq_ <= 0.0) { freq_ = f; return; }
         // Relock snap. A trusted frame (peakVal or the raw-correlation trust
         // >= reliabilityFloor_, enforced above) that disagrees with the held
@@ -397,7 +351,7 @@ private:
         freq_ += alpha * (f - freq_);
     }
 
-    void decayTo(double target) {
+    void decayToZero() {
         if (freq_ <= 0.0) return;
         freq_ *= 0.92;                       // glide toward zero through gaps
         if (freq_ < minHz_ * 0.5) freq_ = 0.0;
@@ -411,7 +365,7 @@ private:
     double freq_ = 0.0, clarity_ = 0.0, accum_ = 0.0;
     double lastFrameRms_ = 0.0;           // previous analysed frame energy (attack detection)
     int heldFrames_ = 0, bigHold_ = 12;     // frames of silence before dropping
-    std::vector<double> history_, frameBuf_, ac_, raw_;
+    std::vector<double> history_, frameBuf_, ac_, raw_, armA_, armPSq_;
     int rawPos_ = 0, rawSize_ = 0;
 };
 

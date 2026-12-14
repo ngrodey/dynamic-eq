@@ -1,0 +1,1296 @@
+MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+
+  Checking File Globs
+  1>Checking Build System
+  Generating equinox-dpeq-plugin_artefacts/JuceLibraryCode/equinox-dpeq-plugin_resources.rc
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  equinox-dpeq-plugin_rc_lib.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin_rc_lib.dir\Release\equinox-dpeq-plugin_rc_lib.lib
+  Building VST3 manifest helper for equinox-dpeq-plugin
+  -- Selecting Windows SDK version 10.0.22000.0 to target Windows 10.0.26300.
+  -- The CXX compiler identification is MSVC 19.35.32217.1
+  -- Detecting CXX compiler ABI info
+  -- Detecting CXX compiler ABI info - done
+  -- Check for working CXX compiler: C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.35.32215/bin/Hostx64/x64/cl.exe - skipped
+  -- Detecting CXX compile features
+  -- Detecting CXX compile features - done
+  -- Configuring done (2.6s)
+  -- Generating done (0.0s)
+  -- Build files have been written to: H:/AI Projects/equinox-dpeq/build-v4-release/vst3_helpers/equinox-dpeq-plugin
+  MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+  
+    1>Checking Build System
+    Building Custom Rule H:/AI Projects/equinox-dpeq/build-v4-release/_deps/juce-src/extras/Build/CMake/juce_vst3_helper/CMakeLists.txt
+    juce_VST3ManifestHelper.cpp
+    vst3_helper.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\vst3_helpers\equinox-dpeq-plugin\vst3_helper.exe
+    Building Custom Rule H:/AI Projects/equinox-dpeq/build-v4-release/_deps/juce-src/extras/Build/CMake/juce_vst3_helper/CMakeLists.txt
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  EquinoxProcessor.cpp
+  EQDisplay.cpp
+  Editor.cpp
+  Dial.cpp
+  BandControls.cpp
+  BandTabStrip.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z1' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(43,36): warning C4458: declaration of 'z2' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\PitchTracker.h(400,25): warning C4100: 'target': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\SpectralEngine.h(431,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z1' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(43,36): warning C4458: declaration of 'z2' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z1' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandTabStrip.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandTabStrip.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\PitchTracker.h(400,25): warning C4100: 'target': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(43,36): warning C4458: declaration of 'z2' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandTabStrip.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandTabStrip.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\PitchTracker.h(400,25): warning C4100: 'target': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandTabStrip.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.h(265,54): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\SpectralEngine.h(431,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\SpectralEngine.h(431,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandTabStrip.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.h(265,54): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp(123,43): warning C4244: 'initializing': conversion from 'juce::juce_wchar' to 'char', possible loss of data [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.h(265,54): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandTabStrip.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z1' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\Editor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.cpp(793,21): warning C4189: 'ny': local variable is initialized but not referenced [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\Editor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(43,36): warning C4458: declaration of 'z2' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\Editor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\Editor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\EquinoxProcessor.cpp(301,78): warning C4100: 'numChans': unreferenced formal parameter [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\PitchTracker.h(400,25): warning C4100: 'target': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\Editor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\SpectralEngine.h(431,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\Editor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(42,36): warning C4458: declaration of 'z1' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,12): message : see declaration of 'eqx::Biquad::z1' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(43,36): warning C4458: declaration of 'z2' hides class member (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\Biquad.h(25,20): message : see declaration of 'eqx::Biquad::z2' (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\PitchTracker.h(400,25): warning C4100: 'target': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.h(265,54): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\Editor.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\DSP\SpectralEngine.h(431,58): warning C4100: 'scR': unreferenced formal parameter (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\EQDisplay.h(265,54): warning C4996: 'getenv': This function or variable may be unsafe. Consider using _dupenv_s instead. To disable deprecation, use _CRT_SECURE_NO_WARNINGS. See online help for details. (compiling source file H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp) [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp(477,75): warning C4100: 'g': unreferenced formal parameter [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+H:\AI Projects\equinox-dpeq\src\Plugin\BandControls.cpp(639,98): warning C4100: 'slope': unreferenced formal parameter [H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin.vcxproj]
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  equinox-dpeq-plugin.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin_artefacts\Release\equinox-dpeq-plugin_SharedCode.lib
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  juce_audio_plugin_client_AAX.cpp
+  juce_audio_plugin_client_AAX_utils.cpp
+  juce_audio_plugin_client_ARA.cpp
+  juce_audio_plugin_client_LV2.cpp
+  juce_audio_plugin_client_Standalone.cpp
+  juce_audio_plugin_client_Unity.cpp
+  juce_audio_plugin_client_VST2.cpp
+  juce_audio_plugin_client_VST3.cpp
+  Generating Code...
+     Creating library H:/AI Projects/equinox-dpeq/build-v4-release/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.lib and object H:/AI Projects/equinox-dpeq/build-v4-release/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.exp
+  Generating code
+  Finished generating code
+  equinox-dpeq-plugin_VST3.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\equinox-dpeq-plugin_artefacts\Release\VST3\equinox-dpeq-plugin.vst3\Contents\x86_64-win\equinox-dpeq-plugin.vst3
+  removing moduleinfo.json
+  creating H:/AI Projects/equinox-dpeq/build-v4-release/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3/Contents/Resources/moduleinfo.json
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  ag_drag_probe.cpp
+  eqx-ag-drag-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-ag-drag-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  AnalyzerTests.cpp
+  eqx-analyzer-tests.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-analyzer-tests.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c1b_slot_parity_probe.cpp
+  LINK : /LTCG specified but no code generation required; remove /LTCG from the link command line to improve linker performance
+  eqx-c1b-slot-parity.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c1b-slot-parity.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c1b_tp7_paint_ab.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c1b-tp7-ab.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c1b-tp7-ab.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c1b_tp7_paint_ab.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c1b-tp7-ab-lag.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c1b-tp7-ab-lag.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c1b_tp7_cost_probe.cpp
+  LINK : /LTCG specified but no code generation required; remove /LTCG from the link command line to improve linker performance
+  eqx-c1b-tp7-cost.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c1b-tp7-cost.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2b_geom_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  LINK : /LTCG specified but no code generation required; remove /LTCG from the link command line to improve linker performance
+  eqx-c2b-geom-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2b-geom-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2b_ink_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  LINK : /LTCG specified but no code generation required; remove /LTCG from the link command line to improve linker performance
+  eqx-c2b-ink-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2b-ink-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2b_truth_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c2b-paint-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2b-paint-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2c_fin_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c2c-fin-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2c-fin-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2c_ink_probe2.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  LINK : /LTCG specified but no code generation required; remove /LTCG from the link command line to improve linker performance
+  eqx-c2c-ink-probe2.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2c-ink-probe2.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2c_ink_probe3.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c2c-ink-probe3.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2c-ink-probe3.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2c_ink_probe4.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c2c-ink-probe4.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2c-ink-probe4.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2c_paint_truth_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c2c-paint-truth.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2c-paint-truth.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2d_ring_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c2d-ring-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2d-ring-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _c2d_tp2_ring_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-c2d-tp2-ring-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-c2d-tp2-ring-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  canvas_write_parity_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-cd-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-cd-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  D1ReproProbe.cpp
+  eqx-d1-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-d1-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  display_truth_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-display-truth-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-display-truth-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  gui_evidence_harness.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-gui-tests.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-gui-tests.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  notch_snap_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-notch-snap-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-notch-snap-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  ProcessorTests.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-processor-tests.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-processor-tests.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  shelf_q_probe.cpp
+  eqx-shelf-q-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-shelf-q-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  SpectralProbe.cpp
+  eqx-spectral-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-spectral-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  FilterTests.cpp
+  eqx-tests.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-tests.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  tether_calib_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  LINK : /LTCG specified but no code generation required; remove /LTCG from the link command line to improve linker performance
+  eqx-tether-calib.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-tether-calib.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  tp1_calib_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-tp1-calib.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-tp1-calib.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  track_combo_veil_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-track-combo-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-track-combo-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  u2_panel_drag_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u2-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-u2-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  u2b_detach_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u2b-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-u2b-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  u3_synthetic_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u3-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-u3-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  u3b_gesture_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u3b-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-u3b-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  u4_context_groups_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u4-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-u4-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  u5_selection_sync_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-u5-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-u5-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _unslop_dbg_sampler.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-unslop-dbg.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-unslop-dbg.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+  _ux2d_tp7_repaint_probe.cpp
+  juce_audio_processors.cpp
+  juce_gui_extra.cpp
+  juce_gui_basics.cpp
+  juce_gui_basics_2.cpp
+  juce_gui_basics_3.cpp
+  juce_gui_basics_4.cpp
+  juce_gui_basics_5.cpp
+  juce_graphics.cpp
+  juce_graphics_Harfbuzz.cpp
+  juce_events.cpp
+  juce_core.cpp
+  juce_core_CompilationTime.cpp
+  juce_data_structures.cpp
+  juce_audio_processors_headless.cpp
+  juce_audio_processors_headless_ara.cpp
+  juce_audio_processors_headless_lv2_libs.cpp
+  juce_audio_basics.cpp
+  Generating Code...
+  juce_graphics_Sheenbidi.c
+  juce_graphics_libjpg_1.c
+  juce_graphics_libjpg_2.c
+  juce_graphics_libjpg_3.c
+  juce_graphics_libpng.c
+  juce_graphics_libwebp_dec.c
+  juce_graphics_libwebp_dsp_dec.c
+  juce_graphics_libwebp_dsp_dec_avx2.c
+  juce_graphics_libwebp_dsp_dec_sse41.c
+  juce_graphics_libwebp_dsp_enc.c
+  juce_graphics_libwebp_dsp_enc_avx2.c
+  juce_graphics_libwebp_dsp_enc_sse41.c
+  juce_graphics_libwebp_enc.c
+  juce_graphics_libwebp_sharpyuv.c
+  juce_graphics_libwebp_utils.c
+  juce_graphics_lunasvg.c
+  juce_core_zlib.c
+  Generating Code...
+  Generating code
+  Finished generating code
+  eqx-ux2d-repaint-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-v4-release\Release\eqx-ux2d-repaint-probe.exe
+  Building Custom Rule H:/AI Projects/equinox-dpeq/CMakeLists.txt
+BUILD_EXIT=0

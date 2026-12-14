@@ -1,0 +1,76 @@
+== validation: sim reproduces measured detector A values (battery dump precision) ==
+  max |sim A - committed dump A| = 0.0005 (quantisation of 8-bit RGB)
+  mid composite A: on=0.508 off=0.508 (committed 0.508)
+
+== validation: ring-ink inversion (measured-off -> glow-only) ==
+  ring-over-glow-only re-composite matches measured-off for all 16 samples: max err 47 RGB unit
+
+== validation: a=8 tether inversion ==
+  tether-on measured S8=(90, 168, 206) -> glow+ring-only base=(114, 159, 184)
+  predicted ring-only-on tether-off S8=(99, 165, 198) vs measured-off (115, 158, 185) (ring ink re-composited)
+
+== counter-scenes: RING rule (tether OFF geometry; a=8 differs on, noted) ==
+  RING-ONLY ghost (tether off)               ring=PASS  hits= 6 misses=10 kept= 6  H..HHHHH........
+  RING-ONLY ghost (tether on = battery state) ring=PASS  hits= 6 misses=10 kept= 6  H..HHHHH........
+  GHOST-ABSENT (glow-only)                   ring=FAIL  hits= 5 misses=11 kept= 6  ...HHHHH........
+  SOLID-DISC alpha=0.15                      ring=PASS  hits= 6 misses=10 kept= 6  H..HHHHH........
+  SOLID-DISC alpha=0.25                      ring=PASS  hits= 6 misses=10 kept= 6  H..HHHHH........
+  SOLID-DISC alpha=0.35                      ring=PASS  hits= 6 misses=10 kept= 6  H..HHHHH........
+  SOLID-DISC alpha=0.50                      ring=PASS  hits= 6 misses=10 kept= 6  H..HHHHH........
+  SOLID-DISC alpha=0.75                      ring=PASS  hits= 6 misses=10 kept= 6  H..HHHHH........
+  SOLID-DISC alpha=0.99                      ring=PASS  hits=16 misses= 0 kept=16  HHHHHHHHHHHHHHHH
+
+== counter-scenes: HOLLOW rule at mid pixel (cap candidate 0.60) ==
+  GHOST-ABSENT (glow-only mid)               mid=(38, 82, 116) A=0.508 hollow=PASS
+  SOLID-DISC alpha=0.15                      mid=(43, 96, 132) A=0.585 hollow=PASS
+  SOLID-DISC alpha=0.25                      mid=(46, 105, 143) A=0.631 hollow=FAIL
+  SOLID-DISC alpha=0.35                      mid=(49, 115, 154) A=0.677 hollow=FAIL
+  SOLID-DISC alpha=0.50                      mid=(54, 128, 170) A=0.754 hollow=FAIL
+  SOLID-DISC alpha=0.75                      mid=(62, 152, 197) A=0.877 hollow=FAIL
+  SOLID-DISC alpha=0.99                      mid=(70, 174, 223) A=1.000 hollow=FAIL
+
+== margins ==
+  glow-only mid A = 0.508 (<= cap margin 0.092)
+  disc alpha>=0.25 mid A floor = 0.631 (>= cap margin 0.031)
+
+== inverse-flake check (a=8 off/on vs r9..r11) ==
+  a=8: on CEIL A=1.307 | off CEIL A=1.692
+  a=9: on CEIL A=1.815 | off CEIL A=1.815
+  a=10: on CEIL A=3.244 | off CEIL A=3.244
+  a=11: on CEIL A=3.567 | off CEIL A=3.567
+
+== TP2 instance sanity (from battery diag; pattern unmeasured per-sample) ==
+  latest patrol logs: 'ok TP2 ghost ring >=12/16' -> hits>=12 => hits>=6, kept>=6, misses<=4<=10 => PASS under R4 rule
+
+== measured glow-only (tether-OFF run) sample classifications ==
+  a= 0 rgb=(39, 86, 121) A=0.524 HIT
+  a= 1 rgb=(166, 199, 219) A=2.476 CEIL
+  a= 2 rgb=(146, 185, 209) A=2.168 CEIL
+  a= 3 rgb=(43, 96, 132) A=0.585 HIT
+  a= 4 rgb=(41, 90, 125) A=0.554 HIT
+  a= 5 rgb=(49, 112, 151) A=0.677 HIT
+  a= 6 rgb=(49, 114, 154) A=0.677 HIT
+  a= 7 rgb=(68, 127, 162) A=0.969 HIT
+  a= 8 rgb=(115, 158, 185) A=1.692 CEIL
+  a= 9 rgb=(123, 171, 198) A=1.815 CEIL
+  a=10 rgb=(216, 234, 244) A=3.244 CEIL
+  a=11 rgb=(237, 242, 247) A=3.567 CEIL
+  a=12 rgb=(90, 128, 148) A=1.307 CEIL
+  a=13 rgb=(201, 228, 243) A=3.014 CEIL
+  a=14 rgb=(126, 171, 198) A=1.861 CEIL
+  a=15 rgb=(103, 157, 188) A=1.507 CEIL
+
+== faint-disc boundary scan at mid (exact measured mid backdrop) ==
+  disc alpha=0.10: mid A=0.554 hollow(<= 0.6)=PASS
+  disc alpha=0.15: mid A=0.585 hollow(<= 0.6)=PASS
+  disc alpha=0.18: mid A=0.600 hollow(<= 0.6)=FAIL
+  disc alpha=0.19: mid A=0.600 hollow(<= 0.6)=FAIL
+  disc alpha=0.20: mid A=0.600 hollow(<= 0.6)=FAIL
+  disc alpha=0.22: mid A=0.616 hollow(<= 0.6)=FAIL
+  disc alpha=0.25: mid A=0.631 hollow(<= 0.6)=FAIL
+  disc alpha=0.35: mid A=0.677 hollow(<= 0.6)=FAIL
+
+== inner-region measurement (dist<=4.0 from ghost centre, tether-OFF) ==
+  clean band-hue HIT pixels inside ring inner radius: 33
+  -> an 'inner region must be empty' rule would refute the SHIPPED ring-only scene;
+     hollowness is therefore ruled at the mid pixel only (R4).

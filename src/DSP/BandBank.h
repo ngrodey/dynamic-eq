@@ -258,21 +258,21 @@ inline double bandResponseDb(const BandParams& p, double f, double fs, double e)
         // published taps); this path serves static rows, non-spectral callers
         // and test bookkeeping (ag_drag/FilterTests).
         struct KernelMemo {
-            double freq, asym, gainDb, q, f, fs;
+            double freq, asym, gainDb, q, fs;
             std::vector<std::complex<double>> taps;
         };
         static thread_local std::array<KernelMemo, 16> memo{};
         static thread_local int evict = 0;
         for (auto& m : memo) {
             if (!m.taps.empty() && m.freq == p.freq && m.asym == p.asym &&
-                m.gainDb == p.gainDb && m.q == p.q && m.f == f && m.fs == fs)
+                m.gainDb == p.gainDb && m.q == p.q && m.fs == fs)
                 return evalBandResponseDbTaps(m.taps, f, fs, std::clamp(e, 0.0, 1.0));
         }
         std::vector<std::complex<double>> H;
         buildBandSpectrum(p.freq, p.asym, p.gainDb, p.q, fs, H);
         auto taps = kernelTapsFromSpectrum(H);
         const double v = evalBandResponseDbTaps(taps, f, fs, std::clamp(e, 0.0, 1.0));
-        memo[size_t(evict)] = KernelMemo{ p.freq, p.asym, p.gainDb, p.q, f, fs, std::move(taps) };
+        memo[size_t(evict)] = KernelMemo{ p.freq, p.asym, p.gainDb, p.q, fs, std::move(taps) };
         evict = (evict + 1) % int(memo.size());
         return v;
     }
@@ -703,6 +703,13 @@ public:
             c.gate      = p.gate;
             c.sc        = p.sc;
             spectral_.setBandConfig(i, c);
+        } else {
+            // Switching a band away from AsymBell must disable its spectral
+            // slot so the SpectralEngine does not keep applying a stale bell
+            // or hold the bus on the 768-sample latency path.
+            SpectralEngine::BandCfg off;
+            off.enabled = false;
+            spectral_.setBandConfig(i, off);
         }
         autoGainDirty_ = true;
     }
@@ -774,8 +781,11 @@ public:
         }
 
         // 4. output gain (ramped per sample, FX1) + peak meter
+        const double rampN = kGainRampMs * 1e-3 * fs_;
+        const int rampLimit = std::min(n, static_cast<int>(std::ceil(rampN)));
         for (int i = 0; i < n; ++i) {
-            outGain += outStep;
+            if (i < rampLimit) outGain += outStep;
+            else               outGain = outTarget;
             double l = L[i] * outGain, r = R[i] * outGain;
             L[i] = l; R[i] = r;
             const double a = std::fabs(l), c = std::fabs(r);
@@ -784,7 +794,6 @@ public:
         }
         // FX1: hold the applied gain AT target when the ramp lands inside the
         // block (n >= ramp samples); otherwise carry the partial ramp forward.
-        const double rampN = kGainRampMs * 1e-3 * fs_;
         appliedOutGain_ = static_cast<double>(n) >= rampN ? outTarget : outGain;
         outPeakDb_ = 20.0 * std::log10(peak + 1e-12);
 
@@ -872,10 +881,12 @@ public:
     // Gate scenario: the AG-on drag probe must observe the RAMPED applied gain,
     // not the ideal target, or per-block trim steps would be invisible to it.
     void settleGainRamp(double ms) {
-        if (ms <= 0.0) appliedOutGain_ = gainTargetLin();   // legacy hard settle
-        else           appliedOutGain_ += (gainTargetLin() - appliedOutGain_) *
-                                          (ms * 1e-3 * fs_) / rampSamples();
-        (void)ms;
+        if (ms <= 0.0) {
+            appliedOutGain_ = gainTargetLin();   // legacy hard settle
+        } else {
+            const double frac = std::min(1.0, (ms * 1e-3 * fs_) / rampSamples());
+            appliedOutGain_ += (gainTargetLin() - appliedOutGain_) * frac;
+        }
     }
 
 private:

@@ -72,10 +72,10 @@ void Dial::paint(juce::Graphics& g) {
     juce::Path trackArc, valueArc;
     trackArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0 + halfPi, a1 + halfPi, true);
     valueArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0 + halfPi, av + halfPi, true);
-    g.setColour(juce::Colour(eqxui::borderControl));   // U6/R9 token (was 0xff3d4450): neutral chrome track, not band hue
-    g.strokePath(trackArc, juce::PathStrokeType(2.5f));
+    g.setColour(juce::Colour(eqxui::borderControl));   // M3 outlineVariant track with rounded caps
+    g.strokePath(trackArc, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     g.setColour(colour_);
-    g.strokePath(valueArc, juce::PathStrokeType(3.0f));
+    g.strokePath(valueArc, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     // Value indicator (open UI issue #1 / P-4 fix; C6 anatomy per D2 R2):
     // the old pointer line ran radius-7 -> radius+2, crossing the 2.5/3.0px
     // arcs stroked at radius, and inherited the band palette colour set for
@@ -91,8 +91,8 @@ void Dial::paint(juce::Graphics& g) {
     g.strokePath(valueTick, juce::PathStrokeType(eqxui::kGlyphStroke, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));   // unslop: one glyph stroke (eqxui token; same 2.0 px weight)
     g.fillEllipse(cx - 1.0f, cy - 1.0f, 2.0f, 2.0f);
     // value text under the dial: modern sans + 'tnum' tabular figures, no readout jitter
-    g.setColour(juce::Colour(eqxui::textPrimary));   // U6/R9 token (was 0xffd0d4dc): >=14:1 on panel per review/04-tokens.md
-    g.setFont(eqxui::tabularFont(eqxui::kFontFloor));
-    g.drawText(display_, int(r.getX()), int(cy + radius + 1.0f), int(r.getWidth()), 13,
+    g.setColour(juce::Colour(eqxui::textPrimary));
+    g.setFont(eqxui::tabularFont(eqxui::kFontFloor + 5.0f));   // 16 px dial readout (+5 px readability)
+    g.drawText(display_, int(r.getX()), int(cy + radius - 1.0f), int(r.getWidth()), 17,
                juce::Justification::centred, false);
 }

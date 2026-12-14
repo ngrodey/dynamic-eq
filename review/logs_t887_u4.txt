@@ -1,0 +1,243 @@
+
+[G1 rule matrix]
+ok     typeUsesSlope/isSpectralBellType mirror DSP consumption (idx 0..10)
+ok     veiled dial count (freq gain q slope thr range atk rel mix asym grange) got     11  want     11
+ok     veil mapping: freq->FREQ gain->GAIN q->Q slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM (all 11 dials veiled)
+ok     group mask [bell_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     49  want     49
+ok     dial enabled == applicable in state [bell_static]
+ok     veil visible == group inapplicable in state [bell_static]
+ok     group mask [bell_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     57  want     57
+ok     dial enabled == applicable in state [bell_dynamic]
+ok     veil visible == group inapplicable in state [bell_dynamic]
+ok     group mask [lowcut_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     35  want     35
+ok     dial enabled == applicable in state [lowcut_static]
+ok     veil visible == group inapplicable in state [lowcut_static]
+ok     group mask [lowcut_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     43  want     43
+ok     dial enabled == applicable in state [lowcut_dynamic]
+ok     veil visible == group inapplicable in state [lowcut_dynamic]
+ok     group mask [lowcut_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      3  want      3
+ok     dial enabled == applicable in state [lowcut_static_6oct]
+ok     veil visible == group inapplicable in state [lowcut_static_6oct]
+ok     group mask [lowcut_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     11  want     11
+ok     dial enabled == applicable in state [lowcut_dynamic_6oct]
+ok     veil visible == group inapplicable in state [lowcut_dynamic_6oct]
+ok     group mask [spectral_bell_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     53  want     53
+ok     dial enabled == applicable in state [spectral_bell_static]
+ok     veil visible == group inapplicable in state [spectral_bell_static]
+ok     group mask [spectral_bell_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     61  want     61
+ok     dial enabled == applicable in state [spectral_bell_dynamic]
+ok     veil visible == group inapplicable in state [spectral_bell_dynamic]
+ok     group mask [notch_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [notch_static]
+ok     veil visible == group inapplicable in state [notch_static]
+ok     group mask [lowshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     51  want     51
+ok     dial enabled == applicable in state [lowshelf_static]
+ok     veil visible == group inapplicable in state [lowshelf_static]
+ok     group mask [lowshelf_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     19  want     19
+ok     dial enabled == applicable in state [lowshelf_static_6oct]
+ok     veil visible == group inapplicable in state [lowshelf_static_6oct]
+ok     group mask [lowshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     59  want     59
+ok     dial enabled == applicable in state [lowshelf_dynamic]
+ok     veil visible == group inapplicable in state [lowshelf_dynamic]
+ok     group mask [lowshelf_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     27  want     27
+ok     dial enabled == applicable in state [lowshelf_dynamic_6oct]
+ok     veil visible == group inapplicable in state [lowshelf_dynamic_6oct]
+ok     group mask [highshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     51  want     51
+ok     dial enabled == applicable in state [highshelf_static]
+ok     veil visible == group inapplicable in state [highshelf_static]
+ok     group mask [highshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     59  want     59
+ok     dial enabled == applicable in state [highshelf_dynamic]
+ok     veil visible == group inapplicable in state [highshelf_dynamic]
+ok     group mask [highshelf_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     19  want     19
+ok     dial enabled == applicable in state [highshelf_static_6oct]
+ok     veil visible == group inapplicable in state [highshelf_static_6oct]
+ok     group mask [highshelf_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     27  want     27
+ok     dial enabled == applicable in state [highshelf_dynamic_6oct]
+ok     veil visible == group inapplicable in state [highshelf_dynamic_6oct]
+ok     group mask [highcut_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      3  want      3
+ok     dial enabled == applicable in state [highcut_static_6oct]
+ok     veil visible == group inapplicable in state [highcut_static_6oct]
+ok     group mask [tiltshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      2  want      2
+ok     dial enabled == applicable in state [tiltshelf_static]
+ok     veil visible == group inapplicable in state [tiltshelf_static]
+ok     group mask [tiltshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     10  want     10
+ok     dial enabled == applicable in state [tiltshelf_dynamic]
+ok     veil visible == group inapplicable in state [tiltshelf_dynamic]
+ok     group mask [flattilt_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     16  want     16
+ok     dial enabled == applicable in state [flattilt_static]
+ok     veil visible == group inapplicable in state [flattilt_static]
+ok     group mask [flattilt_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     24  want     24
+ok     dial enabled == applicable in state [flattilt_dynamic]
+ok     veil visible == group inapplicable in state [flattilt_dynamic]
+ok     group mask [bandpass_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [bandpass_static]
+ok     veil visible == group inapplicable in state [bandpass_static]
+ok     group mask [bandpass_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     41  want     41
+ok     dial enabled == applicable in state [bandpass_dynamic]
+ok     veil visible == group inapplicable in state [bandpass_dynamic]
+ok     group mask [allpass_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [allpass_static]
+ok     veil visible == group inapplicable in state [allpass_static]
+ok     group mask [allpass_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     41  want     41
+ok     dial enabled == applicable in state [allpass_dynamic]
+ok     veil visible == group inapplicable in state [allpass_dynamic]
+
+[G2 geometry lock]
+ok     all child bounds identical across all 26 states (groups never move)
+ok     every veil covers exactly its dial cell (dial geometry untouched)
+ok     panel height stays BandControls::kPanelH             got    198  want    198
+
+[G4 UI-state-only invariance]
+ok     updateGroupStates/timer/showBand write nothing (459 params invariant)
+ok     timerCallback re-derives mask after raw automation (lowcut+dyn -> 43) got     43  want     43
+
+[G5 paint evidence]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s1_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s2_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s3_lowcut_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s4_lowcut_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s5_lowcut_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_static_6oct]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s6_lowcut_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_dynamic_6oct]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s7_spectral_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s8_spectral_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s9_notch_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [notch_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [notch_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [notch_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s10_lowshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s11_lowshelf_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_static_6oct]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s12_lowshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s13_lowshelf_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_dynamic_6oct]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s14_highshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s15_highshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s16_highshelf_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_static_6oct]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s17_highshelf_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_dynamic_6oct]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s18_highcut_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_static_6oct]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s19_tiltshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [tiltshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [tiltshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [tiltshelf_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s20_tiltshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [tiltshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [tiltshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [tiltshelf_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s21_flattilt_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [flattilt_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [flattilt_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [flattilt_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s22_flattilt_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [flattilt_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [flattilt_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [flattilt_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s23_bandpass_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bandpass_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bandpass_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [bandpass_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s24_bandpass_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bandpass_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bandpass_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [bandpass_dynamic]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s25_allpass_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [allpass_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [allpass_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [allpass_static]
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u4_s26_allpass_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [allpass_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [allpass_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [allpass_dynamic]
+ok     software-renderer gamma guard across all 26 renders (panel fill exact)
+ok     veil == exact 0.55x panel-surface dim over identical pre-veil content (11 dials, 0 px violations)
+
+[G3 input gating]
+ok     active slopeDial hit-tests to Dial (no veil)
+ok     active thrDial hit-tests to Dial (no veil)
+ok     drag on ACTIVE slopeDial changes slope param (up-drag raises value) got  +45.000  want >  +10.000
+ok     drag on ACTIVE thrDial changes threshold param       got  +40.000  want >  +10.000
+ok     dial drags never move the panel
+ok     veiled slopeDial hit-tests to veil
+ok     veiled thrDial hit-tests to veil
+ok     veiled asymDial hit-tests to veil
+ok     drag on VEILED slopeDial changes NOTHING             got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED thrDial changes NOTHING               got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED asymDial changes NOTHING              got  +0.0000  want 0 +/- 0.0001
+ok     blocked drags + presses never move the panel
+
+[G6 slope-coupled Q veil]
+ok     HighCut @ 6 dB/oct mask (want FREQ|SLOPE)            got      3  want      3
+ok     HighCut @ 6 dB/oct qDial disabled
+ok     HighCut @ 6 dB/oct qDial hit-tests to its veil
+ok     drag on veiled HighCut@6 qDial changes NOTHING       got  +0.0000  want 0 +/- 0.0001
+ok     drag on active slopeDial pushes past 6 dB/oct        got  +60.000  want >  +10.000
+ok     slope > 6 dB/oct un-veils Q within one sync (mask gains Q bit)
+ok     qDial enabled again
+ok     drag on un-veiled HighCut qDial changes q param      got  +29.595  want >   +0.010
+ok     slope back to 6 dB/oct re-veils Q within one sync
+ok     G6 drags never move the panel
+
+[G7 mode-blind veil rule]
+ok     static->dynamic mask differs ONLY by the DYN bit across all 26 static rows (veil rule mode-blind at mask level)
+ok     per-dial veil/enabled == group-bit applicability in BOTH modes (veil is a pure function of the mask bit, never of mode)
+ok     lowshelf_dynamic @6 dB/oct: Q veiled while DYN live (mask 27, no Q bit)
+ok     lowshelf_dynamic @6 dB/oct qDial disabled
+ok     lowshelf_dynamic @6 dB/oct qDial hit-tests to its veil
+ok     drag on veiled lowshelf_dynamic@6 qDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on veiled tiltshelf_dynamic gainDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on veiled tiltshelf_dynamic freqDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on ACTIVE slopeDial in tiltshelf_dynamic changes slope param got  +48.000  want >  +10.000
+       qdrag-diag pre: en=1 veilVis=0 norm=1.000 raw=6.405 hit=dial
+       qdrag-diag post: raw=36.000
+ok     drag on ACTIVE lowshelf_dynamic@48 qDial changes q param got  +29.595  want >   +0.010
+ok     G7 drags never move the panel
+
+U4 probe: 0 failure(s)

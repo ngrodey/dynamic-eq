@@ -1,0 +1,1 @@
+cd94d3e817c6b39073355eb205de0647e5629bcb61d346bf0f3c10263c74b014 *build-verify-debug/equinox-dpeq-plugin_artefacts/Debug/VST3/equinox-dpeq-plugin.vst3/Contents/x86_64-win/equinox-dpeq-plugin.vst3

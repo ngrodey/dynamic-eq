@@ -428,7 +428,7 @@ public:
     // output is delayed by latencySamples(). scL/scR (may be null) feed the
     // pitch trackers of bands with cfg.sc == 1.
     void process(const double* inL, const double* inR, double* outL, double* outR,
-                 int n, const double* scL, const double* scR) {
+                 int n, const double* scL, const double* /*scR*/) {
         for (int i = 0; i < n; ++i) {
             // feed per-band pitch trackers (auto mode) from main or side-chain
             for (int b = 0; b < kMaxBands; ++b) {
@@ -500,13 +500,7 @@ public:
         if (b < 0 || size_t(b) >= uiSeq_.size()) return out;
         const unsigned s = uiSeq_[size_t(b)].load(std::memory_order_acquire);
         if (s == 0u) return out;
-#ifdef C1B_LAG_READER   // FIX-TP1 t_551c6ca3 diagnostic arm ONLY: emulate the shipped
-                        // one-publish-lag reader ((s-1u)%3) to A/B TP7 paint cost against
-                        // the fixed s%3 semantics. Never defined in a shipped build.
-        const UiTapsSlot& src = uiSlots_[size_t(b)][(s - 1u) % kUiSlotBuffers];
-#else
         const UiTapsSlot& src = uiSlots_[size_t(b)][s % kUiSlotBuffers];
-#endif
         out.kernelF0Hz = src.kernelF0Hz;
         out.kernelQ = src.kernelQ;
         out.kernelAsym = src.kernelAsym;
@@ -528,26 +522,7 @@ public:
         if (b < 0 || size_t(b) >= uiSeq_.size()) return kEmpty;
         const unsigned s = uiSeq_[size_t(b)].load(std::memory_order_acquire);
         if (s == 0u) return kEmpty;
-#ifdef C1B_LAG_READER   // diagnostic arm only — see uiSlotAcquire above
-        return uiSlots_[size_t(b)][(s - 1u) % kUiSlotBuffers].taps;
-#else
         return uiSlots_[size_t(b)][s % kUiSlotBuffers].taps;
-#endif
-    }
-
-    // FIX-TP1 unit-probe seam (tests/_c1b_slot_parity_probe.cpp): read-only
-    // views of the engine-side truth the acquire must name — live seq, the
-    // audio-thread taps_ vector, and kernelF0_. Observation only; no state
-    // change, mirrors what publishUiTaps copies into the just-named buffer.
-    unsigned probeUiSeq(int b) const {
-        return (b >= 0 && size_t(b) < uiSeq_.size()) ? uiSeq_[size_t(b)].load(std::memory_order_acquire) : 0u;
-    }
-    const std::vector<std::complex<double>>& probeLiveTaps(int b) const {
-        static const std::vector<std::complex<double>> kEmpty;
-        return (b >= 0 && size_t(b) < taps_.size()) ? taps_[size_t(b)] : kEmpty;
-    }
-    double probeKernelF0(int b) const {
-        return (b >= 0 && size_t(b) < kernelF0_.size()) ? kernelF0_[size_t(b)] : 0.0;
     }
 
 private:
@@ -621,14 +596,14 @@ private:
                 const double e = appliedEng_[b];
                 if (!cfg_[b].enabled || e <= 1e-6) continue;   // e=0 -> identity
                 const auto& H = spec_[size_t(b)];
-                if (!cfg_[b].dynamic || e >= 1.0 - 1e-6) {
+                if (e >= 1.0 - 1e-6) {
                     // Full depth: the cached kernel already IS the blend at e=1.
                     for (int k = 0; k < kFft; ++k)
                         xbuf_[size_t(k)] *= H[size_t(k)];
                 } else {
-                    // Partial engagement: exactly the blend the GUI curve
-                    // evaluates through evalBandResponseDb() -> audio and curve
-                    // cannot disagree (defect D1).
+                    // Partial engagement (dynamic OR spectral gate): exactly the
+                    // blend the GUI curve evaluates through evalBandResponseDb()
+                    // -> audio and curve cannot disagree (defect D1).
                     for (int k = 0; k < kFft; ++k)
                         xbuf_[size_t(k)] *= blendEngagedKernel(H[size_t(k)], k, e);
                 }

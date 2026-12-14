@@ -409,6 +409,7 @@ static File resolveJuceTooltipWindowSource (String& diag) {
     File dir = File::getSpecialLocation (File::currentExecutableFile).getParentDirectory();
     for (int hop = 0; hop < 8; ++hop) {   // <build>/<Config>/exe -> <build> and further up
         candidates.push_back (juceTooltipWindowIn (dir));
+        candidates.push_back (dir.getChildFile (".deps/juce-src/modules/juce_gui_basics/windows/juce_TooltipWindow.cpp"));
         const File parent = dir.getParentDirectory();
         if (parent.getFullPathName() == dir.getFullPathName()) break;   // filesystem root
         dir = parent;

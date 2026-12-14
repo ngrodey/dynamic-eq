@@ -1,0 +1,227 @@
+GUI evidence harness (V1 / t_2783c2af)
+HEAD tree under test; evidence -> C:\Users\ngrod\equinox-dpeq\review\evidence
+
+ok     dialFace cx                                                got    80.0000  want    80.0000 (tol 0.001)
+ok     dialFace radius = min(w,h-14)/2-2                          got    71.0000  want    71.0000 (tol 0.001)
+ok     dialFace cy                                                got    74.0000  want    74.0000 (tol 0.001)
+ok     dialAngle norm 0 -> a0                                     got     2.3562  want     2.3562 (tol 0.001)
+ok     dialAngle norm 1 -> a1                                     got     7.0686  want     7.0686 (tol 0.001)
+ok     palette endpoint purple 0xffa06ae0
+ok     palette endpoint red 0xffef5350
+ok     palette hue walks purple->red (t=0 vs t=1 red-blue gap widens)
+T-B geometry (UiGeometry.h): PASS  (8 checks, 0 failed)
+
+       scan purple n=0.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=0  beyond=0  hub=4  chrome-at-tip(28,126)=4
+ok     U1[purple n=0.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=0.00] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=0.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n000.png  (160x160)
+       scan purple n=0.50: inside-ring band px=0 bbox=(0,0 0x0)  annulus=449  beyond=0  hub=4  chrome-at-tip(80,0)=4
+ok     U1[purple n=0.50] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=0.50] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=0.50] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n050.png  (160x160)
+       scan purple n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=900  beyond=0  hub=4  chrome-at-tip(132,126)=4
+ok     U1[purple n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=1.00] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+ok     U1[purple n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_purple_n100.png  (160x160)
+       scan red    n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=1005  beyond=0  hub=4  chrome-at-tip(132,126)=5
+ok     U1[red    n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[red    n=1.00] chrome hub dot present at centre (>=2 px)
+ok     U1[red    n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+ok     U1[red    n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_dial_red_n100.png  (160x160)
+       counterfactual scan: inside-ring band px=3
+ok     U1 counterfactual: legacy slash dial band px inside face (>=2 px)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u1_legacy_slash_counterfactual.png  (160x160)
+U1 core - pointer at value angle beyond ring + hub dot + counterfactual (T-D): PASS  (9 checks, 0 failed)
+
+T-D value-arc paint contract - EQX-ARC-1 (architect addendum, D2 4.1): PASS  (6 checks, 0 failed)
+
+ok     U2-1 title strip fully child-free (no detach glyph)
+ok     U2-1 strip hit-tests to panel at x=4/120/300/480/656
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u2_panel_docked_static.png  (860x320)
+ok     U2-2 panel x after strip drag (must stay 16)               got    16.0000  want    16.0000 (tol 0.000)
+ok     U2-2 panel y after strip drag (must stay 16)               got    16.0000  want    16.0000 (tol 0.000)
+ok     U2-2 onMoved NEVER fired
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u2_panel_after_strip_drag.png  (860x320)
+ok     U2-3a surface point below strip hit-tests to panel
+ok     U2-3a panel x unmoved after below-strip drag               got    16.0000  want    16.0000 (tol 0.000)
+ok     U2-3a panel y unmoved after below-strip drag               got    16.0000  want    16.0000 (tol 0.000)
+ok     U2-3b Dynamic button press hit-tests to child (not panel)
+ok     U2-3b Delete button press hit-tests to child
+ok     U2-3c combo row fully inside the 660 panel (no clipping)
+U2 menu locked to the bottom: drag path deleted, panel inert (T-C synthetic mouse): PASS  (11 checks, 0 failed)
+
+  probe: String(0.0,2)='0.00' s1.getTextFromValue='0.00 dB' s2 (interval .5)='0.00 dB'
+ok     DO-1 panel docked to canvas left edge                      got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-1 panel width == FULL editor width                      got  1000.0000  want  1000.0000 (tol 0.000)
+ok     DO-1 panel y = editor - bar(26) - panel(198)               got   396.0000  want   396.0000 (tol 0.000)
+ok     DO-1 panel height == BandControls::kPanelH                 got   198.0000  want   198.0000 (tol 0.000)
+ok     DO-2 spectrum bottom == tab-strip top (carved)             got   366.0000  want   366.0000 (tol 0.000)
+ok     DO-2 spectrum starts at canvas top (not covered from above) got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-2 menu NEVER intersects the spectrum
+ok     DO-2 tabs NEVER intersect the spectrum
+ok     DO-2 tabs NEVER intersect the menu
+ok     DO-3 tab strip spans full editor width (x)                 got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-3 tab strip width == editor width                       got  1000.0000  want  1000.0000 (tol 0.000)
+ok     DO-3 tab strip height                                      got    30.0000  want    30.0000 (tol 0.000)
+ok     DO-3 tab strip bottom == menu top (stacked)                got   396.0000  want   396.0000 (tol 0.000)
+ok     DO-3 spectrum spans full editor width                      got  1000.0000  want  1000.0000 (tol 0.000)
+       DO 1000x620: menu 1000x198 @(0,396)  spectrum 1000x366  tabs 1000x30 @(0,366)
+         slider child #0:  visible=1 bounds=0 4 60 18
+       out-gain slider: getTextFromValue="0.00 dB" value=0.000000000 valueBoxChildText="<not-a-TextEditor-child>"
+ok     DO-4 wide menu width == editor width                       got  1600.0000  want  1600.0000 (tol 0.000)
+ok     DO-4 wide menu y                                           got   536.0000  want   536.0000 (tol 0.000)
+ok     DO-4 wide spectrum bottom == tab-strip top                 got   506.0000  want   506.0000 (tol 0.000)
+ok     DO-4 no intersection (wide editor)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\docked_editor_1600x760.png  (1600x760)
+ok     DO-5 min-size menu width == editor width                   got   720.0000  want   720.0000 (tol 0.000)
+ok     DO-5 min-size menu y                                       got   196.0000  want   196.0000 (tol 0.000)
+ok     DO-5 ALL menu children fully inside at min size
+ok     DO-5 no spectrum occlusion at min size
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\docked_editor_720x420.png  (720x420)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\docked_editor_1000x620_low_freq_band.png  (1000x620)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\docked_menu_hue_30hz.png  (1000x198)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\docked_menu_hue_15khz.png  (1000x198)
+ok     DO-6 accent bar @30Hz matches the band's palette colour
+ok     DO-6 accent bar @15kHz matches the band's palette colour
+ok     DO-6 bar hue diverges across the frequency range (>0.35)
+ok     DO-6 title pill carries the band hue (diverges >0.05)
+ok     DO-6 whole-menu hue wash diverges (>0.015)
+       DO-6 palette hue: 30Hz -> ff857ae6   15kHz -> fff06f49   bar dist 0.087 / 0.085
+ok     DO-8 4 active tabs fit at 1000 width -> no arrows
+ok     DO-8 visible tabs == active bands (4)                      got     4.0000  want     4.0000 (tol 0.000)
+ok     DO-8 model capacity still 24                               got    24.0000  want    24.0000 (tol 0.000)
+ok     DO-8 numeral 1 (band 0) is the SELECTED tab
+ok     DO-8 numeral 1 enabled from APVTS en0
+ok     DO-8 tab hue == menu accent hue for same band
+ok     DO-8 usedCount from APVTS                                  got     4.0000  want     4.0000 (tol 0.000)
+ok     DO-8 capacity text exact
+ok     DO-8 unused band 23 has NO tab (hidden)
+ok     DO-8 add chip enabled at 4/24
+ok     DO-8 add chip sits inside the strip bounds
+ok     DO-8 active set now 18                                     got    18.0000  want    18.0000 (tol 0.000)
+ok     DO-8 18 active tabs still fit at 1000 -> no arrows
+ok     DO-8 min width: 18 active overflow -> arrows shown
+ok     DO-8 both arrows present
+ok     DO-8 at list start only the right arrow is enabled
+ok     DO-8 firstVisible at start                                 got     0.0000  want     0.0000 (tol 0.000)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\tab_strip_active_overflow_720.png  (720x420)
+ok     DO-8 paging right advances window
+ok     DO-8 end of list: right arrow disabled
+ok     DO-8 end of list shows numeral 18 (band 17)
+ok     DO-8 external selection scrolls numeral 1 back into view
+ok     DO-8 first tab centre hits used-list slot                  got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-8 next tab centre -> next active band                   got     1.0000  want     1.0000 (tol 0.000)
+ok     DO-8 left arrow zone is not a tab                          got    -1.0000  want    -1.0000 (tol 0.000)
+ok     DO-8 active set shrinks back -> arrows gone
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\docked_editor_1000x620_low_freq_band.png  (1000x620)
+ok     DO-7 legacy docked=0 save reopens DOCKED
+ok     DO-7 reopened menu x == 0                                  got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-7 reopened menu y (bottom seat)                         got   396.0000  want   396.0000 (tol 0.000)
+ok     DO-7 reopened menu width == editor width                   got  1000.0000  want  1000.0000 (tol 0.000)
+ok     DO-7 persisted docked normalised to 1
+ok     DO-7 persisted panelX/panelY zeroed (seat derived, not stored)
+ok     DO-7 selected band 3 restored across reopen
+DO bottom-dock geometry + band-hue menu chrome (owner directive): PASS  (59 checks, 0 failed)
+
+ok     U3-1 band0 enabled                                         got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band1 enabled                                         got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band2 still free                                      got     0.0000  want     0.0000 (tol 0.010)
+ok     U3-1 band0 freq kept                                       got    65.1969  want    65.1969 (tol 2.000)
+ok     U3-1 band1 freq at P2                                      got  4965.3369  want  4965.3371 (tol 20.000)
+ok     U3-1 band0 gain kept                                       got   -18.0000  want   -18.0000 (tol 0.200)
+ok     U3-1 band1 gain at P2                                      got     0.0000  want     0.0000 (tol 0.200)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u3_display_after_doubleclicks.png  (900x500)
+U3-1 two double-clicks (no audio) -> two distinct bands (T-C): PASS  (7 checks, 0 failed)
+
+ok     U3-2 threshold dragged                                     got   -10.2000  want   -10.2000 (tol 0.300)
+ok     U3-2 Q NOT stolen                                          got     0.4000  want     0.4000 (tol 0.005)
+ok     U3-2 gain untouched                                        got   -12.0000  want   -12.0000 (tol 0.005)
+ok     U3-2 freq untouched                                        got   999.9999  want  1000.0000 (tol 0.500)
+ok     U3-2 ring drag still works                                 got     0.2933  want     0.2933 (tol 0.020)
+ok     U3-2 thr kept after ring                                   got   -10.2000  want   -10.2000 (tol 0.300)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\u3_display_after_threshold_drag.png  (900x500)
+U3-2 threshold drag beats Q-ring (gain ~= threshold) (T-C): PASS  (6 checks, 0 failed)
+
+ok     B1FIX range0 APVTS default raised (was 24)                 got    48.0000  want    48.0000 (tol 0.001)
+       [b1fix] peakDbAt(150) = -20.91 dBFS
+ok     B1FIX 150Hz sine analyzer output above floor
+ok     B1FIX counterfactual: peak mapped off-canvas pre-clamp
+       [b1fix] dbRange=12 analyzer px <300Hz=343 >=300Hz=556 (pre-fix: both 0)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\b1fix_analyzer150_db12.png  (900x500)
+ok     B1FIX floor-valued bins painted <300Hz @dbRange=12
+       [b1fix] dbRange=30 analyzer px <300Hz=3659
+ok     B1FIX analyzer wash visible <300Hz @dbRange=30
+       [b1fix] dyn150 detectorLevelDb = -5.46 engagement = 0.517
+ok     B1FIX dyn150 detector level within thr+default-range coverage got    -5.4616  want    -5.0000 (tol 2.000)
+       [b1fix] dyn tick-window px (rows 285..296 @ x255) = 132 (pre-fix: 0 — B1a S2 'tick nodraw')
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\b1fix_dyn150_db30.png  (900x500)
+ok     B1FIX level tick + engagement paint above old -6 dB clip gate
+B1FIX analyzer floor paint + range-default coverage (t_3c4111c8): PASS  (7 checks, 0 failed)
+
+       [auto] analyzer peak = -20.91 dBFS -> window top = -8.91 dB (legacy window was +/-30)
+ok     AUTO-1 window top = signal peak + proportional headroom (12 dB @ +/-30) got    -8.9069  want    -8.9069 (tol 0.500)
+ok     AUTO-1b headroom at dbRange=30 = 20% of the 60 dB span     got    12.0000  want    12.0000 (tol 0.010)
+       [auto] peak row = 100.0 px (20.0% below canvas top)
+ok     AUTO-1c analyzer peak row sits 15-30% below canvas top
+       [auto] top grid line -10 dB at y=9.1; 0 dB row at y=-74.2
+ok     AUTO-2 grid top line inside window within one step of top edge
+ok     AUTO-3 0 dB row pushed off-canvas (old dead band removed)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\auto_range_peakfit_db30.png  (900x500)
+       [auto] tone px top 40 rows = 0 (want ~0; >=40 pre-rev-2), wash px peak-row band [55..145] = 1333
+ok     AUTO-4 rev-2 top 40 rows stay clear of analyzer content
+ok     AUTO-4b tone wash paints just below the headroom gap
+       [auto] counterfactual legacy canvas top-40-row px = 0 (want ~0)
+ok     AUTO-5 counterfactual: legacy +/-30 canvas leaves top rows empty
+       [auto] with cut band (node -12, column top -10): window top = -6.00
+ok     AUTO-6 band affordances protected (top >= column top + 4 dB) got    -6.0000  want    -6.0000 (tol 0.500)
+ok     AUTO-7 node and column top inside canvas under auto window
+ok     AUTO-8 silence clamps window at -28 dB (-40 + 12)          got   -28.0000  want   -28.0000 (tol 0.500)
+ok     AUTO-9 wheel zooms the span, top stays peak-anchored       got    -6.0000  want    -6.0000 (tol 0.010)
+ok     AUTO-10 signal peak still on-canvas at dbRange=12 zoom
+ok     NOTCH-1 staircase dip halves toward its 1-2-1 average      got   105.0000  want   105.0000 (tol 0.010)
+ok     NOTCH-2 spike tip untouched (deviation above notch ceiling) got   100.0000  want   100.0000 (tol 0.010)
+ok     NOTCH-3 upward tooth lowered toward neighbours             got    96.0000  want    96.0000 (tol 0.010)
+ok     NOTCH-4 floor gap is a barrier (adjacent columns unchanged)
+AUTO-RANGE window follows signal peak + proportional headroom (WP-4 rev-2/3): PASS  (17 checks, 0 failed)
+
+       [hi] 1k @-10 dBFS: peak = -10.63 dBFS -> top = 1.37 dB (peak row 100 px), wash top-40 px = 0, band px = 384
+ok     HI-1k window top = peak + 12 dB proportional headroom      got     1.3723  want     1.3723 (tol 0.500)
+ok     HI-1k peak tracks the -10 dBFS feed (scalloping <= 1.5 dB)
+ok     HI-1k rev-2 top 40 rows clear of wash at its x-column
+ok     HI-1k wash paints just below the headroom gap
+       [hi] 2k @-10 dBFS: peak = -10.63 dBFS -> top = 1.37 dB (peak row 100 px), wash top-40 px = 0, band px = 217
+ok     HI-2k window top = peak + 12 dB proportional headroom      got     1.3723  want     1.3723 (tol 0.500)
+ok     HI-2k peak tracks the -10 dBFS feed (scalloping <= 1.5 dB)
+ok     HI-2k rev-2 top 40 rows clear of wash at its x-column
+ok     HI-2k wash paints just below the headroom gap
+       [hi] 10k @-10 dBFS: peak = -10.63 dBFS -> top = 1.37 dB (peak row 100 px), wash top-40 px = 0, band px = 110
+ok     HI-10k window top = peak + 12 dB proportional headroom     got     1.3723  want     1.3723 (tol 0.500)
+ok     HI-10k peak tracks the -10 dBFS feed (scalloping <= 1.5 dB)
+ok     HI-10k rev-2 top 40 rows clear of wash at its x-column
+ok     HI-10k wash paints just below the headroom gap
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\auto_range_hifreq_10k_db30.png  (900x500)
+       [hi] 10k @full scale: peak = -0.63 dBFS -> top = 11.37 dB
+ok     HI-FS window top = full-scale peak + 12 dB                 got    11.3731  want    11.3731 (tol 0.500)
+ok     HI-FS top lands in (8.0, 14.0) dB (0 dBFS peak + 12 dB headroom, no runaway)
+       [hi] mix 1k+2k+10k @-10 dBFS each: peak = -10.63 -> top = 1.39
+ok     HI-MIX top = max(mix peaks) + 12 dB                        got     1.3851  want     1.3723 (tol 0.600)
+       [png] C:\Users\ngrod\equinox-dpeq\review\evidence\auto_range_hifreq_mix_db30.png  (900x500)
+       [hi] mix wash px top-40 @1000 Hz = 0 (want ~0), peak-band (100 px) px = 384
+ok     HI-MIX rev-2 top 40 rows clear at all three tone columns
+ok     HI-MIX all three tone columns paint just below the headroom gap
+       [hi] mix wash px top-40 @2000 Hz = 0 (want ~0), peak-band (100 px) px = 217
+ok     HI-MIX rev-2 top 40 rows clear at all three tone columns
+ok     HI-MIX all three tone columns paint just below the headroom gap
+       [hi] mix wash px top-40 @10000 Hz = 0 (want ~0), peak-band (100 px) px = 110
+ok     HI-MIX rev-2 top 40 rows clear at all three tone columns
+ok     HI-MIX all three tone columns paint just below the headroom gap
+AUTO-RANGE high-frequency coverage (1k/2k/10k): PASS  (21 checks, 0 failed)
+
+OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): PASS  (0 failed core checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: PASS  (0 failed checks across 9 groups; exit code == failed checks)

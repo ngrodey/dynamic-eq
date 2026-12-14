@@ -1,0 +1,64 @@
+== A1 fresh acquisition (naive saw 12 harm @0.3, 2 s) ==
+ok     A1 acquire 110 Hz                                    follow 90 ms (<=500), settled 110.00 Hz
+ok     A1 acquire 220 Hz                                    follow 90 ms (<=500), settled 220.00 Hz
+ok     A1 acquire 311 Hz                                    follow 90 ms (<=500), settled 311.03 Hz
+ok     A1 acquire 440 Hz                                    follow 90 ms (<=500), settled 439.92 Hz
+FAIL   A1 acquire 1000 Hz                                   follow -1 ms (<=500), settled 0.00 Hz
+ok     A1 acquire 3000 Hz                                   follow 90 ms (<=500), settled 3007.34 Hz
+FAIL   A1 acquire 3520 Hz <=1%                              follow -1 ms (1% tol), settled 0.00 Hz
+FAIL   A1 acquire 3900 Hz <=1%                              follow -1 ms (1% tol), settled 0.00 Hz
+
+== A2 note-change follow, 220 -> 220*2^(n/12), n=1..24, naive saw ==
+ok     A2  1 sem 220 -> 233.1                               pre 220.0 -> follow 260 ms, @4s 233.07
+ok     A2  2 sem 220 -> 246.9                               pre 220.0 -> follow 170 ms, @4s 246.95
+ok     A2  3 sem 220 -> 261.6                               pre 220.0 -> follow 170 ms, @4s 261.62
+ok     A2  4 sem 220 -> 277.2                               pre 220.0 -> follow 260 ms, @4s 277.17
+ok     A2  5 sem 220 -> 293.7                               pre 220.0 -> follow 170 ms, @4s 293.63
+ok     A2  6 sem 220 -> 311.1                               pre 220.0 -> follow 170 ms, @4s 311.15
+ok     A2  7 sem 220 -> 329.6                               pre 220.0 -> follow 170 ms, @4s 329.59
+ok     A2  8 sem 220 -> 349.2                               pre 220.0 -> follow 170 ms, @4s 349.16
+ok     A2  9 sem 220 -> 370.0                               pre 220.0 -> follow 80 ms, @4s 369.94
+ok     A2 10 sem 220 -> 392.0                               pre 220.0 -> follow 80 ms, @4s 392.09
+ok     A2 11 sem 220 -> 415.3                               pre 220.0 -> follow 170 ms, @4s 415.18
+ok     A2 12 sem 220 -> 440.0                               pre 220.0 -> follow 260 ms, @4s 439.92
+ok     A2 13 sem 220 -> 466.2                               pre 220.0 -> follow 170 ms, @4s 466.19
+ok     A2 14 sem 220 -> 493.9                               pre 220.0 -> follow 170 ms, @4s 493.68
+ok     A2 15 sem 220 -> 523.3                               pre 220.0 -> follow 80 ms, @4s 523.03
+ok     A2 16 sem 220 -> 554.4                               pre 220.0 -> follow 170 ms, @4s 554.78
+ok     A2 17 sem 220 -> 587.3                               pre 220.0 -> follow 260 ms, @4s 586.99
+ok     A2 18 sem 220 -> 622.3                               pre 220.0 -> follow 170 ms, @4s 621.82
+ok     A2 19 sem 220 -> 659.3                               pre 220.0 -> follow 170 ms, @4s 659.97
+FAIL   A2 20 sem 220 -> 698.5                               pre 220.0 -> follow NEVER ms, @4s 0.00
+FAIL   A2 21 sem 220 -> 740.0                               pre 220.0 -> follow NEVER ms, @4s 0.00
+FAIL   A2 22 sem 220 -> 784.0                               pre 220.0 -> follow 170 ms, @4s 23.58
+ok     A2 23 sem 220 -> 830.6                               pre 220.0 -> follow 260 ms, @4s 829.58
+ok     A2 24 sem 220 -> 880.0                               pre 220.0 -> follow 260 ms, @4s 882.69
+
+== A3 gap re-acquisition (220 held 1 s -> silence -> 440, 2 s) ==
+ok     A3 gap 0.000000 s                                    gap 0.00 s: at gap end  220.0 Hz -> follow 260 ms, @2s 439.9
+ok     A3 gap 0.100000 s                                    gap 0.10 s: at gap end  220.0 Hz -> follow 160 ms, @2s 439.9
+ok     A3 gap 0.200000 s                                    gap 0.20 s: at gap end  220.0 Hz -> follow 60 ms, @2s 439.9
+ok     A3 gap 0.300000 s                                    gap 0.30 s: at gap end  220.0 Hz -> follow 50 ms, @2s 439.9
+ok     A3 gap 0.400000 s                                    gap 0.40 s: at gap end  220.0 Hz -> follow 40 ms, @2s 439.9
+ok     A3 gap 0.500000 s                                    gap 0.50 s: at gap end  220.0 Hz -> follow 30 ms, @2s 439.9
+ok     A3 gap 0.750000 s                                    gap 0.75 s: at gap end  220.0 Hz -> follow 50 ms, @2s 439.9
+ok     A3 gap 1.000000 s                                    gap 1.00 s: at gap end  220.0 Hz -> follow 70 ms, @2s 439.9
+ok     A3 gap 1.500000 s                                    gap 1.50 s: at gap end  220.0 Hz -> follow 110 ms, @2s 439.9
+ok     A3 gap 2.000000 s                                    gap 2.00 s: at gap end  220.0 Hz -> follow 60 ms, @2s 439.9
+
+== A3' gap re-acquisition, 4-partial decaying saw ==
+ok     A3' gap 0.100000 s                                   gap 0.10 s: at gap end  220.0 Hz -> follow 70 ms
+ok     A3' gap 0.500000 s                                   gap 0.50 s: at gap end  220.0 Hz -> follow 30 ms
+ok     A3' gap 2.000000 s                                   gap 2.00 s: at gap end  220.0 Hz -> follow 60 ms
+
+== A4 held-note stability ==
+ok     A4 440 held 4 s drift <=1%                           band 439.92..439.92 Hz over settled 3 s
+
+== A5 held through unvoiced gap ==
+ok     A5 220 held across 0.15 s gap, re-follow <=300 ms    freq at gap end 220.0 Hz, re-acquired 220 in 200 ms, final 220.0
+
+== A6 relock 220 -> top-of-range tones (1% tol) ==
+FAIL   A6 220 -> 3520 Hz                                    follow NEVER ms, settled 35.14 Hz (want <=1%)
+FAIL   A6 220 -> 3900 Hz                                    follow NEVER ms, settled 35.14 Hz (want <=1%)
+
+PROBE-A-FAILS=8

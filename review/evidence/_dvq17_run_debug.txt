@@ -1,0 +1,19 @@
+DVQ attempt-17 Debug battery 2026-11-09T06:15:52Z
+SUITE eqx-tests EXITCODE 0 FAIL_LINES 0
+SUITE eqx-analyzer-tests EXITCODE 0 FAIL_LINES 0
+SUITE eqx-processor-tests EXITCODE 0 FAIL_LINES 0
+SUITE eqx-gui-tests EXITCODE 0 FAIL_LINES 0
+SUITE eqx-spectral-probe EXITCODE 0 FAIL_LINES 0
+SUITE eqx-u2-probe EXITCODE 0 FAIL_LINES 0
+SUITE eqx-u2b-probe EXITCODE 0 FAIL_LINES 0
+SUITE eqx-u3-probe EXITCODE 0 FAIL_LINES 0
+SUITE eqx-u3b-probe EXITCODE 0 FAIL_LINES 0
+SUITE eqx-u4-probe EXITCODE 0 FAIL_LINES 0
+SUITE eqx-u5-probe EXITCODE 0 FAIL_LINES 0
+SUITE eqx-cd-probe EXITCODE 0 FAIL_LINES 0
+SUITE eqx-d1-probe EXITCODE 124 FAIL_LINES 0
+SUITE eqx-shelf-q-probe EXITCODE 0 FAIL_LINES 0
+BATTERY_SUMMARY config=debug suites=14 exit0=13
+BATTERY_DONE
+SUITE eqx-d1-probe RETEST EXITCODE 0 FAIL_LINES 0 (original 124 = verifier timeout-900 guard on slow Debug DSP sim; standalone 3600s retest green, capture _dvq17dbg_eqx-d1-probe_retest.txt, 110 lines == release 110 lines)
+BATTERY_SUMMARY config=debug suites=14 exit0=14 fail_lines=0 (after d1 retest)

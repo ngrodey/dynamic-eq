@@ -1,0 +1,1906 @@
+=== FV-PT-RECHECK battery transcript @ 469254c5176ad4282da3ddce52b5cf13a6078b8f 2026-11-24T19:00:30-07:00 ===
+SUITE eqx-tests EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-tests.txt
+SUITE eqx-analyzer-tests EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-analyzer-tests.txt
+SUITE eqx-processor-tests EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-processor-tests.txt
+SUITE eqx-gui-tests EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-gui-tests.txt
+SUITE eqx-spectral-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-spectral-probe.txt
+SUITE eqx-ag-drag-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-ag-drag-probe.txt
+SUITE eqx-u2-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-u2-probe.txt
+SUITE eqx-u2b-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-u2b-probe.txt
+SUITE eqx-u3-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-u3-probe.txt
+SUITE eqx-u3b-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-u3b-probe.txt
+SUITE eqx-u4-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-u4-probe.txt
+SUITE eqx-u5-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-u5-probe.txt
+SUITE eqx-cd-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-cd-probe.txt
+SUITE eqx-d1-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-d1-probe.txt
+SUITE eqx-shelf-q-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g1_eqx-shelf-q-probe.txt
+SUITE eqx-display-truth-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g2a_eqx-display-truth-probe.txt
+SUITE eqx-c1b-tp7-cost EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g2cost_eqx-c1b-tp7-cost.txt
+SUITE eqx-display-truth-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g2b_eqx-display-truth-probe.txt
+SUITE eqx-track-combo-probe EXITCODE 0 FAIL_LINES 0
+0 OUT review/evidence/_fvpt_g3_eqx-track-combo-probe.txt
+BATTERY_DONE 2026-11-24T19:01:39-07:00
+
+=== FULL BATTERY TRANSCRIPTS (appended) ===
+
+############ _fvpt_g1_eqx-ag-drag-probe.txt
+AG-on drag gate probe (t_d43dcf30) — AutoGain ON + live drags, DQ1 metric semantics
+ROW AGD-D1shelfg   | drag c1max=1.495 c1med=1.201 intS1med=0.090601 | appliedGainStepMax(dragWin)=0.26047 dB trimStepWindow=0.61752 dB trimStepGlobal(b>=2)=1.24331 dB settle=1 blk worstBlock=66
+ok   AG-on shelf drag boundary click <= 3x own baseline   got=1.4945 want~1.0000
+ok   AG-on shelf drag applied-gain step in window (FX1 ramp absorbs) got=0.2605 want~0.0000
+ok   AG-on shelf trim bookkeeping divergence guard        got=1.2433 want~0.0000
+ok   AG-on shelf trim settles to target within 10 blocks of last param event got=1.0000 want~1.0000
+ROW AGD-A2         | drag c1max=1.488 c1med=1.327 intS1med=0.1807 | appliedGainStepMax(dragWin)=0.02658 dB trimStepWindow=0.05117 dB trimStepGlobal(b>=2)=0.09283 dB settle=1 blk worstBlock=86
+ok   AG-on bell drag boundary click <= 3x own baseline    got=1.4876 want~1.0000
+ok   AG-on bell drag applied-gain step in window          got=0.0266 want~0.0000
+ok   AG-on bell trim bookkeeping divergence guard         got=0.0928 want~0.0000
+ok   AG-on bell trim settles to target within 10 blocks of last param event got=1.0000 want~1.0000
+ROW AGD-ctl_below  | drag c1max=1.488 c1med=1.327 intS1med=0.00062191 | appliedGainStepMax(dragWin)=0.00000 dB trimStepWindow=0.00000 dB trimStepGlobal(b>=2)=0.00000 dB settle=1 blk worstBlock=89
+ok   AG-on pinned-e drag click <= 3x own baseline         got=1.4875 want~1.0000
+ok   AG-on pinned-e drag applied-gain step in window      got=0.0000 want~0.0000
+ok   AG-on pinned-e trim bookkeeping divergence guard     got=0.0000 want~0.0000
+ok   AG-on pinned-e trim settles to target within 10 blocks of last param event got=1.0000 want~1.0000
+ROW AGD-idle       | idle e=0.433 model=responseDb(f0)+trim=2.169 dB measured=2.192 dB
+ok   AG-on idle output == DSP bookkeeping (responseDb+trim; DQ3 rule) got=0.0231 want~0.0000
+ok   AG-on steady state: zero trim steps                  got=0.0000 want~0.0000
+ROW AGD-B3impulse  | flipsE=0 (DQ1 baseline 135/138)
+ok   engagement flips < 25% of DQ1 baseline 135           got=0.0000 want~0.0000
+ROW AGD-B3impulse  | dEmax=0.0000 (DQ1 baseline 0.3130)
+ok   impulse engagement steps bounded (no per-transient pumping) got=0.0000 want~0.0000
+
+AG-DRAG GATE: ALL PASS
+
+############ _fvpt_g1_eqx-analyzer-tests.txt
+ok     analyzer: 1k sine peak ~0 dBFS                (-0.6269, want ~0 dB)
+ok     analyzer: 1k sine in correct bin              (42.0000, want 1000*2048/48000=42.7)
+ok     analyzer: silence -> floor                    (-120.0000, want <= -120 dB)
+ok     analyzer: half-scale 5k sine ~-6.5 dB         (-6.6475, want ~-6.5 dB)
+ok     analyzer: two-tone low peak                   (-6.2453, want > -10 dB)
+ok     analyzer: two-tone high peak                  (-6.0206, want > -10 dB)
+ok     analyzer: chunked blocks still detect         (-0.6269, want ~0 dB)
+
+ALL ANALYZER TESTS PASSED
+
+############ _fvpt_g1_eqx-cd-probe.txt
+ok     CD-A freq0 unchanged (freq gate)                         got   999.9999  want  1000.0000 (tol 0.500)
+ok     CD-A gain0 unchanged (gain gate)                         got     0.0000  want     0.0000 (tol 0.050)
+ok     CD-A q0 unchanged                                        got     0.4500  want     0.4500 (tol 0.005)
+ok     CD-A freq0 brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-A gain0 brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-A freq0 valueChanged == 0                             got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-A gain0 valueChanged == 0                             got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-A band selected by click (CD-7)                       got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-A flash armed on drag attempt                         got    30.0000  want    30.0000 (tol 0.001)
+ok     CD-A node hover == shipped FREQ/TiltShelf matrix cell
+ok     CD-A hover string non-empty (reason armed)               got     1.0000  want     1.0000 (tol 0.001)
+ok     CD-A hover string length (shipped cell; JUCE counts UTF-8 units: 56 chars incl 3-byte em-dash = 62) got    62.0000  want    62.0000 (tol 0.001)
+ok     CD-B dyn tilt freq0 unchanged                            got   999.9999  want  1000.0000 (tol 0.500)
+ok     CD-B dyn tilt gain0 unchanged                            got     0.0000  want     0.0000 (tol 0.050)
+ok     CD-B dyn tilt brackets == 0                              got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-B dyn tilt thr0 untouched                             got   -60.0000  want   -60.0000 (tol 0.500)
+ok     CD-B dyn tilt flash armed == 30 (cue mirrors in dynamic mode) got    30.0000  want    30.0000 (tol 0.001)
+ok     CD-B dyn tilt flash drained                              got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-C1 tilt annulus click selects nothing                 got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-C1 tilt annulus brackets == 0                         got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-C1 tilt annulus valueChanged == 0                     got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-C1 tilt annulus no placement                          got     1.0000  want     1.0000 (tol 0.001)
+ok     CD-C1 tilt annulus drag brackets == 0                    got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-C1 tilt q0 still locked                               got     0.4500  want     0.4500 (tol 0.005)
+ok     CD-C1 tilt values still locked                           got   999.9999  want  1000.0000 (tol 0.500)
+ok     CD-C1 tilt annulus flash never armed (ring gestures carry no cue) got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-C2 Bell annulus grabs (q bracket begin == 1)          got     1.0000  want     1.0000 (tol 0.001)
+ok     CD-C2 Bell annulus ends == 1                             got     1.0000  want     1.0000 (tol 0.001)
+ok     CD-C2 Bell q1 moves to solved target                     got     0.3333  want     0.3333 (tol 0.020)
+ok     CD-C2 Bell freq/gain untouched on ring drag              got  3000.0000  want  3000.0000 (tol 1.000)
+ok     CD-C2 Bell freq1/gain1 valueChanged == 0                 got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-C2 Bell selected by ring grab                         got     1.0000  want     1.0000 (tol 0.001)
+ok     CD-D flat tilt freq0 unchanged                           got   999.9999  want  1000.0000 (tol 1.000)
+ok     CD-D flat tilt gain0 live                                got     6.0000  want     6.0000 (tol 0.200)
+ok     CD-D freq brackets == 0                                  got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-D gain brackets == 4 (2 gestures x begin/end; freq axis never armed) got     4.0000  want     4.0000 (tol 0.001)
+ok     CD-D flash never armed (live gain axis)                  got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-D flat tilt hover reason empty                        got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-D shipped FREQ/FlatTilt row == ratified copy
+ok     CD-D shipped FREQ/TiltShelf row == ratified copy
+ok     CD-E notch freq0 live                                    got  2603.2095  want  2603.3755 (tol 4.000)
+ok     CD-E notch gain0 unchanged                               got    -6.0000  want    -6.0000 (tol 0.050)
+ok     CD-E notch gain brackets == 0                            got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-E notch freq brackets == 2                            got     2.0000  want     2.0000 (tol 0.001)
+ok     CD-E notch gain valueChanged == 0                        got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-E allpass freq0 live                                  got  1833.8729  want  1833.9820 (tol 4.000)
+ok     CD-E allpass gain0 unchanged                             got     0.0000  want     0.0000 (tol 0.050)
+ok     CD-E allpass brackets (freq 2, gain 0)                   got     2.0000  want     2.0000 (tol 0.001)
+ok     CD-E allpass gain valueChanged == 0                      got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-F bell freq0 lands at target                          got  2258.4866  want  2258.4865 (tol 3.000)
+ok     CD-F bell gain0 lands at target                          got    -6.0000  want    -6.0000 (tol 0.200)
+ok     CD-F bell freq brackets == 2                             got     2.0000  want     2.0000 (tol 0.001)
+ok     CD-F bell gain brackets == 2                             got     2.0000  want     2.0000 (tol 0.001)
+ok     CD-F bell no flash                                       got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-G tilt placement freq lands at click (ungated)        got   467.2561  want   467.2561 (tol 4.000)
+ok     CD-G tilt placement gain not written (gated)             got     6.0000  want     6.0000 (tol 0.050)
+ok     CD-G tilt placement enabled + selected                   got     1.0000  want     1.0000 (tol 0.001)
+ok     CD-G placement arms no bracket                           got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-G bell placement gain lands at click (live)           got     6.0000  want     6.0000 (tol 0.200)
+ok     CD-G bell placement gain bracket == 0                    got     1.0000  want     1.0000 (tol 0.001)
+ok     CD-H flash armed == 30                                   got    30.0000  want    30.0000 (tol 0.001)
+ok     CD-H outline pixels at armed >= 50 (additive outline visible)
+ok     CD-H ticks after 21 pumps == 9                           got     9.0000  want     9.0000 (tol 0.001)
+ok     CD-H outline pixels at tail >= 30 (half-alpha envelope still paints)
+ok     CD-H ticks cleared == 0                                  got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-H outline annulus back to baseline at idle (gate quiescence) got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-H idle render byte-identical to baseline              got     1.0000  want     1.0000 (tol 0.001)
+ok     CD-H select-only click arms no flash                     got     0.0000  want     0.0000 (tol 0.001)
+ok     CD-H values still locked after all gestures              got   999.9999  want  1000.0000 (tol 0.500)
+
+OVERALL: ALL PASS
+
+############ _fvpt_g1_eqx-d1-probe.txt
+== probe5 analogue: dynamic spectral bell +6dB Q4 asym1 @1000, thr -40 range 24 ==
+      dBFS      eng     energy       hann  fit(diag)   gainDb*e
+     -45.0    0.000       0.00       0.00       0.03       0.00
+     -40.0    0.000       0.00       0.00       0.03       0.00
+     -35.0    0.112       0.92       0.92       0.91       0.67
+     -30.0    0.376       2.77       2.77       2.76       2.26
+     -25.0    0.684       4.51       4.51       4.51       4.10
+     -20.0    0.926       5.68       5.68       5.67       5.56
+     -15.0    1.000       6.01       6.01       6.00       6.00
+
+== probe7 analogue: forced e=0.315, centre sweep (+6dB Q4 asym1) ==
+   centre Hz cycles/hop  e.315 enr e.315 hann   e1.0 enr  e1.0 hann
+     984.375     10.500       2.37       2.37       6.00       6.00
+    1000.000     10.667       2.37       2.37       6.01       6.01
+    1031.250     11.000       2.37       2.37       6.00       6.00
+    1078.125     11.500       2.37       2.37       6.00       6.00
+    1125.000     12.000       2.37       2.37       6.00       6.00
+    1250.000     13.333       2.37       2.37       6.01       6.01
+    1406.250     15.000       2.37       2.37       6.00       6.00
+    2000.000     21.333       2.37       2.37       6.00       6.00
+    2953.125     31.500       2.37       2.37       6.00       6.00
+    3000.000     32.000       2.37       2.37       6.00       6.00
+
+== probe8 analogue: swept tone 200..2900, bell 1000Hz Q0.5 +6dB, forced e=0.31 ==
+  f=  200.000 hann=    2.53 dB energy=    2.53 dB eng=0.310
+  f=  215.625 hann=    2.41 dB energy=    2.41 dB eng=0.310
+  f=  231.250 hann=    2.37 dB energy=    2.36 dB eng=0.310
+  f=  246.875 hann=    2.41 dB energy=    2.41 dB eng=0.310
+  f=  262.500 hann=    2.51 dB energy=    2.51 dB eng=0.310
+  f=  278.125 hann=    2.64 dB energy=    2.64 dB eng=0.310
+  f=  293.750 hann=    2.75 dB energy=    2.76 dB eng=0.310
+  f=  309.375 hann=    2.84 dB energy=    2.83 dB eng=0.310
+  f=  325.000 hann=    2.86 dB energy=    2.86 dB eng=0.310
+  f=  340.625 hann=    2.84 dB energy=    2.84 dB eng=0.310
+  f=  356.250 hann=    2.76 dB energy=    2.76 dB eng=0.310
+  f=  371.875 hann=    2.66 dB energy=    2.67 dB eng=0.310
+  f=  387.500 hann=    2.57 dB energy=    2.57 dB eng=0.310
+  f=  903.125 hann=    2.52 dB energy=    2.52 dB eng=0.310
+  f=  918.750 hann=    2.49 dB energy=    2.49 dB eng=0.310
+  f=  934.375 hann=    2.44 dB energy=    2.44 dB eng=0.310
+  f=  950.000 hann=    2.40 dB energy=    2.40 dB eng=0.310
+  f=  965.625 hann=    2.36 dB energy=    2.36 dB eng=0.310
+  f=  981.250 hann=    2.34 dB energy=    2.34 dB eng=0.310
+  f=  996.875 hann=    2.34 dB energy=    2.34 dB eng=0.310
+  f= 1012.500 hann=    2.35 dB energy=    2.35 dB eng=0.310
+  f= 1028.125 hann=    2.38 dB energy=    2.38 dB eng=0.310
+  f= 1043.750 hann=    2.40 dB energy=    2.40 dB eng=0.310
+  f= 1059.375 hann=    2.42 dB energy=    2.42 dB eng=0.310
+  f= 1075.000 hann=    2.42 dB energy=    2.42 dB eng=0.310
+  f= 1090.625 hann=    2.40 dB energy=    2.40 dB eng=0.310
+  f= 1106.250 hann=    2.37 dB energy=    2.37 dB eng=0.310
+ripple: min 0.69 dB  max 2.86 dB  peak-to-peak 2.18 dB
+
+== kernel magnitudes (unit view) ==
+f=1000.000 k= 21 |H|= 1.9953 (  6.00 dB) eval(e=0.315)=2.37 dB
+f=1031.250 k= 22 |H|= 1.9899 (  5.98 dB) eval(e=0.315)=2.36 dB
+f= 984.375 k= 21 |H|= 1.9953 (  6.00 dB) eval(e=0.315)=2.37 dB
+f=1125.000 k= 24 |H|= 1.8874 (  5.52 dB) eval(e=0.315)=2.14 dB
+f=1406.250 k= 30 |H|= 1.2909 (  2.22 dB) eval(e=0.315)=0.76 dB
+f=3000.000 k= 64 |H|= 1.0000 (  0.00 dB) eval(e=0.315)=0.00 dB
+f= 200.000 k=  4 |H|= 1.0071 (  0.06 dB) eval(e=0.315)=0.02 dB
+gain0 maxdev from unity: 0.000e+00
+
+== model-vs-audio sweep (dynamic band forced e, static-eval curve) ==
+centre 1000.00 Q4.0 e=0.315: worst model-vs-audio dev 0.00 dB @ 1312.5 Hz
+centre 1000.00 Q0.5 e=0.315: worst model-vs-audio dev 0.00 dB @ 3937.5 Hz
+centre 1000.00 Q4.0 e=1.000: worst model-vs-audio dev 0.00 dB @ 1312.5 Hz
+centre 1000.00 Q0.5 e=1.000: worst model-vs-audio dev 0.00 dB @ 3937.5 Hz
+centre 1031.25 Q4.0 e=0.315: worst model-vs-audio dev 0.00 dB @ 1312.5 Hz
+centre 1031.25 Q0.5 e=0.315: worst model-vs-audio dev 0.00 dB @ 3937.5 Hz
+centre 1031.25 Q4.0 e=1.000: worst model-vs-audio dev 0.00 dB @ 1312.5 Hz
+centre 1031.25 Q0.5 e=1.000: worst model-vs-audio dev 0.00 dB @ 3937.5 Hz
+
+== off-bin model-vs-audio (tone = k*46.875 + off) ==
+centre 1000.00 off +11.72 Hz: worst dev 0.01 dB @ 199.2 Hz
+centre 1000.00 off +23.44 Hz: worst dev 0.01 dB @ 351.6 Hz
+centre 1000.00 off +35.16 Hz: worst dev 0.01 dB @ 175.8 Hz
+centre 1031.25 off +11.72 Hz: worst dev 0.01 dB @ 199.2 Hz
+centre 1031.25 off +23.44 Hz: worst dev 0.01 dB @ 351.6 Hz
+centre 1031.25 off +35.16 Hz: worst dev 0.01 dB @ 175.8 Hz
+
+== ACCEPTANCE MATRIX (+6dB Q4 asym1) ==
+    centre       e    energy      hann     model       GUI  dev(max)
+   1000.00   0.073      0.61      0.61      0.61      0.61      0.00 OK
+   1000.00   0.315      2.37      2.37      2.37      2.37      0.00 OK
+   1000.00   0.622      4.19      4.19      4.19      4.19      0.00 OK
+   1000.00   0.887      5.50      5.50      5.50      5.50      0.00 OK
+   1031.25   0.073      0.61      0.61      0.61      0.61      0.00 OK
+   1031.25   0.315      2.37      2.37      2.37      2.37      0.00 OK
+   1031.25   0.622      4.19      4.19      4.19      4.19      0.00 OK
+   1031.25   0.887      5.50      5.50      5.50      5.50      0.00 OK
+   1125.00   0.073      0.61      0.61      0.61      0.61      0.00 OK
+   1125.00   0.315      2.37      2.37      2.37      2.37      0.00 OK
+   1125.00   0.622      4.19      4.19      4.19      4.19      0.00 OK
+   1125.00   0.887      5.50      5.50      5.50      5.50      0.00 OK
+   1406.25   0.073      0.61      0.61      0.61      0.61      0.00 OK
+   1406.25   0.315      2.37      2.37      2.37      2.37      0.00 OK
+   1406.25   0.622      4.19      4.19      4.19      4.19      0.00 OK
+   1406.25   0.887      5.50      5.50      5.50      5.50      0.00 OK
+   3000.00   0.073      0.61      0.61      0.61      0.61      0.00 OK
+   3000.00   0.315      2.37      2.37      2.37      2.37      0.00 OK
+   3000.00   0.622      4.19      4.19      4.19      4.19      0.00 OK
+   3000.00   0.887      5.50      5.50      5.50      5.50      0.00 OK
+ripple sweep (e=0.315): deepest -0.00 dB  peak 2.37 dB -> OK
+ACCEPTANCE: PASS (0 cell failures)
+
+== GUI curve vs audio ==
+audio 2.37 dB  GUI@centre(e=0.315) 2.37 dB
+full-eng: audio 6.01  GUI 6.01
+probe done
+
+############ _fvpt_g1_eqx-gui-tests.txt
+GUI evidence harness (V1 / t_2783c2af)
+HEAD tree under test; evidence -> H:\AI Projects\equinox-dpeq\review\evidence
+
+ok     dialFace cx                                                got    80.0000  want    80.0000 (tol 0.001)
+ok     dialFace radius = min(w,h-14)/2-2                          got    71.0000  want    71.0000 (tol 0.001)
+ok     dialFace cy                                                got    74.0000  want    74.0000 (tol 0.001)
+ok     dialAngle norm 0 -> a0                                     got     2.3562  want     2.3562 (tol 0.001)
+ok     dialAngle norm 1 -> a1                                     got     7.0686  want     7.0686 (tol 0.001)
+ok     palette endpoint purple 0xffa06ae0
+ok     palette endpoint red 0xffef5350
+ok     palette hue walks purple->red (t=0 vs t=1 red-blue gap widens)
+T-B geometry (UiGeometry.h): PASS  (8 checks, 0 failed)
+
+       scan purple n=0.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=0  beyond=0  hub=4  chrome-at-tip(28,126)=4
+ok     U1[purple n=0.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=0.00] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=0.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u1_dial_purple_n000.png  (160x160)
+       scan purple n=0.50: inside-ring band px=0 bbox=(0,0 0x0)  annulus=449  beyond=0  hub=4  chrome-at-tip(80,0)=4
+ok     U1[purple n=0.50] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=0.50] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=0.50] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u1_dial_purple_n050.png  (160x160)
+       scan purple n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=900  beyond=0  hub=4  chrome-at-tip(132,126)=4
+ok     U1[purple n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[purple n=1.00] chrome hub dot present at centre (>=2 px)
+ok     U1[purple n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+ok     U1[purple n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u1_dial_purple_n100.png  (160x160)
+       scan red    n=1.00: inside-ring band px=0 bbox=(0,0 0x0)  annulus=1005  beyond=0  hub=4  chrome-at-tip(132,126)=5
+ok     U1[red    n=1.00] pointer chrome px at mapped value angle beyond ring (>=3)
+ok     U1[red    n=1.00] chrome hub dot present at centre (>=2 px)
+ok     U1[red    n=1.00] no band-palette px strictly inside ring d < r-3 [EQX-ARC-1] got     0.0000  want     0.0000 (tol 0.000)
+ok     U1[red    n=1.00] value arc renders in annulus r+/-6 (>=25 band px)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u1_dial_red_n100.png  (160x160)
+       counterfactual scan: inside-ring band px=3
+ok     U1 counterfactual: legacy slash dial band px inside face (>=2 px)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u1_legacy_slash_counterfactual.png  (160x160)
+U1 core - pointer at value angle beyond ring + hub dot + counterfactual (T-D): PASS  (9 checks, 0 failed)
+
+T-D value-arc paint contract - EQX-ARC-1 (architect addendum, D2 4.1): PASS  (6 checks, 0 failed)
+
+ok     U2-1 title strip fully child-free (no detach glyph)
+ok     U2-1 strip hit-tests to panel at x=4/120/300/480/656
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u2_panel_docked_static.png  (860x320)
+ok     U2-2 panel x after strip drag (must stay 16)               got    16.0000  want    16.0000 (tol 0.000)
+ok     U2-2 panel y after strip drag (must stay 16)               got    16.0000  want    16.0000 (tol 0.000)
+ok     U2-2 onMoved NEVER fired
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u2_panel_after_strip_drag.png  (860x320)
+ok     U2-3a surface point below strip hit-tests to panel
+ok     U2-3a panel x unmoved after below-strip drag               got    16.0000  want    16.0000 (tol 0.000)
+ok     U2-3a panel y unmoved after below-strip drag               got    16.0000  want    16.0000 (tol 0.000)
+ok     U2-3b Dynamic button press hit-tests to child (not panel)
+ok     U2-3b Delete button press hit-tests to child
+ok     U2-3c combo row fully inside the 660 panel (no clipping)
+U2 menu locked to the bottom: drag path deleted, panel inert (T-C synthetic mouse): PASS  (11 checks, 0 failed)
+
+  probe: String(0.0,2)='0.00' s1.getTextFromValue='0.00 dB' s2 (interval .5)='0.00 dB'
+ok     DO-1 panel docked to canvas left edge                      got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-1 panel width == FULL editor width                      got  1000.0000  want  1000.0000 (tol 0.000)
+ok     DO-1 panel y = editor - bar(26) - panel(198)               got   396.0000  want   396.0000 (tol 0.000)
+ok     DO-1 panel height == BandControls::kPanelH                 got   198.0000  want   198.0000 (tol 0.000)
+ok     DO-2 spectrum bottom == tab-strip top (carved)             got   366.0000  want   366.0000 (tol 0.000)
+ok     DO-2 spectrum starts at canvas top (not covered from above) got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-2 menu NEVER intersects the spectrum
+ok     DO-2 tabs NEVER intersect the spectrum
+ok     DO-2 tabs NEVER intersect the menu
+ok     DO-3 tab strip spans full editor width (x)                 got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-3 tab strip width == editor width                       got  1000.0000  want  1000.0000 (tol 0.000)
+ok     DO-3 tab strip height                                      got    30.0000  want    30.0000 (tol 0.000)
+ok     DO-3 tab strip bottom == menu top (stacked)                got   396.0000  want   396.0000 (tol 0.000)
+ok     DO-3 spectrum spans full editor width                      got  1000.0000  want  1000.0000 (tol 0.000)
+       DO 1000x620: menu 1000x198 @(0,396)  spectrum 1000x366  tabs 1000x30 @(0,366)
+         slider child #0:  visible=1 bounds=0 4 60 18
+       out-gain slider: getTextFromValue="0.00 dB" value=0.000000000 valueBoxChildText="<not-a-TextEditor-child>"
+ok     DO-4 wide menu width == editor width                       got  1600.0000  want  1600.0000 (tol 0.000)
+ok     DO-4 wide menu y                                           got   536.0000  want   536.0000 (tol 0.000)
+ok     DO-4 wide spectrum bottom == tab-strip top                 got   506.0000  want   506.0000 (tol 0.000)
+ok     DO-4 no intersection (wide editor)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\docked_editor_1600x760.png  (1600x760)
+ok     DO-5 min-size menu width == editor width                   got   720.0000  want   720.0000 (tol 0.000)
+ok     DO-5 min-size menu y                                       got   196.0000  want   196.0000 (tol 0.000)
+ok     DO-5 ALL menu children fully inside at min size
+ok     DO-5 no spectrum occlusion at min size
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\docked_editor_720x420.png  (720x420)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\docked_editor_1000x620_low_freq_band.png  (1000x620)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\docked_menu_hue_30hz.png  (1000x198)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\docked_menu_hue_15khz.png  (1000x198)
+ok     DO-6 accent bar @30Hz matches the band's palette colour
+ok     DO-6 accent bar @15kHz matches the band's palette colour
+ok     DO-6 bar hue diverges across the frequency range (>0.35)
+ok     DO-6 title pill carries the band hue (diverges >0.05)
+ok     DO-6 whole-menu hue wash diverges (>0.015)
+       DO-6 palette hue: 30Hz -> ff857ae6   15kHz -> fff06f49   bar dist 0.087 / 0.085
+ok     DO-8 4 active tabs fit at 1000 width -> no arrows
+ok     DO-8 visible tabs == active bands (4)                      got     4.0000  want     4.0000 (tol 0.000)
+ok     DO-8 model capacity still 24                               got    24.0000  want    24.0000 (tol 0.000)
+ok     DO-8 numeral 1 (band 0) is the SELECTED tab
+ok     DO-8 numeral 1 enabled from APVTS en0
+ok     DO-8 tab hue == menu accent hue for same band
+ok     DO-8 usedCount from APVTS                                  got     4.0000  want     4.0000 (tol 0.000)
+ok     DO-8 capacity text exact
+ok     DO-8 unused band 23 has NO tab (hidden)
+ok     DO-8 add chip enabled at 4/24
+ok     DO-8 add chip sits inside the strip bounds
+ok     DO-8 active set now 18                                     got    18.0000  want    18.0000 (tol 0.000)
+ok     DO-8 18 active tabs still fit at 1000 -> no arrows
+ok     DO-8 min width: 18 active overflow -> arrows shown
+ok     DO-8 both arrows present
+ok     DO-8 at list start only the right arrow is enabled
+ok     DO-8 firstVisible at start                                 got     0.0000  want     0.0000 (tol 0.000)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\tab_strip_active_overflow_720.png  (720x420)
+ok     DO-8 paging right advances window
+ok     DO-8 end of list: right arrow disabled
+ok     DO-8 end of list shows numeral 18 (band 17)
+ok     DO-8 external selection scrolls numeral 1 back into view
+ok     DO-8 first tab centre hits used-list slot                  got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-8 next tab centre -> next active band                   got     1.0000  want     1.0000 (tol 0.000)
+ok     DO-8 left arrow zone is not a tab                          got    -1.0000  want    -1.0000 (tol 0.000)
+ok     DO-8 active set shrinks back -> arrows gone
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\docked_editor_1000x620_low_freq_band.png  (1000x620)
+ok     DO-7 legacy docked=0 save reopens DOCKED
+ok     DO-7 reopened menu x == 0                                  got     0.0000  want     0.0000 (tol 0.000)
+ok     DO-7 reopened menu y (bottom seat)                         got   396.0000  want   396.0000 (tol 0.000)
+ok     DO-7 reopened menu width == editor width                   got  1000.0000  want  1000.0000 (tol 0.000)
+ok     DO-7 persisted docked normalised to 1
+ok     DO-7 persisted panelX/panelY zeroed (seat derived, not stored)
+ok     DO-7 selected band 3 restored across reopen
+DO bottom-dock geometry + band-hue menu chrome (owner directive): PASS  (59 checks, 0 failed)
+
+ok     U3-1 band0 enabled                                         got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band1 enabled                                         got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band2 still free                                      got     0.0000  want     0.0000 (tol 0.010)
+ok     U3-1 band0 freq kept                                       got    65.1969  want    65.1969 (tol 2.000)
+ok     U3-1 band1 freq at P2                                      got  4965.3369  want  4965.3371 (tol 20.000)
+ok     U3-1 band0 gain kept                                       got   -18.0000  want   -18.0000 (tol 0.200)
+ok     U3-1 band1 gain at P2                                      got     0.0000  want     0.0000 (tol 0.200)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u3_display_after_doubleclicks.png  (900x500)
+U3-1 two double-clicks (no audio) -> two distinct bands (T-C): PASS  (7 checks, 0 failed)
+
+ok     U3-2 threshold dragged                                     got   -10.2000  want   -10.2000 (tol 0.300)
+ok     U3-2 Q NOT stolen                                          got     0.4000  want     0.4000 (tol 0.005)
+ok     U3-2 gain untouched                                        got   -12.0000  want   -12.0000 (tol 0.005)
+ok     U3-2 freq untouched                                        got   999.9999  want  1000.0000 (tol 0.500)
+ok     U3-2 ring drag still works                                 got     0.2933  want     0.2933 (tol 0.020)
+ok     U3-2 thr kept after ring                                   got   -10.2000  want   -10.2000 (tol 0.300)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u3_display_after_threshold_drag.png  (900x500)
+U3-2 threshold drag beats Q-ring (gain ~= threshold) (T-C): PASS  (6 checks, 0 failed)
+
+ok     B1FIX range0 APVTS default raised (was 24)                 got    48.0000  want    48.0000 (tol 0.001)
+       [b1fix] peakDbAt(150) = -20.91 dBFS
+ok     B1FIX 150Hz sine analyzer output above floor
+ok     B1FIX counterfactual: peak mapped off-canvas pre-clamp
+       [b1fix] dbRange=12 analyzer px <300Hz=343 >=300Hz=556 (pre-fix: both 0)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\b1fix_analyzer150_db12.png  (900x500)
+ok     B1FIX floor-valued bins painted <300Hz @dbRange=12
+       [b1fix] dbRange=30 analyzer px <300Hz=3659
+ok     B1FIX analyzer wash visible <300Hz @dbRange=30
+       [b1fix] dyn150 detectorLevelDb = -5.46 engagement = 0.433
+ok     B1FIX dyn150 detector level within thr+default-range coverage got    -5.4616  want    -5.0000 (tol 2.000)
+       [b1fix] dyn tick-window px (rows 285..296 @ x255) = 44 (pre-fix: 0 — B1a S2 'tick nodraw')
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\b1fix_dyn150_db30.png  (900x500)
+ok     B1FIX level tick + engagement paint above old -6 dB clip gate
+B1FIX analyzer floor paint + range-default coverage (t_3c4111c8): PASS  (7 checks, 0 failed)
+
+       [auto] analyzer peak = -20.91 dBFS -> window top = -8.91 dB (legacy window was +/-30)
+ok     AUTO-1 window top = signal peak + proportional headroom (12 dB @ +/-30) got    -8.9069  want    -8.9069 (tol 0.500)
+ok     AUTO-1b headroom at dbRange=30 = 20% of the 60 dB span     got    12.0000  want    12.0000 (tol 0.010)
+       [auto] peak row = 100.0 px (20.0% below canvas top)
+ok     AUTO-1c analyzer peak row sits 15-30% below canvas top
+       [auto] top grid line -10 dB at y=9.1; 0 dB row at y=-74.2
+ok     AUTO-2 grid top line inside window within one step of top edge
+ok     AUTO-3 0 dB row pushed off-canvas (old dead band removed)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\auto_range_peakfit_db30.png  (900x500)
+       [auto] tone px top 40 rows = 0 (want ~0; >=40 pre-rev-2), wash px peak-row band [55..145] = 1333
+ok     AUTO-4 rev-2 top 40 rows stay clear of analyzer content
+ok     AUTO-4b tone wash paints just below the headroom gap
+       [auto] counterfactual legacy canvas top-40-row px = 0 (want ~0)
+ok     AUTO-5 counterfactual: legacy +/-30 canvas leaves top rows empty
+       [auto] with cut band (node -12, column top -10): window top = -6.00
+ok     AUTO-6 band affordances protected (top >= column top + 4 dB) got    -6.0000  want    -6.0000 (tol 0.500)
+ok     AUTO-7 node and column top inside canvas under auto window
+ok     AUTO-8 silence clamps window at -28 dB (-40 + 12)          got   -28.0000  want   -28.0000 (tol 0.500)
+ok     AUTO-9 wheel zooms the span, top stays peak-anchored       got    -6.0000  want    -6.0000 (tol 0.010)
+ok     AUTO-10 signal peak still on-canvas at dbRange=12 zoom
+ok     NOTCH-1 staircase dip halves toward its 1-2-1 average      got   105.0000  want   105.0000 (tol 0.010)
+ok     NOTCH-2 spike tip untouched (deviation above notch ceiling) got   100.0000  want   100.0000 (tol 0.010)
+ok     NOTCH-3 upward tooth lowered toward neighbours             got    96.0000  want    96.0000 (tol 0.010)
+ok     NOTCH-4 floor gap is a barrier (adjacent columns unchanged)
+AUTO-RANGE window follows signal peak + proportional headroom (WP-4 rev-2/3): PASS  (17 checks, 0 failed)
+
+       [hi] 1k @-10 dBFS: peak = -10.63 dBFS -> top = 1.37 dB (peak row 100 px), wash top-40 px = 0, band px = 384
+ok     HI-1k window top = peak + 12 dB proportional headroom      got     1.3723  want     1.3723 (tol 0.500)
+ok     HI-1k peak tracks the -10 dBFS feed (scalloping <= 1.5 dB)
+ok     HI-1k rev-2 top 40 rows clear of wash at its x-column
+ok     HI-1k wash paints just below the headroom gap
+       [hi] 2k @-10 dBFS: peak = -10.63 dBFS -> top = 1.37 dB (peak row 100 px), wash top-40 px = 0, band px = 217
+ok     HI-2k window top = peak + 12 dB proportional headroom      got     1.3723  want     1.3723 (tol 0.500)
+ok     HI-2k peak tracks the -10 dBFS feed (scalloping <= 1.5 dB)
+ok     HI-2k rev-2 top 40 rows clear of wash at its x-column
+ok     HI-2k wash paints just below the headroom gap
+       [hi] 10k @-10 dBFS: peak = -10.63 dBFS -> top = 1.37 dB (peak row 100 px), wash top-40 px = 0, band px = 110
+ok     HI-10k window top = peak + 12 dB proportional headroom     got     1.3723  want     1.3723 (tol 0.500)
+ok     HI-10k peak tracks the -10 dBFS feed (scalloping <= 1.5 dB)
+ok     HI-10k rev-2 top 40 rows clear of wash at its x-column
+ok     HI-10k wash paints just below the headroom gap
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\auto_range_hifreq_10k_db30.png  (900x500)
+       [hi] 10k @full scale: peak = -0.63 dBFS -> top = 11.37 dB
+ok     HI-FS window top = full-scale peak + 12 dB                 got    11.3731  want    11.3731 (tol 0.500)
+ok     HI-FS top lands in (8.0, 14.0) dB (0 dBFS peak + 12 dB headroom, no runaway)
+       [hi] mix 1k+2k+10k @-10 dBFS each: peak = -10.63 -> top = 1.39
+ok     HI-MIX top = max(mix peaks) + 12 dB                        got     1.3851  want     1.3723 (tol 0.600)
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\auto_range_hifreq_mix_db30.png  (900x500)
+       [hi] mix wash px top-40 @1000 Hz = 0 (want ~0), peak-band (100 px) px = 384
+ok     HI-MIX rev-2 top 40 rows clear at all three tone columns
+ok     HI-MIX all three tone columns paint just below the headroom gap
+       [hi] mix wash px top-40 @2000 Hz = 0 (want ~0), peak-band (100 px) px = 217
+ok     HI-MIX rev-2 top 40 rows clear at all three tone columns
+ok     HI-MIX all three tone columns paint just below the headroom gap
+       [hi] mix wash px top-40 @10000 Hz = 0 (want ~0), peak-band (100 px) px = 110
+ok     HI-MIX rev-2 top 40 rows clear at all three tone columns
+ok     HI-MIX all three tone columns paint just below the headroom gap
+AUTO-RANGE high-frequency coverage (1k/2k/10k): PASS  (21 checks, 0 failed)
+
+OVERALL core acceptance (T-B + U1 core + U2 + U3-1 + U3-2 + B1FIX): PASS  (0 failed core checks)
+OVERALL extended T-D arc contract (EQX-ARC-1 known defect -> follow-up card): PASS  (0 failed contract checks)
+OVERALL: PASS  (0 failed checks across 9 groups; exit code == failed checks)
+
+############ _fvpt_g1_eqx-processor-tests.txt
+ok     bell +6 dB @1k boosts 1k sine                 (5.8503 dB, want 6.0000)
+ok     bell @1k leaves 10k alone                     (0.1333 dB, want 0.0000)
+ok     band off -> unity                             (0.0000 dB, want 0.0000)
+ok     state restore: -12 dB bell @5k                (-12.0000 dB, want -12.0000)
+ok     dynamic: quiet NOT boosted                    (0.0000 dB, want 0.0000)
+ok     dynamic: loud boosted                         (10.9207 dB, want > 6.0)
+ok     mono passthrough unity                        (0.0000 dB, want 0.0000)
+ok     static playback: no discontinuities           (max delta 0.1302, want <= 0.1962)
+ok     param sweep: no discontinuities               (max delta 0.0847, want <= 0.5232)
+ok     spectral bell +6 dB @200 boosts 200 Hz sine   (6.2631 dB, want 6.0000)
+ok     spectral path active while band enabled       (1.0000 dB, want 1.0000)
+ok     P-1 spectral bell off -> unity @200           (0.0000 dB, want 0.0000)
+ok     P-1 spectral path inactive after disable      (0.0000 dB, want 0.0000)
+ok     P-1 re-enable restores spectral bell          (6.0194 dB, want 6.0000)
+ok     P-2 latency 0 with spectral path bypassed     (0.0000 dB, want 0.0000)
+ok     P-2 latency 0 with symmetric Bell only        (0.0000 dB, want 0.0000)
+ok     P-2 latency 768 while spectral path active    (768.0000 dB, want 768.0000)
+ok     P-2 latency 0 again after disabling last spectral band (0.0000 dB, want 0.0000)
+ok     state tree: freq0                             (200.0000 dB, want 200.0000)
+ok     state tree: gain0                             (6.0000 dB, want 6.0000)
+ok     state tree: q0                                (4.0000 dB, want 4.0000)
+ok     state tree: bellshape0                        (1.0000 dB, want 1.0000)
+ok     state tree: asym0                             (1.5000 dB, want 1.5000)
+ok     state tree: track0                            (1.0000 dB, want 1.0000)
+ok     state tree: gate0                             (1.0000 dB, want 1.0000)
+ok     state tree: grange0                           (24.0000 dB, want 24.0000)
+ok     state tree: sc0                               (1.0000 dB, want 1.0000)
+ok     state tree: en0                               (1.0000 dB, want 1.0000)
+ok     round-trip bell re-applied +6 dB @200         (6.1966 dB, want 6.0000)
+ok     round-trip auto-track pitch ~200              (200.0 Hz, want ~200)
+ok     round-trip spectral path active (latency 768) (768.0000 dB, want 768.0000)
+ok     through-processor AsymBell +6 dB @200         (6.2631 dB, want 6.0000)
+ok     through-processor AsymBell leaves 10k alone   (-0.0021 dB, want 0.0000)
+ok     through-processor spectral latency reported   (768.0000 dB, want 768.0000)
+ok     MIDI band pre-note: 440 Hz alone              (0.1719 dB, want 0.0000)
+ok     MIDI note-on moves kernel: +6 dB @440         (5.9761 dB, want 6.0000)
+ok     MIDI tracked pitch 440                        (440.0 Hz, want 440)
+ok     sc=1: SC pitch (440) de-gates band @1000      (0.1534 dB, want 0.0000)
+ok     sc=0 control: main tracked -> +6 dB @1000     (6.0079 dB, want 6.0000)
+ok     sc=1 tracked pitch follows bus 1 (440)        (440.1 Hz, want ~440)
+ok     sc=0 control tracked pitch follows main       (999.7 Hz, want ~1000)
+ok     sc=0 - sc=1 gain delta on identical audio     (+5.85 dB, want > +4)
+ok     D2 note-follow tracked pitch                  (220.0 Hz, want 220.0 +/-1%)
+ok     D2 note-follow kernel gain at target          (+6.16 dB, want +6 +/-1.5)
+ok     D2 note-follow tracked pitch                  (311.0 Hz, want 311.0 +/-1%)
+ok     D2 note-follow kernel gain at target          (+6.08 dB, want +6 +/-1.5)
+ok     D2 note-follow tracked pitch                  (440.0 Hz, want 440.0 +/-1%)
+ok     D2 note-follow kernel gain at target          (+6.06 dB, want +6 +/-1.5)
+ok     D2 note-follow tracked pitch                  (999.8 Hz, want 1000.0 +/-1%)
+ok     D2 note-follow kernel gain at target          (+6.01 dB, want +6 +/-1.5)
+ok     D2 note-follow tracked pitch                  (2999.7 Hz, want 3000.0 +/-1%)
+ok     D2 note-follow kernel gain at target          (+6.00 dB, want +6 +/-1.5)
+ok     D2 note-follow tracked pitch                  (110.0 Hz, want 110.0 +/-1%)
+ok     D2 note-follow kernel gain at target          (+6.40 dB, want +6 +/-1.5)
+ok     D2 note-follow tracked pitch                  (3519.6 Hz, want 3520.0 +/-1%)
+ok     D2 note-follow kernel gain at target          (+6.02 dB, want +6 +/-1.5)
+ok     D2 note-follow tracked pitch                  (3900.7 Hz, want 3900.0 +/-1%)
+ok     D2 note-follow kernel gain at target          (+5.99 dB, want +6 +/-1.5)
+ok     D2 sweep note-follow tracked pitch            (233.2 Hz, want 233.1 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (246.9 Hz, want 246.9 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (261.7 Hz, want 261.6 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (277.1 Hz, want 277.2 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (293.7 Hz, want 293.7 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (311.1 Hz, want 311.1 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (329.5 Hz, want 329.6 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (349.2 Hz, want 349.2 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (369.9 Hz, want 370.0 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (392.0 Hz, want 392.0 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (415.3 Hz, want 415.3 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (440.0 Hz, want 440.0 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (466.2 Hz, want 466.2 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (494.0 Hz, want 493.9 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (523.3 Hz, want 523.3 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (554.3 Hz, want 554.4 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (587.4 Hz, want 587.3 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (622.3 Hz, want 622.3 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (658.3 Hz, want 659.3 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (698.7 Hz, want 698.5 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (739.4 Hz, want 740.0 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (784.0 Hz, want 784.0 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (830.6 Hz, want 830.6 +/-2%)
+ok     D2 sweep note-follow tracked pitch            (880.1 Hz, want 880.0 +/-2%)
+ok     D2 full 1..24 semitone auto note-follow sweep (24/24 rows)
+ok     curve peak sits on boosted note               (pk 218.0 Hz, trk 220.0, pkDb 6.05, eng 1.00)
+ok     model curve == measured audio gain            (190.0 Hz: audio +5.87 dB, curve +5.87 dB)
+ok     model curve == measured audio gain            (230.0 Hz: audio +6.03 dB, curve +6.03 dB)
+ok     model curve == measured audio gain            (250.0 Hz: audio +5.84 dB, curve +5.84 dB)
+ok     curve peak sits on boosted note               (pk 312.0 Hz, trk 311.0, pkDb 6.05, eng 1.00)
+ok     model curve == measured audio gain            (325.0 Hz: audio +6.02 dB, curve +6.02 dB)
+ok     model curve == measured audio gain            (335.0 Hz: audio +5.95 dB, curve +5.95 dB)
+ok     model curve == measured audio gain            (345.0 Hz: audio +5.84 dB, curve +5.84 dB)
+ok     curve peak sits on boosted note               (pk 440.0 Hz, trk 440.0, pkDb 6.04, eng 1.00)
+ok     model curve == measured audio gain            (410.0 Hz: audio +5.93 dB, curve +5.93 dB)
+ok     model curve == measured audio gain            (470.0 Hz: audio +5.93 dB, curve +5.93 dB)
+ok     curve peak sits on boosted note               (pk 1000.0 Hz, trk 1000.0, pkDb 6.01, eng 1.00)
+ok     model curve == measured audio gain            (1100.0 Hz: audio +5.69 dB, curve +5.69 dB)
+ok     model curve == measured audio gain            (1200.0 Hz: audio +4.81 dB, curve +4.81 dB)
+ok     curve peak sits on boosted note               (pk 3000.0 Hz, trk 3000.1, pkDb 6.00, eng 1.00)
+ok     model curve == measured audio gain            (3300.0 Hz: audio +5.66 dB, curve +5.66 dB)
+ok     curve peak sits on boosted note               (pk 126.0 Hz, trk 110.0, pkDb 6.67, eng 1.00)
+ok     true inter-bin peak exceeds 140.6 bin value   (140.6 dB 6.52, peak 6.67, bin gain 6.52)
+ok     model curve == measured audio gain            (120.0 Hz: audio +6.65 dB, curve +6.65 dB)
+ok     model curve == measured audio gain            (140.0 Hz: audio +6.53 dB, curve +6.53 dB)
+ok     model curve == measured audio gain            (150.0 Hz: audio +6.30 dB, curve +6.30 dB)
+ok     static spectral band fully engaged            (eng 1.00)
+ok     EQDisplay curve == measured audio gain        (105.0 Hz: audio +6.39, EQDisplay +6.39, engine +6.39 dB)
+ok     EQDisplay curve == measured audio gain        (115.0 Hz: audio +6.60, EQDisplay +6.60, engine +6.60 dB)
+ok     EQDisplay curve == measured audio gain        (135.0 Hz: audio +6.61, EQDisplay +6.61, engine +6.61 dB)
+ok     EQDisplay curve == measured audio gain        (145.0 Hz: audio +6.43, EQDisplay +6.43, engine +6.43 dB)
+ok     EQDisplay curve == measured audio gain        (155.0 Hz: audio +6.14, EQDisplay +6.14, engine +6.14 dB)
+ok     EQDisplay curve == measured audio gain        (165.0 Hz: audio +5.76, EQDisplay +5.76, engine +5.76 dB)
+ok     t_929da0ce model-curve guard suite            (0 check(s) failed)
+
+ALL PROCESSOR TESTS PASSED
+
+############ _fvpt_g1_eqx-shelf-q-probe.txt
+== C1: monotonic audible Q sensitivity (Q 0.5..12): response AT the dialled f0 varies monotonically with Q, swing >= 3 dB, static e=1.0 AND dynamic e=0.5 (corner-band max |Δ| reported) ==
+  Low  slope 12    +6.0  e=1.0: swing@f0  22.35 dB  mono yes  corner max|Δ| 21.97  OK
+  Low  slope 12    +6.0  e=0.5: swing@f0  17.83 dB  mono yes  corner max|Δ| 17.70  OK
+  Low  slope 12    -6.0  e=1.0: swing@f0  22.35 dB  mono yes  corner max|Δ| 21.98  OK
+  Low  slope 12    -6.0  e=0.5: swing@f0  14.93 dB  mono yes  corner max|Δ| 14.86  OK
+  Low  slope 24    +6.0  e=1.0: swing@f0  32.75 dB  mono yes  corner max|Δ| 32.56  OK
+  Low  slope 24    +6.0  e=0.5: swing@f0  22.65 dB  mono yes  corner max|Δ| 22.60  OK
+  Low  slope 24    -6.0  e=1.0: swing@f0  32.75 dB  mono yes  corner max|Δ| 32.56  OK
+  Low  slope 24    -6.0  e=0.5: swing@f0  19.92 dB  mono yes  corner max|Δ| 20.36  OK
+  Low  slope 36    +6.0  e=1.0: swing@f0  23.20 dB  mono yes  corner max|Δ| 24.82  OK
+  Low  slope 36    +6.0  e=0.5: swing@f0  11.33 dB  mono yes  corner max|Δ| 14.48  OK
+  Low  slope 36    -6.0  e=1.0: swing@f0  23.20 dB  mono yes  corner max|Δ| 24.82  OK
+  Low  slope 36    -6.0  e=0.5: swing@f0   9.68 dB  mono yes  corner max|Δ| 13.01  OK
+  Low  slope 48    +6.0  e=1.0: swing@f0  14.43 dB  mono yes  corner max|Δ| 18.70  OK
+  Low  slope 48    +6.0  e=0.5: swing@f0   5.26 dB  mono yes  corner max|Δ| 10.13  OK
+  Low  slope 48    -6.0  e=1.0: swing@f0  14.43 dB  mono yes  corner max|Δ| 18.70  OK
+  Low  slope 48    -6.0  e=0.5: swing@f0   4.53 dB  mono yes  corner max|Δ|  9.31  OK
+  Low  slope 60    +6.0  e=1.0: swing@f0   8.64 dB  mono yes  corner max|Δ| 14.71  info
+  Low  slope 60    +6.0  e=0.5: swing@f0   2.67 dB  mono yes  corner max|Δ|  7.72  info
+  Low  slope 60    -6.0  e=1.0: swing@f0   8.64 dB  mono yes  corner max|Δ| 14.71  info
+  Low  slope 60    -6.0  e=0.5: swing@f0   2.35 dB  mono yes  corner max|Δ|  7.20  info
+  Low  slope 96    +6.0  e=1.0: swing@f0   2.38 dB  mono yes  corner max|Δ|  8.97  info
+  Low  slope 96    +6.0  e=0.5: swing@f0   0.64 dB  mono yes  corner max|Δ|  4.60  info
+  Low  slope 96    -6.0  e=1.0: swing@f0   2.38 dB  mono yes  corner max|Δ|  8.97  info
+  Low  slope 96    -6.0  e=0.5: swing@f0   0.58 dB  mono yes  corner max|Δ|  4.41  info
+  High slope 12    +6.0  e=1.0: swing@f0  22.35 dB  mono yes  corner max|Δ| 21.97  OK
+  High slope 12    +6.0  e=0.5: swing@f0  17.76 dB  mono yes  corner max|Δ| 17.65  OK
+  High slope 12    -6.0  e=1.0: swing@f0  22.35 dB  mono yes  corner max|Δ| 21.98  OK
+  High slope 12    -6.0  e=0.5: swing@f0  14.90 dB  mono yes  corner max|Δ| 14.89  OK
+  High slope 24    +6.0  e=1.0: swing@f0  32.75 dB  mono yes  corner max|Δ| 32.56  OK
+  High slope 24    +6.0  e=0.5: swing@f0  22.61 dB  mono yes  corner max|Δ| 22.56  OK
+  High slope 24    -6.0  e=1.0: swing@f0  32.75 dB  mono yes  corner max|Δ| 32.56  OK
+  High slope 24    -6.0  e=0.5: swing@f0  19.91 dB  mono yes  corner max|Δ| 20.39  OK
+  High slope 36    +6.0  e=1.0: swing@f0  23.20 dB  mono yes  corner max|Δ| 24.82  OK
+  High slope 36    +6.0  e=0.5: swing@f0  11.31 dB  mono yes  corner max|Δ| 14.47  OK
+  High slope 36    -6.0  e=1.0: swing@f0  23.20 dB  mono yes  corner max|Δ| 24.82  OK
+  High slope 36    -6.0  e=0.5: swing@f0   9.68 dB  mono yes  corner max|Δ| 13.01  OK
+  High slope 48    +6.0  e=1.0: swing@f0  14.43 dB  mono yes  corner max|Δ| 18.70  OK
+  High slope 48    +6.0  e=0.5: swing@f0   5.24 dB  mono yes  corner max|Δ| 10.11  OK
+  High slope 48    -6.0  e=1.0: swing@f0  14.43 dB  mono yes  corner max|Δ| 18.70  OK
+  High slope 48    -6.0  e=0.5: swing@f0   4.52 dB  mono yes  corner max|Δ|  9.31  OK
+  High slope 60    +6.0  e=1.0: swing@f0   8.64 dB  mono yes  corner max|Δ| 14.71  info
+  High slope 60    +6.0  e=0.5: swing@f0   2.66 dB  mono yes  corner max|Δ|  7.71  info
+  High slope 60    -6.0  e=1.0: swing@f0   8.64 dB  mono yes  corner max|Δ| 14.71  info
+  High slope 60    -6.0  e=0.5: swing@f0   2.34 dB  mono yes  corner max|Δ|  7.21  info
+  High slope 96    +6.0  e=1.0: swing@f0   2.38 dB  mono yes  corner max|Δ|  8.97  info
+  High slope 96    +6.0  e=0.5: swing@f0   0.63 dB  mono yes  corner max|Δ|  4.60  info
+  High slope 96    -6.0  e=1.0: swing@f0   2.38 dB  mono yes  corner max|Δ|  8.97  info
+  High slope 96    -6.0  e=0.5: swing@f0   0.58 dB  mono yes  corner max|Δ|  4.41  info
+== C1b: tilt/flat remain Q-inert (documented veil scope) ==
+  TiltShelf/FlatTilt Q sweep delta: 0.000 OK (expect 0.000)
+== C2: Q=1 reproduces current curve within 0.2 dB (slopes 6..48) ==
+  static worst |new(Q=1) - HEAD|: 1.020e-12 dB (gate 0.01; Q=1 designs
+  critically-damped pairs == legacy cascade, so this is structural)
+  blend endpoints are exact (e=0 passthrough in C5; e=1 static above).
+  In-between e is a live dynamics intermediate, NOT a preset: HEAD's own
+  coefficient blend moves its poles with e (a1=-e*z1); the new blend
+  holds poles fixed at fc1 (t_929da0ce invariant) — a different
+  intermediate, so a raw HEAD-vs-new delta at partial e is informational.
+  in-between delta |HEAD-blend - new-blend| worst (info): 2.9744 dB
+  blend worst |new(Q=1) - HEAD| slope  6 (e=.25/.5/.75): 2.7514 dB
+  blend worst |new(Q=1) - HEAD| slope 12 (e=.25/.5/.75): 2.9744 dB
+  blend worst |new(Q=1) - HEAD| slope 18 (e=.25/.5/.75): 2.9041 dB
+  blend worst |new(Q=1) - HEAD| slope 24 (e=.25/.5/.75): 2.9205 dB
+  blend worst |new(Q=1) - HEAD| slope 30 (e=.25/.5/.75): 2.8924 dB
+  blend worst |new(Q=1) - HEAD| slope 36 (e=.25/.5/.75): 2.8966 dB
+  blend worst |new(Q=1) - HEAD| slope 42 (e=.25/.5/.75): 2.8819 dB
+  blend worst |new(Q=1) - HEAD| slope 48 (e=.25/.5/.75): 2.8835 dB
+  each blend vs ideal shelf(e*G) design: HEAD 3.1698 dB, new 0.5057 dB
+  (gate: new in-between deviation <= shipped HEAD deviation + 0.5 dB)
+== C3: plateau gain (exact pinned ends), no gain error introduced ==
+  plateau: all rows OK
+== C4: slope 6 stays legacy 1-pole (Q inert, both ends) ==
+  slope 6 Q sweep: identical OK
+== C5: blend invariants (e=0 exact passthrough, fixed poles) ==
+  e=0 passthrough + fcHint fixed-pole: OK
+== Stability scan (extremes): poles strictly inside unit circle ==
+  poles: all |z|<1 OK
+
+SHELF-Q PROBE: ALL CRITERIA PASSED
+
+############ _fvpt_g1_eqx-spectral-probe.txt
+A: constructed
+B: sr set
+C: cfg set
+D: impulse processed
+impulse peak at 768 val 1.0269 (want 768)
+D2: 1k sine processed
+1kHz sine gain 6.01 dB (want ~6)
+E: 10k processed
+10kHz sine gain -0.00 dB (want ~0)
+resp @1k 6.01 dB, @100k? no: @20Hz 0.00 dB
+F: asym cfg set
+asym a=0.5 @200: 5.97  @300: 4.06  @120: 4.95
+tracked pitch 220.0 Hz (want ~220)
+220Hz sine gain 6.05 dB (want ~6)
+gated eng 0.00 (want ~0)
+probe done
+
+############ _fvpt_g1_eqx-tests.txt
+T0: main entered
+ok    bell +6 dB at f0                                 (6.0000 dB)
+ok    bell 0 dB at DC                                  (0.0026 dB)
+ok    bell 0 dB at Nyquist                             (0.0000 dB)
+ok    notch null > 40 dB deep                          (-264.6182 dB)
+ok    notch 0 dB at DC                                 (-0.0000 dB)
+ok    low shelf -4 dB below fc                         (-3.9355 dB)
+ok    low shelf 0 dB above fc                          (-0.0008 dB)
+ok    high shelf +3 dB above fc                        (2.9647 dB)
+ok    high shelf 0 dB below fc                         (0.0786 dB)
+ok    low shelf 24 dB/oct plateau -6 dB                (-5.9292 dB)
+ok    low cut 12 dB/oct: -3 dB at fc                   (-3.0103 dB)
+ok    low cut 12 dB/oct: steep above fc                (-42.7383 dB)
+ok    low cut 24 dB/oct: -3 dB at fc                   (-3.0103 dB)
+ok    low cut 24 dB/oct: steep above fc                (-77.8217 dB)
+ok    low cut 48 dB/oct: -3 dB at fc                   (-3.0103 dB)
+ok    low cut 48 dB/oct: steep above fc                (-142.0346 dB)
+ok    low cut 96 dB/oct: -3 dB at fc                   (-3.0103 dB)
+ok    low cut 96 dB/oct: steep above fc                (-258.4596 dB)
+ok    low cut 6 dB/oct: -3 dB at fc                    (-3.0103 dB)
+ok    low cut 6 dB/oct passes LF                       (-0.0431 dB)
+ok    high cut 6 dB/oct: -3 dB at fc                   (-3.0103 dB)
+ok    high cut 6 dB/oct stops LF                       (-20.0554 dB)
+ok    high cut 6 dB/oct passes HF                      (-0.0000 dB)
+ok    bandpass 0 dB at f0                              (0.0000 dB)
+ok    bandpass rejects DC                              (-46.0297 dB)
+ok    allpass flat magnitude                           (0.0000 dB)
+ok    tilt shelf monotonic rising                      (19.5704 dB)
+ok    tilt shelf slope ~3 dB/oct                       (2.9325 dB)
+ok    flat tilt ~6 dB total span                       (5.5840 dB)
+ok    dynamic: silent -> engagement 0                  (0.0000 dB)
+ok    FX3: decisive rise breaks the hold               (1.0000 dB)
+ok    FX3: knee-edge sample lands on plain knee        (1.0000 dB)
+ok    FX3: sub-deadband move holds engagement          (1.0000 dB)
+ok    FX3: plain knee would have dropped (proof of hold) (1.0000 dB)
+ok    FX3: reset re-anchors to plain knee (silence)    (0.0000 dB)
+ok    dynamic: loud -> engagement ramps fast           (0.9959 dB)
+ok    dynamic: sustained loud -> engagement 1          (1.0000 dB)
+ok    bank: bell boosts 1 kHz sine +6 dB               (6.0000 dB)
+ok    bank: bell leaves 10 kHz sine alone              (0.0325 dB)
+ok    dyn bell: quiet signal NOT boosted               (0.0000 dB)
+ok    dyn bell: loud signal boosted                    (11.2621 dB)
+ok    dyn: sustained 1 s tone level ~true              (-1.1737 dB)
+ok    dyn: sustained 3 s tone level ~true              (-1.1624 dB)
+ok    dyn: level does not climb 1s->3s                 (0.0114 dB)
+ok    dyn: sustained 1 s tone level ~true              (-1.1737 dB)
+ok    dyn: sustained 3 s tone level ~true              (-1.1624 dB)
+ok    dyn: level does not climb 1s->3s                 (0.0114 dB)
+ok    dyn: sustained 1 s tone level ~true              (-1.1737 dB)
+ok    dyn: sustained 3 s tone level ~true              (-1.1624 dB)
+ok    dyn: level does not climb 1s->3s                 (0.0114 dB)
+ok    dyn: sustained 1 s tone level ~true              (-1.1737 dB)
+ok    dyn: sustained 3 s tone level ~true              (-1.1624 dB)
+ok    dyn: level does not climb 1s->3s                 (0.0114 dB)
+ok    dyn: engagement monotonic in amp across range    (1.0000 dB)
+ok    dyn: engagement below threshold within deadband of knee (0.0268 dB)
+ok    dyn: engagement mid range within deadband of knee (0.4596 dB)
+ok    dyn: engagement saturates above thr+range        (0.8924 dB)
+ok    side band: mid-only signal untouched             (0.0000 dB)
+ok    side band: side-only signal boosted              (12.0000 dB)
+ok    output gain + phase invert                       (-6.0000 dB)
+ok    auto gain applies negative trim for boost        (-2.3293 dB)
+ok    crossfade prevents zipper discontinuity          (0.2598 dB)
+ok    slewed band settles to +12 dB                    (0.0000 dB)
+ok    dyn model: bell disengaged = flat                (0.0000 dB)
+ok    dyn model: notch disengaged = flat               (0.0000 dB)
+ok    dyn model: bandpass disengaged = flat            (0.0000 dB)
+ok    dyn model: low cut disengaged = flat             (0.0000 dB)
+ok    dyn model: high cut disengaged = flat            (0.0000 dB)
+ok    dyn model: low shelf disengaged = flat           (0.0000 dB)
+ok    dyn model: high shelf disengaged = flat          (0.0000 dB)
+ok    dyn model: tilt shelf disengaged = flat          (0.0000 dB)
+ok    dyn model: flat tilt disengaged = flat           (0.0000 dB)
+ok    dyn model: notch engaged = deep null             (-264.6182 dB)
+ok    dyn model: bandpass engaged rejects LF           (-46.0297 dB)
+ok    dyn model: low cut engaged stops LF              (-91.5288 dB)
+ok    dyn model: low cut engaged leaves HF alone       (0.2144 dB)
+ok    dyn model: high cut engaged stops HF             (-96.9765 dB)
+ok    dyn model: high cut engaged leaves LF alone      (0.2934 dB)
+ok    dyn model: low shelf engaged cuts LF             (-6.0860 dB)
+ok    dyn model: high shelf engaged boosts HF          (6.0627 dB)
+ok    dyn model: tilt shelf engaged tilts              (39.3741 dB)
+ok    dyn model: flat tilt engaged spans               (5.5840 dB)
+ok    dyn model: allpass magnitude stays flat          (0.0000 dB)
+ok    dyn model: cut sweeps smoothly with engagement   (-6.0204 dB)
+ok    dyn notch: quiet signal untouched                (0.0000 dB)
+ok    dyn notch: loud signal nulls at f0               (-19.9718 dB)
+ok    dyn notch: loud signal nulls at f0 | engagement within deadband of knee (0.8997 dB)
+ok    dyn low cut: quiet LF passes                     (-0.0324 dB)
+ok    dyn low cut: loud LF cut                         (-18.9883 dB)
+ok    dyn low cut: loud LF cut | engagement within deadband of knee (0.8878 dB)
+ok    dyn high cut: quiet HF passes                    (0.0000 dB)
+ok    dyn high cut: loud HF cut                        (-21.1402 dB)
+ok    dyn high cut: loud HF cut | engagement within deadband of knee (0.9124 dB)
+ok    dyn low shelf: quiet flat                        (0.0000 dB)
+ok    dyn low shelf: loud LF cut ~6 dB                 (-5.0165 dB)
+ok    dyn high shelf: quiet flat                       (0.0000 dB)
+ok    dyn high shelf: loud HF boost ~6 dB              (5.5210 dB)
+ok    dyn flat tilt: quiet flat                        (0.0000 dB)
+ok    dyn flat tilt: loud engages tilt                 (3.0454 dB)
+ok    dyn bandpass: quiet leaves LF alone              (0.0611 dB)
+ok    dyn bandpass: loud engages, LF removed           (-2.9308 dB)
+ok    cut Q: -3.01 dB at dial freq at Q=1              (0.0000 dB)
+ok    cut Q: Q=1 cascade maximally flat                (0.0000 dB)
+ok    cut Q: -3.01 dB corner invariant across Q        (0.0000 dB)
+ok    cut Q: dial live (max |dB| Q=1 vs 4)             (12.6904 dB)
+ok    cut Q: dial live (max |dB| Q=1 vs 0.5)           (15.7312 dB)
+ok    cut Q: peak height ~ 20log10(Q)                  (0.0089 dB)
+ok    cut Q: peak grows monotonically 2->4->36         (6.0117 dB)
+ok    cut Q: resonance bounded (Q=36 peak)             (31.1257 dB)
+ok    cut Q: deep HF stop preserved at Q=36            (-98.8244 dB)
+ok    cut 6/oct: 1-pole Q-invariant (UI veils Q there) (0.0000 dB)
+ok    cut Q: audio responds below corner               (-7.8199 dB)
+ok    cut Q: audio resonates at corner                 (15.9809 dB)
+
+--- 18. Sub-bass cut corner / fc clamp (t_97d5a941) ---
+ok    LowCut 20/10 Hz corner drift < 0.5 dB (Q 0.05-1, slopes 12-96, fs 44.1/48/96k) (0.0000 dB)
+ok    HighCut 20 kHz corner drift < 0.5 dB mirror (fs 96k) (0.0000 dB)
+ok    sub-bass deep-damp chain poles strictly inside unit circle (1.0000 dB)
+ok    spectral partial: energy and Hann measures agree (0.0000 dB)
+ok    spectral partial: audio == engine model == GUI < 0.5 dB (0.0000 dB)
+ok    spectral partial: gain follows (1-e)*dry + e*wet (0.0074 dB)
+ok    spectral partial: no null deeper than 0.5 dB at any centre (0.6092 dB)
+ok    spectral partial: no peak above dialled gain     (5.5035 dB)
+ok    spectral partial: engagement -> gain monotonic   (1.3109 dB)
+ok    spectral partial: swept ripple inside [0, dialled] (was -21.2 dB nulls) (2.3719 dB)
+ok    D1 @1031.25 Hz e=0.315 (was -24.70 dB comb null) (2.3687 dB)
+ok    spectral partial: asym 0.5/2.0 audio == model == GUI (0.0000 dB)
+ok    spectral partial: asym bells stay in [0, dialled] (0.6108 dB)
+ok    spectral partial: asym engagement -> gain monotonic (1.3130 dB)
+ok    spectral partial: off-grid tones follow the model (0.0000 dB)
+ok    spectral partial: 200 Hz far tone not aliased (was +4.9 dB) (0.0225 dB)
+ok    spectral partial: -6 dB bell never boosts        (-1.4877 dB)
+ok    spectral partial: -6 dB bell audio == curve      (-1.4877 dB)
+ok    spectral idle (e=0) is exact passthrough         (0.0000 dB)
+ok    spectral full engagement = dialled gain          (6.0079 dB)
+ok    shelf Q=1 == legacy cascade (<=0.05 dB)          (0.0000 dB)
+ok    shelf slope 6: Q sweep inert (legacy 1-pole)     (0.0000 dB)
+ok    shelf Q live: Low 12dB/oct Q1->Q12 >=3 dB        (21.9740 dB)
+ok    shelf Q live: Low 12dB/oct Q1->Q12 >=3 dB        (17.6986 dB)
+ok    shelf Q live: High 12dB/oct Q1->Q12 >=3 dB       (21.9740 dB)
+ok    shelf Q live: High 12dB/oct Q1->Q12 >=3 dB       (17.6545 dB)
+ok    shelf plateau pinned at Q extreme                (-5.9801 dB)
+ok    shelf plateau pinned at Q extreme                (-6.0029 dB)
+ok    shelf plateau pinned at Q extreme                (-6.0029 dB)
+ok    shelf plateau pinned at Q extreme                (-5.9891 dB)
+ok    shelf plateau pinned at Q extreme                (-6.0016 dB)
+ok    shelf plateau pinned at Q extreme                (-6.0016 dB)
+ok    shelf dyn e=0 exact passthrough                  (0.0000 dB)
+ok    tilt shelf stays Q-inert                         (0.0000 dB)
+ok    spectral curve follows param change in one updateAutoGain (0.0000 dB)
+ok    auto gain sees spectral band gain programme >=1 dB (1.7417 dB)
+ok    net trim follows the dial (was 0.0000 in probe19) (0.4627 dB)
+ok    AsymBell trim follows like Bell control          (1.7417 dB)
+ok    LowShelf control matches probe19 reference 5.27  (5.2788 dB)
+ok    retuned spectral band matches model              (0.0000 dB)
+ok    auto gain sees spectral band retune >=1 dB       (4.5695 dB)
+ok    dyn spectral band fully engaged on sustained tone (1.0000 dB)
+ok    spectral band: detector == applied engagement    (0.0000 dB)
+ok    member curve == engine taps at live e            (0.0000 dB)
+ok    e=0.5 blend follows gain change (not frozen)     (9.5083 dB)
+ok    e=0.5 blend restores original after retune       (0.0000 dB)
+ok    trim == engagement-weighted composite integral (dynamic) (-0.6623 dB)
+ok    dynamic spectral band moves auto gain            (2.9681 dB)
+
+ALL TESTS PASSED
+
+############ _fvpt_g1_eqx-u2b-probe.txt
+ok     N-1 starts docked
+ok     N-1 panel parent is the editor
+ok     N-1 panel x (canvas left)                                  got       0  want       0
+ok     N-1 panel width == editor width                            got    1000  want    1000
+ok     N-1 panel y == editor - bar - panel                        got     396  want     396
+ok     N-1 panel height                                           got     198  want     198
+ok     N-1 spectrum bottom == tab-strip top
+ok     N-1 menu never intersects spectrum
+ok     N-1 tabs never intersect spectrum
+ok     N-1 tab strip stacked on menu
+ok     N-1 title strip children (glyph deleted)                   got       0  want       0
+ok     N-1 persisted docked=1                                     got       1  want       1
+ok     N-1 persisted panelX zeroed                                got       0  want       0
+ok     N-1 persisted panelY zeroed                                got       0  want       0
+ok     N-2 panel unmoved after synthetic drags
+ok     N-2 onMoved NEVER fired
+ok     N-3 legacy docked=0 reopens DOCKED
+ok     N-3 reopened panel x                                       got       0  want       0
+ok     N-3 reopened panel y (bottom seat)                         got     396  want     396
+ok     N-3 reopened panel width == editor                         got    1000  want    1000
+ok     N-3 persisted docked normalised to 1                       got       1  want       1
+ok     N-3 persisted panelX zeroed                                got       0  want       0
+ok     N-3 persisted panelY zeroed                                got       0  want       0
+ok     N-3 selected band restored                                 got       5  want       5
+ok     N-4 1600x760 panel width == editor width                   got    1600  want    1600
+ok     N-4 1600x760 panel y == bottom seat                        got     536  want     536
+ok     N-4 1600x760 spectrum bottom == tab-strip top
+ok     N-4 1600x760 tab strip stacked on menu
+ok     N-4 1600x760 no menu/spectrum intersection
+ok     N-4 840x470 panel width == editor width                    got     840  want     840
+ok     N-4 840x470 panel y == bottom seat                         got     246  want     246
+ok     N-4 840x470 spectrum bottom == tab-strip top
+ok     N-4 840x470 tab strip stacked on menu
+ok     N-4 840x470 no menu/spectrum intersection
+ok     N-4 720x420 panel width == editor width                    got     720  want     720
+ok     N-4 720x420 panel y == bottom seat                         got     196  want     196
+ok     N-4 720x420 spectrum bottom == tab-strip top
+ok     N-4 720x420 tab strip stacked on menu
+ok     N-4 720x420 no menu/spectrum intersection
+ok     N-5 seam setDetached(true) detached
+ok     N-5 seam float window exists
+ok     N-5 seam panel reparented into window
+ok     N-5 seam window is top-level
+ok     N-5 seam re-dock clears isDetached
+ok     N-5 seam re-dock reparents to editor
+ok     N-5 seam re-dock re-seated at bottom x                     got       0  want       0
+ok     N-5 seam re-dock re-seated at bottom y                     got     396  want     396
+ok     N-5 save taken mid-seam reopens DOCKED
+ok     N-5 save mid-seam persisted docked=1                       got       1  want       1
+ok     N-6 panel3 dies with editor3
+ok     N-6 panel2 dies with editor2
+ok     N-6 open seam window dies with editor2
+
+U2b docked-menu persistence probe: 0 failure(s)
+
+############ _fvpt_g1_eqx-u2-probe.txt
+ok     D-1 strip children (must be 0 — glyph deleted)         got      0  want      0
+ok     D-1 control row starts at y=22                           got     22  want     22
+ok     D-1 freqDial top (68+12)                                 got     80  want     80
+ok     D-1 freqDial bottom                                      got    130  want    130
+ok     D-1 grangeDial bottom (grid end)                         got    182  want    182
+ok     D-1 panel height                                         got    198  want    198
+ok     D-1 strip hit-tests to panel at x=4/120/300/480/656
+ok     D-2a panel x after strip-zone drag (stays 16)            got     16  want     16
+ok     D-2a panel y after strip-zone drag (stays 16)            got     16  want     16
+ok     D-2b panel x stays 0 after corner drag                   got      0  want      0
+ok     D-2b panel y stays 0 after corner drag                   got      0  want      0
+ok     D-2c panel x unmoved after surface drag                  got     16  want     16
+ok     D-2c panel y unmoved after surface drag                  got     16  want     16
+ok     D-2 onMoved NEVER fired
+ok     D-3 Dynamic button press hit-tests to child (not panel)
+ok     D-3 Delete button press hit-tests to child
+ok     D-3 combo row fits the 660 panel (no legacy clipping)
+
+U2 docked-menu lock-in probe: 0 failure(s)
+
+############ _fvpt_g1_eqx-u3b-probe.txt
+ok     B1 freq0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 freq0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 gain0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 gain0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B1 q0  brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B1 thr brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B1 freq0 lands at target                             got  2258.4866  want  2258.4865 (tol 3.000)
+ok     B1 gain0 lands at target                             got    -6.0000  want    -6.0000 (tol 0.200)
+ok     B1 q0 value untouched                                got     0.4000  want     0.4000 (tol 0.005)
+ok     B1 thr0 value untouched                              got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B2 thr0 dragged (12px slop hit)                      got   -10.8000  want   -10.8000 (tol 0.300)
+ok     B2 q0 NOT stolen                                     got     0.4000  want     0.4000 (tol 0.005)
+ok     B2 gain0 untouched                                   got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B2 freq0 untouched                                   got   999.9999  want  1000.0000 (tol 0.500)
+ok     B2 thr0 begins == 1                                  got     1.0000  want     1.0000 (tol 0.001)
+ok     B2 thr0 ends   == 1                                  got     1.0000  want     1.0000 (tol 0.001)
+ok     B2 q0  brackets == 0                                 got     0.0000  want     0.0000 (tol 0.001)
+ok     B3 pad-drag moved freq0                              got  4965.3369  want  4965.3371 (tol 3.000)
+ok     B3 pad-drag moved gain0                              got    -1.2000  want    -1.2000 (tol 0.200)
+ok     B3 thr0 NOT hijacked                                 got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B3 q0 untouched                                      got     0.4000  want     0.4000 (tol 0.005)
+ok     B3 freq0 begins == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B3 gain0 ends   == 1                                 got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 ring drag lands on formula                        got     0.2933  want     0.2933 (tol 0.020)
+ok     B4 q0 begins == 1                                    got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 q0 ends   == 1                                    got     1.0000  want     1.0000 (tol 0.001)
+ok     B4 freq0 brackets == 0                               got     0.0000  want     0.0000 (tol 0.001)
+ok     B4 gain0 brackets == 0                               got     0.0000  want     0.0000 (tol 0.001)
+ok     B4 freq0 value untouched                             got   999.9999  want  1000.0000 (tol 0.500)
+ok     B4 thr0 value untouched                              got   -12.0000  want   -12.0000 (tol 0.005)
+ok     B5 stray mouseUp brackets == 0                       got     0.0000  want     0.0000 (tol 0.001)
+ok     B5 values untouched                                  got   999.9999  want  1000.0000 (tol 0.500)
+ok     B6 dial drag begins == 1                             got     1.0000  want     1.0000 (tol 0.001)
+ok     B6 dial drag ends   == 1                             got     1.0000  want     1.0000 (tol 0.001)
+ok     B6 dial value landed                                 got    75.0000  want    75.0000 (tol 0.500)
+ok     B6 stray dial mouseUp adds no pair                   got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick begins == 2                            got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick ends   == 2                            got     2.0000  want     2.0000 (tol 0.001)
+ok     B7 wheel tick value                                  got    78.0000  want    78.0000 (tol 0.500)
+ok     B7 second wheel tick begins == 3                     got     3.0000  want     3.0000 (tol 0.001)
+ok     B7 second wheel tick ends   == 3                     got     3.0000  want     3.0000 (tol 0.001)
+ok     B7 second tick value                                 got    81.0000  want    81.0000 (tol 0.500)
+ok     P0 unselected node core >= 3.0:1 on viewport (purple) got       3.34  floor       3.00
+           core median #7E56B2 from 8 px
+ok     P0 unselected node core >= 3.0:1 on viewport (blue)  got       4.49  floor       3.00
+           core median #3683C3 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (green) got       6.27  floor       3.00
+           core median #48AA70 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (yellow) got      10.45  floor       3.00
+           core median #CACA54 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (orange) got       5.75  floor       3.00
+           core median #BE8636 from 12 px
+ok     P0 unselected node core >= 3.0:1 on viewport (red)   got       3.45  floor       3.00
+           core median #BA4444 from 4 px
+ok     P0 all six node cores sampled >= 4 clean px
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u6b_r9_nodes_unselected.png  (900x500)
+           selected red core median #EF5350 from 4 px
+ok     P0 selected red node brighter than unselected (luminance x1000) got     101.26  floor      15.00
+ok     P0 selected red node carries text.raised ring pixels (>= 8)
+ok     P0 unselected red node carries NO ring pixels
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u6b_r9_nodes_selected.png  (900x500)
+
+U3b probe: 0 failure(s)
+
+############ _fvpt_g1_eqx-u3-probe.txt
+ok     U3-1 band0 enabled                                   got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band1 enabled                                   got     1.0000  want     1.0000 (tol 0.010)
+ok     U3-1 band2 still free                                got     0.0000  want     0.0000 (tol 0.010)
+ok     U3-1 band0 freq kept                                 got    65.1969  want    65.1969 (tol 2.000)
+ok     U3-1 band1 freq at P2                                got  4965.3369  want  4965.3371 (tol 20.000)
+ok     U3-1 band0 gain kept                                 got   -18.0000  want   -18.0000 (tol 0.200)
+ok     U3-1 band1 gain at P2                                got     0.0000  want     0.0000 (tol 0.200)
+ok     U3-2 threshold dragged                               got   -10.2000  want   -10.2000 (tol 0.300)
+ok     U3-2 Q NOT stolen                                    got     0.4000  want     0.4000 (tol 0.005)
+ok     U3-2 gain untouched                                  got   -12.0000  want   -12.0000 (tol 0.005)
+ok     U3-2 freq untouched                                  got   999.9999  want  1000.0000 (tol 0.500)
+ok     U3-2 ring drag still works                           got     0.2933  want     0.2933 (tol 0.020)
+ok     U3-2 thr kept after ring                             got   -10.2000  want   -10.2000 (tol 0.300)
+ok     U3-2 node drag freq                                  got  2258.4866  want  2258.4865 (tol 3.000)
+ok     U3-2 node drag gain                                  got    -6.0000  want    -6.0000 (tol 0.200)
+ok     U3-2 thr kept after node                             got   -10.2000  want   -10.2000 (tol 0.300)
+
+U3 probe: 0 failure(s)
+
+############ _fvpt_g1_eqx-u4-probe.txt
+
+[G1 rule matrix]
+ok     typeUsesSlope/isSpectralBellType mirror DSP consumption (idx 0..10)
+ok     veiled dial count (freq gain q slope thr range atk rel mix asym grange) got     11  want     11
+ok     veil mapping: freq->FREQ gain->GAIN q->Q slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM (all 11 dials veiled)
+ok     group mask [bell_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     49  want     49
+ok     dial enabled == applicable in state [bell_static]
+ok     veil visible == group inapplicable in state [bell_static]
+ok     group mask [bell_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     57  want     57
+ok     dial enabled == applicable in state [bell_dynamic]
+ok     veil visible == group inapplicable in state [bell_dynamic]
+ok     group mask [lowcut_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     35  want     35
+ok     dial enabled == applicable in state [lowcut_static]
+ok     veil visible == group inapplicable in state [lowcut_static]
+ok     group mask [lowcut_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     43  want     43
+ok     dial enabled == applicable in state [lowcut_dynamic]
+ok     veil visible == group inapplicable in state [lowcut_dynamic]
+ok     group mask [lowcut_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      3  want      3
+ok     dial enabled == applicable in state [lowcut_static_6oct]
+ok     veil visible == group inapplicable in state [lowcut_static_6oct]
+ok     group mask [lowcut_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     11  want     11
+ok     dial enabled == applicable in state [lowcut_dynamic_6oct]
+ok     veil visible == group inapplicable in state [lowcut_dynamic_6oct]
+ok     group mask [spectral_bell_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     53  want     53
+ok     dial enabled == applicable in state [spectral_bell_static]
+ok     veil visible == group inapplicable in state [spectral_bell_static]
+ok     group mask [spectral_bell_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     61  want     61
+ok     dial enabled == applicable in state [spectral_bell_dynamic]
+ok     veil visible == group inapplicable in state [spectral_bell_dynamic]
+ok     group mask [notch_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [notch_static]
+ok     veil visible == group inapplicable in state [notch_static]
+ok     group mask [notch_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     41  want     41
+ok     dial enabled == applicable in state [notch_dynamic]
+ok     veil visible == group inapplicable in state [notch_dynamic]
+ok     group mask [lowshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     51  want     51
+ok     dial enabled == applicable in state [lowshelf_static]
+ok     veil visible == group inapplicable in state [lowshelf_static]
+ok     group mask [lowshelf_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     19  want     19
+ok     dial enabled == applicable in state [lowshelf_static_6oct]
+ok     veil visible == group inapplicable in state [lowshelf_static_6oct]
+ok     group mask [lowshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     59  want     59
+ok     dial enabled == applicable in state [lowshelf_dynamic]
+ok     veil visible == group inapplicable in state [lowshelf_dynamic]
+ok     group mask [lowshelf_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     27  want     27
+ok     dial enabled == applicable in state [lowshelf_dynamic_6oct]
+ok     veil visible == group inapplicable in state [lowshelf_dynamic_6oct]
+ok     group mask [highshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     51  want     51
+ok     dial enabled == applicable in state [highshelf_static]
+ok     veil visible == group inapplicable in state [highshelf_static]
+ok     group mask [highshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     59  want     59
+ok     dial enabled == applicable in state [highshelf_dynamic]
+ok     veil visible == group inapplicable in state [highshelf_dynamic]
+ok     group mask [highshelf_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     19  want     19
+ok     dial enabled == applicable in state [highshelf_static_6oct]
+ok     veil visible == group inapplicable in state [highshelf_static_6oct]
+ok     group mask [highshelf_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     27  want     27
+ok     dial enabled == applicable in state [highshelf_dynamic_6oct]
+ok     veil visible == group inapplicable in state [highshelf_dynamic_6oct]
+ok     group mask [highcut_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     35  want     35
+ok     dial enabled == applicable in state [highcut_static]
+ok     veil visible == group inapplicable in state [highcut_static]
+ok     group mask [highcut_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     43  want     43
+ok     dial enabled == applicable in state [highcut_dynamic]
+ok     veil visible == group inapplicable in state [highcut_dynamic]
+ok     group mask [highcut_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      3  want      3
+ok     dial enabled == applicable in state [highcut_static_6oct]
+ok     veil visible == group inapplicable in state [highcut_static_6oct]
+ok     group mask [highcut_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     11  want     11
+ok     dial enabled == applicable in state [highcut_dynamic_6oct]
+ok     veil visible == group inapplicable in state [highcut_dynamic_6oct]
+ok     group mask [tiltshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      2  want      2
+ok     dial enabled == applicable in state [tiltshelf_static]
+ok     veil visible == group inapplicable in state [tiltshelf_static]
+ok     group mask [tiltshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     10  want     10
+ok     dial enabled == applicable in state [tiltshelf_dynamic]
+ok     veil visible == group inapplicable in state [tiltshelf_dynamic]
+ok     group mask [flattilt_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     16  want     16
+ok     dial enabled == applicable in state [flattilt_static]
+ok     veil visible == group inapplicable in state [flattilt_static]
+ok     group mask [flattilt_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     24  want     24
+ok     dial enabled == applicable in state [flattilt_dynamic]
+ok     veil visible == group inapplicable in state [flattilt_dynamic]
+ok     group mask [bandpass_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [bandpass_static]
+ok     veil visible == group inapplicable in state [bandpass_static]
+ok     group mask [bandpass_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     41  want     41
+ok     dial enabled == applicable in state [bandpass_dynamic]
+ok     veil visible == group inapplicable in state [bandpass_dynamic]
+ok     group mask [allpass_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [allpass_static]
+ok     veil visible == group inapplicable in state [allpass_static]
+ok     group mask [allpass_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     41  want     41
+ok     dial enabled == applicable in state [allpass_dynamic]
+ok     veil visible == group inapplicable in state [allpass_dynamic]
+
+[G2 geometry lock]
+ok     all child bounds identical across all 30 states (groups never move)
+ok     every veil covers exactly its dial cell (dial geometry untouched)
+ok     panel height stays BandControls::kPanelH             got    198  want    198
+
+[G4 UI-state-only invariance]
+ok     updateGroupStates/timer/showBand write nothing (459 params invariant)
+ok     timerCallback re-derives mask after raw automation (lowcut+dyn -> 43) got     43  want     43
+
+[G5 paint evidence]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s1_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s2_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s3_lowcut_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s4_lowcut_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s5_lowcut_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_static_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s6_lowcut_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_dynamic_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s7_spectral_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s8_spectral_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s9_notch_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [notch_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [notch_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [notch_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s10_notch_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [notch_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [notch_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [notch_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s11_lowshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s12_lowshelf_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_static_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s13_lowshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s14_lowshelf_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_dynamic_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s15_highshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s16_highshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s17_highshelf_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_static_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s18_highshelf_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_dynamic_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s19_highcut_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s20_highcut_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s21_highcut_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_static_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s22_highcut_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_dynamic_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s23_tiltshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [tiltshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [tiltshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [tiltshelf_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s24_tiltshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [tiltshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [tiltshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [tiltshelf_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s25_flattilt_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [flattilt_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [flattilt_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [flattilt_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s26_flattilt_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [flattilt_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [flattilt_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [flattilt_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s27_bandpass_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bandpass_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bandpass_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [bandpass_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s28_bandpass_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bandpass_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bandpass_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [bandpass_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s29_allpass_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [allpass_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [allpass_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [allpass_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s30_allpass_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [allpass_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [allpass_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [allpass_dynamic]
+ok     software-renderer gamma guard across all 30 renders (panel fill exact)
+ok     veil == exact 0.55x panel-surface dim over identical pre-veil content (11 dials, 0 px violations)
+
+[G3 input gating]
+ok     active slopeDial hit-tests to Dial (no veil)
+ok     active thrDial hit-tests to Dial (no veil)
+ok     drag on ACTIVE slopeDial changes slope param (up-drag raises value) got  +45.000  want >  +10.000
+ok     drag on ACTIVE thrDial changes threshold param       got  +40.000  want >  +10.000
+ok     dial drags never move the panel
+ok     veiled slopeDial hit-tests to veil
+ok     veiled thrDial hit-tests to veil
+ok     veiled asymDial hit-tests to veil
+ok     drag on VEILED slopeDial changes NOTHING             got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED thrDial changes NOTHING               got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED asymDial changes NOTHING              got  +0.0000  want 0 +/- 0.0001
+ok     blocked drags + presses never move the panel
+
+[G6 slope-coupled Q veil]
+ok     HighCut @ 6 dB/oct mask (want FREQ|SLOPE)            got      3  want      3
+ok     HighCut @ 6 dB/oct qDial disabled
+ok     HighCut @ 6 dB/oct qDial hit-tests to its veil
+ok     drag on veiled HighCut@6 qDial changes NOTHING       got  +0.0000  want 0 +/- 0.0001
+ok     drag on active slopeDial pushes past 6 dB/oct        got  +60.000  want >  +10.000
+ok     slope > 6 dB/oct un-veils Q within one sync (mask gains Q bit)
+ok     qDial enabled again
+ok     drag on un-veiled HighCut qDial changes q param      got  +29.595  want >   +0.010
+ok     slope back to 6 dB/oct re-veils Q within one sync
+ok     G6 drags never move the panel
+
+[G7 mode-blind veil rule]
+ok     static->dynamic mask differs ONLY by the DYN bit across all 30 static rows (veil rule mode-blind at mask level)
+ok     per-dial veil/enabled == group-bit applicability in BOTH modes (veil is a pure function of the mask bit, never of mode)
+ok     lowshelf_dynamic @6 dB/oct: Q veiled while DYN live (mask 27, no Q bit)
+ok     lowshelf_dynamic @6 dB/oct qDial disabled
+ok     lowshelf_dynamic @6 dB/oct qDial hit-tests to its veil
+ok     drag on veiled lowshelf_dynamic@6 qDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on veiled tiltshelf_dynamic gainDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on veiled tiltshelf_dynamic freqDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on ACTIVE slopeDial in tiltshelf_dynamic changes slope param got  +48.000  want >  +10.000
+       qdrag-diag pre: en=1 veilVis=0 norm=1.000 raw=6.405 hit=dial
+       qdrag-diag post: raw=36.000
+ok     drag on ACTIVE lowshelf_dynamic@48 qDial changes q param got  +29.595  want >   +0.010
+ok     G7 drags never move the panel
+
+[G8 V1 copy assertions]
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Frequency] canonical string byte-equal
+ok     V1 row [Frequency] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Asymmetry] canonical string byte-equal
+ok     V1 row [Gate Range] canonical string byte-equal
+ok     V1 row [Threshold] canonical string byte-equal
+ok     V1 row [Range] canonical string byte-equal
+ok     V1 row [Attack] canonical string byte-equal
+ok     V1 row [Release] canonical string byte-equal
+ok     V1 row [Peak/RMS] canonical string byte-equal
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Frequency] AT short form pattern
+ok     V1 mirror [Frequency] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Asymmetry] AT short form pattern
+ok     V1 mirror [Gate Range] AT short form pattern
+ok     V1 mirror [Threshold] AT short form pattern
+ok     V1 mirror [Range] AT short form pattern
+ok     V1 mirror [Attack] AT short form pattern
+ok     V1 mirror [Release] AT short form pattern
+ok     V1 mirror [Peak/RMS] AT short form pattern
+ok     V1 coupling tooltip LowCut byte-equal (CC5)
+ok     V1 coupling tooltip HighCut byte-equal
+ok     V1 coupling tooltip LowShelf byte-equal
+ok     V1 coupling tooltip HighShelf byte-equal
+ok     V1 coupling tooltip empty for type 0
+ok     V1 coupling tooltip empty for type 1
+ok     V1 coupling tooltip empty for type 6
+ok     V1 coupling tooltip empty for type 7
+ok     V1 coupling tooltip empty for type 8
+ok     V1 coupling tooltip empty for type 9
+ok     V1 coupling tooltip empty for type 10
+
+[G8 V2 veil-text coherence traversal]
+ok     V2 veil tooltip+helpText == canonical row for every visible veil across all 30 states (veil text is the veil's only text carrier)
+ok     V2 hidden veils carry no reason text (a control never carries foreign copy)
+ok     V2 hidden veils carry no AT description
+ok     V2 veil nodes remain accessible (setAccessible(false) never used) â AC-A1
+
+[G8 V3 hover drill]
+ok     V3 veil not outlined while idle
+ok     V3 pointer over veil sets hover-outline flag
+ok     V3 veil tooltip armed with canonical reason row (stock dwell surfaces it)
+ok     V3 un-hover before the press gesture clears the flag
+ok     AC-H4 stock tooltip rule present in this JUCE (TooltipWindow button-held guard)
+ok     V3 press/drag onto the veil arms no hover outline â AC-H4
+ok     V3 press/drag leaves the veiled Dial disabled
+ok     V3 press/drag onto a veil moves nothing (normValue unchanged) got      0  want      0
+ok     V3 mouseExit clears hover-outline flag
+ok     V3 un-hovered render byte-identical to idle render
+
+[G8 CC-V1 classifier sequence]
+ok     CC-V1 flash idle before the drill                    got      0  want      0
+ok     CC-V1 Q veil event arms flash at 30 (veil direction, live->inactive) got     30  want     30
+ok     CC-V1 flash decays to 0 (tick seam, no wall clock)   got      0  want      0
+ok     CC-V1 un-veil crossing (slope 6->12) arms at 30 (inactive->live) got     30  want     30
+ok     CC-V1 veil crossing (slope 12->6) arms again â replace, never stack got     30  want     30
+ok     CC-V1 dyn-toggle flip never arms (mask change is mode, not slope event) got      0  want      0
+ok     CC-V1 type swap never arms                           got      0  want      0
+ok     CC-V1 arms in dynamic mode too (mode-blind event)    got     30  want     30
+
+[G8 CC-V2 tick seam envelope]
+ok     CC-V2 armed at couplingFlashTicks()==30              got     30  want     30
+ok     CC-V2 outline active at arm
+ok     CC-V2 ticks=11 still active (steps full then x0.5 alpha) got     11  want     11
+ok     CC-V2 outline active at ticks 30..11
+ok     CC-V2 ticks=10 cleared (<=10 idle)                   got     10  want     10
+ok     CC-V2 outline inactive at ticks <= 10
+ok     CC-V2 re-arm replaces countdown (30, single outline in flight) got     30  want     30
+ok     CC-V2 double crossing re-arms a SINGLE counter (no stacking) got     29  want     29
+ok     CC-V2 flash clears after full envelope via timer only got      0  want      0
+
+[G8 CC-V3 merge drill]
+ok     CC-V3 hover on flashing cell sets hairline
+ok     CC-V3 hover does not cancel the flash (AC-C2 envelope intact) got     30  want     30
+
+[G8 FH1 halo gate]
+ok     FH1 Flat Tilt static veil count is 10 (GAIN mask)    got     10  want     10
+ok     FH1 live-dial hover outlines exactly 10 visible veils (not 11) got     10  want     10
+ok     FH1 mouseExit clears all outlines                    got      0  want      0
+ok     FH1 all outlines false after exit
+ok     FH1 Flat Tilt dynamic veil count is 5 (GAIN|DYN mask) got      5  want      5
+ok     FH1 live-dial hover outlines exactly the 5 visible veils (dynamic Flat Tilt) got      5  want      5
+ok     FH1 hidden veils stay false under live hover (AC-H6) got      0  want      0
+ok     FH1 hovering a veiled cell outlines ONLY that cell (no halo)
+ok     FH1 live dials carry no tooltip (AC-H6) â only Slope coupling text is dial copy
+
+[G8 FH2 selector gate]
+ok     FH2 Flat Tilt selector tooltip byte-equal (71-char frozen sentence)
+ok     FH2 selector tooltip identical static vs dynamic (AC-M1 copy keys on type only)
+ok     FH2 selector helpText carries the sentence too (AC-A3)
+ok     FH2 selector text empty for non-Flat-Tilt types
+
+[G8 AT accessibility readback]
+ok     AT veiled qDial helpText == canonical row (AC-A1)
+ok     AT veiled qDial description follows short pattern (AC-A1)
+ok     AT un-veiled qDial carries no reason text
+ok     AT live coupling Slope dial helpText == short form (AC-A2)
+ok     AT live coupling Slope dial tooltip == cause sentence (AC-C3)
+ok     AT veiled Slope dial carries no coupling text (AC-C3 'veiled Slope carries neither')
+ok     AT Tilt Shelf slope dial carries no coupling string (it would be false)
+ok     AT transient cues add no components (halo+flash hover) got     33  want     33
+ok     AT halo/flash hover add no helpText to any dial (AC-A4)
+
+[G8 quiescence drill]
+ok     QSC flash armed mid-cycle                            got     30  want     30
+ok     QSC flash force-cleared via tick seam (couplingFlashTicks()==0) got      0  want      0
+ok     QSC post-cycle static render byte-identical to pre-cycle render
+ok     QSC no hover outline survives into an idle static state
+
+[G8 CAPTURE AC-F5 hover/event renders]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_ft_flattilt_static_halo.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE veil hairline armed before hover frame
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_ft_flattilt_static_veilhover.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE qDial veil visible in LowShelf@6 static
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4c_hover_lowshelf6_static.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE qDial veil visible in LowShelf@6 dynamic
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4c_hover_lowshelf6_dynamic.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE qDial veil visible @6 before veiled frame
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_s6_veiled.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE flash outline active at envelope midpoint
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_flash_unveil.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE envelope force-cleared before live frame     got      0  want      0
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_s12_live.png  (660x198)
+ok     CAPTURE new evidence file written
+
+U4 probe: 0 failure(s)
+
+############ _fvpt_g1_eqx-u5-probe.txt
+ok     L1 strip x (full-width dock)                             got       0  want       0
+ok     L1 strip width == editor width                           got    1000  want    1000
+ok     L1 strip height                                          got      30  want      30
+ok     L1 strip sits directly above the menu                      got true
+ok     L1 canvas x                                              got       0  want       0
+ok     L1 canvas width (no rail carve)                          got    1000  want    1000
+ok     L1 canvas height (bar+menu+strip carved)                 got     366  want     366
+ok     L1 strip NEVER intersects the menu                         got true
+ok     L1 strip NEVER intersects the spectrum                     got true
+ok     L1 fixed slots == 24 tabs                                got      24  want      24
+ok     L1 unused bands hidden (band3 slot has no tab)             got true
+ok     L1 visible tabs == active bands                          got       3  want       3
+ok     L1 no arrows while active tabs fit                         got true
+ok     L1 strip point hit-tests drills to the tab strip           got true
+ok     L1 tabIndexAt maps centre of numeral 2 -> band 1         got       1  want       1
+ok     L1 tabIndexAt maps centre of numeral 4 -> band 3         got       3  want       3
+ok     L1 tabIndexAt gap -> -1                                  got      -1  want      -1
+ok     L1 used-list order ascending                             got       1  want       1
+ok     L1 panel inside editor                                     got true
+ok     L1 showSelectedBand re-fires callback 0 times            got       0  want       0
+ok     L1 showSelectedBand moved only the view (hub untouched)  got       0  want       0
+ok     B1 hub selects slot 0 (tabs)                             got       0  want       0
+ok     B1 canvas agrees                                         got       0  want       0
+ok     B1 panel agrees                                          got       0  want       0
+ok     B1 panel header shows Band 1                               got true
+ok     B1 capacity: 3 enabled of 24                             got       3  want       3
+ok     B1 capacity text exact                                     got true
+ok     B1 tab numeral 1 selected+enabled                          got true
+ok     B1 unused numeral hidden (band3 slot removed, not dimmed)  got true
+ok     B2 canvas point hit-tests to canvas                        got true
+ok     B2 hub moved to band1                                    got       1  want       1
+ok     B2 canvas selected band1                                 got       1  want       1
+ok     B2 panel selected band1                                  got       1  want       1
+ok     B2 panel header 'Band 2'                                   got true
+ok     B2 header names the type                                   got true
+ok     B2 tab 2 flagged selected                                  got true
+ok     B2 tab 1 no longer selected                                got true
+ok     B2 band0 freq untouched                                  got   999.9999  want  1000.0000 (tol 0.010)
+ok     B2 band3 en untouched                                    got     1.0000  want     1.0000 (tol 0.010)
+ok     B2 persisted selected=1                                  got       1  want       1
+ok     B3 tab4 point hit-tests to the strip                       got true
+ok     B3 hub moved to band3                                    got       3  want       3
+ok     B3 canvas selected band3                                 got       3  want       3
+ok     B3 panel selected band3                                  got       3  want       3
+ok     B3 panel header 'Band 4'                                   got true
+ok     B3 panel header names Notch                                got true
+ok     B3 tab4 highlighted                                        got true
+ok     B3 tab2 deselected                                         got true
+ok     B3 en0 brackets = 0                                      got       0  want       0
+ok     B3 en1 brackets = 0                                      got       0  want       0
+ok     B3 en3 brackets = 0                                      got       0  want       0
+ok     B3 band3 freq untouched                                  got  2500.0005  want  2500.0000 (tol 0.010)
+ok     B3 persisted selected=3                                  got       3  want       3
+ok     B4 Delete button found on the menu                         got true
+ok     B4 delete point hit-tests to the button                    got true
+ok     B4 band3 en -> 0                                         got     0.0000  want     0.0000 (tol 0.010)
+ok     B4 delete click leaves no gesture bracket                got       0  want       0
+ok     B4 capacity now 2 used                                   got       2  want       2
+ok     B4 tab4 REMOVED from strip (unused hidden)                 got true
+ok     B4 hub keeps inspecting the band it turned off             got true
+ok     B4 canvas agrees                                         got       3  want       3
+ok     B4 panel still shows Band 4                                got true
+ok     B5 double-click point hit-tests to canvas                  got true
+ok     B5 firstFree slot 2 re-enabled                           got     1.0000  want     1.0000 (tol 0.010)
+ok     B5 band2 freq = click point                              got  9999.1816  want 10000.0000 (tol 300.000)
+ok     B5 en2 creation is unbracketed click                     got       0  want       0
+ok     B5 canvas selects the new band2                          got       2  want       2
+ok     B5 tab strip follows (band2)                             got       2  want       2
+ok     B5 panel follows (band2)                                 got       2  want       2
+ok     B5 tab4 hidden + tab3 enabled+selected                     got true
+ok     B5 capacity 3 again                                      got       3  want       3
+ok     B5 capacity text exact                                     got true
+ok     B5 tab2 hidden without moving hub                          got true
+ok     B5 capacity now 2                                        got       2  want       2
+ok     B6 used == 24                                            got      24  want      24
+ok     B6 capacity exact at capacity                              got true
+ok     B6 all 24 tabs enabled                                     got true
+ok     B6 22 active tabs fit at editor width -> no arrows         got true
+ok     B6 22 visible == 22 active                               got      22  want      22
+ok     B6 persisted selected                                    got       2  want       2
+ok     B7 chip enabled with room (22/24)                          got true
+ok     B7 chip point hit-tests to the strip                       got true
+ok     B7 lowest free band (band1) now en=1                     got     1.0000  want     1.0000 (tol 0.010)
+ok     B7 single unbracketed write (no gesture brackets)        got       0  want       0
+ok     B7 active set now 23                                     got      23  want      23
+ok     B7 band1 tab appeared                                      got true
+ok     B7 hub moved to the new band via onBandAdded             got       1  want       1
+ok     B7 canvas follows                                        got       1  want       1
+ok     B7 panel follows                                         got       1  want       1
+ok     B7 capacity readout now 23 / 24                            got true
+ok     B7 band1 tab gone again                                    got true
+ok     B7 back to 22 active                                     got      22  want      22
+ok     G names single-sourced: BandBank==typeBox                  got true
+ok     P selected pill filled with band hue                       got true
+ok     P selected pill hue mirrors shared palette helper          got true
+ok     P hidden band1 has no tab rect                             got true
+ok     P hidden band3 has no tab rect                             got true
+ok     P numeral after selected maps to band2 (hidden skipped)  got       2  want       2
+ok     P enabled tab carries hue numeral                          got true
+ok     P enabled tab underline pip painted                        got true
+ok     P capacity readout text painted                            got true
+ok     M strip spans editor at min width                        got     720  want     720
+ok     M menu spans editor at min width                         got     720  want     720
+ok     M canvas spans editor (no rail)                          got     720  want     720
+ok     M canvas height (bar+menu+strip carved)                  got     166  want     166
+ok     M 22 active tabs overflow min width -> arrows shown        got true
+ok     M window shows < 22 tabs                                   got true
+ok     M at window start: left arrow disabled, right enabled      got true
+ok     M right arrow point hit-tests to the strip                 got true
+ok     M right arrow CLICK pages the list                         got true
+ok     M end of list: right arrow disabled                        got true
+ok     M end of list shows numeral 24                             got true
+ok     M end of list: left arrow enabled                          got true
+ok     M auto-scroll brings numeral 1 back                        got true
+ok     M restored width: all 22 active tabs fit, arrows gone      got true
+
+U5 probe: 0 failure(s)
+
+############ _fvpt_g2a_eqx-display-truth-probe.txt
+evidence dir: H:\AI Projects\equinox-dpeq
+
+== AC-TP1: M1C-UI ride (track=1 gate=Always, melody 1.2s/note) ==
+ok     geom freqToX(1000)                                         got   474.5139  want   474.5139 (tol 0.500)
+       note 1 target  110.00 Hz -> node center   109.99 Hz (err   0.01)
+       painted peak   123.68 Hz @  +6.62 dB | engine peak   123.68 Hz @  +6.62 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 2 target  164.80 Hz -> node center   164.81 Hz (err   0.01)
+       painted peak   129.95 Hz @  +7.36 dB | engine peak   129.95 Hz @  +7.36 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 3 target  220.00 Hz -> node center   219.99 Hz (err   0.01)
+       painted peak   132.11 Hz @  +8.10 dB | engine peak   132.11 Hz @  +8.10 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 4 target  130.81 Hz -> node center   130.79 Hz (err   0.02)
+       painted peak   126.78 Hz @  +6.10 dB | engine peak   126.78 Hz @  +6.10 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 5 target   98.00 Hz -> node center    98.04 Hz (err   0.04)
+       painted peak   121.66 Hz @  +6.57 dB | engine peak   121.66 Hz @  +6.57 dB | row maxdiff 0.0000 dB (eng 1.000)
+ok     TP1 note1 node within +/-3 Hz of 110.00                    got     0.0102  want     0.0000 (tol 3.000)
+ok     TP1 note1 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note1 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note1 painted peak dB within 0.05 of engine peak dB    got    -0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note2 node within +/-3 Hz of 164.80                    got     0.0116  want     0.0000 (tol 3.000)
+ok     TP1 note2 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note2 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note2 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note3 node within +/-3 Hz of 220.00                    got     0.0099  want     0.0000 (tol 3.000)
+ok     TP1 note3 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note3 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note3 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note4 node within +/-3 Hz of 130.81                    got     0.0219  want     0.0000 (tol 3.000)
+ok     TP1 note4 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note4 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note4 painted peak dB within 0.05 of engine peak dB    got    -0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note5 node within +/-3 Hz of 98.00                     got     0.0447  want     0.0000 (tol 3.000)
+ok     TP1 note5 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note5 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note5 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+
+== AC-TP4: kernel parity (GUI row.bp.freq=displayCenter vs SpectralEngine) ==
+ok     TP4 max |GUI tap - engine tap| over 20 log freqs           got     0.0000  want     0.0000 (tol 0.050)
+
+== AC-TP6: ghost+tether present in M1C steady window ==
+ok     TP6 ghost rule active (AsymBell && track>0 && trackedUi>0 && |dlog2|>0.004)
+       [state] apvts.freq0=110.00 gain0=6.000 | bank.bp.freq=110.00 gainDb=6.000 trackedUi=97.99 displayCenter=97.99 ghostOn=1
+       [diag] bc=(70,175,224) gx=207 gy=168 nx=193 gd=9.6
+       [diag] ring: H..HHHHH........ (39,86,121) (166,199,219) (146,185,209) (43,96,132) mid=(39,86,121)
+       [diag] ring-window R4.3: HHHHHHHHHHHHHHHH in-window=16/16 legacy-hits=6/16 worst-margin=0.0256@a=8
+ok     TP6 ghost ring pixels >= 12/16 at parked x
+       [diag] hollow: mid=(38,82,116) inkA=0.508 window=[0.45,0.55]
+ok     TP6 ghost center hollow (no band-hue disc at parked x)
+       [diag] tether L=14.0 samples=1 hits=1 need=1 H
+ok     TP6 tether ink covers >=50% of the attribution window (>=1 hit)
+       [png] H:\AI Projects\equinox-dpeq\fig-gate.png  (860x420)
+
+== AC-TP5: drag semantics (ghost follows cursor, node stays at truth) ==
+ok     TP5 ghost follows cursor during held drag (ring >=12/16 at cursor)
+ok     TP5 node stays at tracked truth x during drag
+ok     TP5 parked freq lands within 2% of xToFreq(cursor)         got   136.2646  want   136.2646 (tol 2.725)
+ok     TP5 gain lands at cursor y                                 got    10.2857  want    10.2857 (tol 0.500)
+ok     TP5 post-release node x == truth within 66 ms              got   182.6375  want   182.6375 (tol 1.500)
+       [png] H:\AI Projects\equinox-dpeq\fig-drag.png  (860x420)
+
+== AC-TP7: paint wall-time with tracking active (vibrato-heavy) ==
+ok     TP7 paint median ms (rep1)                                 got     4.6525  want     0.0000 (tol 5.000)
+ok     TP7 paint p95 ms (rep1)                                    got     5.3233  want     0.0000 (tol 12.000)
+ok     TP7 paint median ms (rep2)                                 got     4.5647  want     0.0000 (tol 5.000)
+ok     TP7 paint p95 ms (rep2)                                    got     5.2695  want     0.0000 (tol 12.000)
+       [png] H:\AI Projects\equinox-dpeq\fig-ride.png  (860x240)
+
+== AC-TP2: M1A-UI gate-closed truth (GUI <=0.3 dB where audio applies ~0) ==
+       engagementUi=0.0000 displayCenter=220.00 Hz
+ok     TP2 GUI magnitude at 220 Hz <= 0.3 dB                      got     0.0000  want     0.0000 (tol 0.300)
+ok     TP2 GUI magnitude at 110 Hz <= 0.3 dB                      got     0.0000  want     0.4500 (tol 0.450)
+ok     TP2 engagementUi near zero (gate closed)
+ok     TP2 node anchored at tracked truth (~220 Hz)               got   219.9996  want   220.0000 (tol 4.000)
+ok     TP2 ghost visible at parked 110 while tracking 220
+       [diag] TP2 ring: HHHHHHHHHHHHHHHH (51,120,154) (34,69,88) (37,77,99) (33,66,84) mid=(51,120,154)
+       [diag] TP2 ring-window R4.3: HHHHHHHHHHHHHHHH in-window=16/16 legacy-hits=16/16 worst-margin=0.1000@a=0
+ok     TP2 ghost ring at parked 110 in gate-closed window >=12/16
+       [png] H:\AI Projects\equinox-dpeq\fig-gate.png  (860x420)
+
+== AC-TP3: track=0 byte-frozen + zero ghost pixels ==
+ok     TP3 displayCenter == parked freq when track=0              got   110.0000  want   110.0000 (tol 0.000)
+ok     TP3 ghost rule inactive when track=0
+ok     TP3 composite max abs diff vs pre-change model             got     0.0000  want     0.0000 (tol 0.000)
+ok     TP3 zero ghost-channel pixels at parked anchor (track=0)
+
+== AC-TP8: canvas node Hz == panel readout source (shared trackedUi) ==
+ok     TP8 canvas anchor == panel trackedUi sample (1 paint tick) got   164.8320  want   164.8320 (tol 1.500)
+ok     TP8 non-spectral band: no ghost, node at parked freq
+
+== RESULT: 0 failed check(s) ==
+
+############ _fvpt_g2cost_eqx-c1b-tp7-cost.txt
+sweep: ticks=938 retunes(seq)=938 fresh-taps ticks=938 anchor-rebuild ticks=0
+cost zero-copy full-row eval (861 px x 1024-tap DTFT): 2.068 ms/row
+cost anchor rebuild + 64 anchor evals: 0.212 ms/tick
+modelled fresh-path paint floor: 2.07 ms (curve rows only)
+modelled laggy-era mix: 0.21 ms/rebuild x 0 rebuilds / 938 ticks = 0.00 ms/tick avg
+(sink=27066.4)
+
+############ _fvpt_g2b_eqx-display-truth-probe.txt
+evidence dir: H:\AI Projects\equinox-dpeq
+
+== AC-TP1: M1C-UI ride (track=1 gate=Always, melody 1.2s/note) ==
+ok     geom freqToX(1000)                                         got   474.5139  want   474.5139 (tol 0.500)
+       note 1 target  110.00 Hz -> node center   109.99 Hz (err   0.01)
+       painted peak   123.68 Hz @  +6.62 dB | engine peak   123.68 Hz @  +6.62 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 2 target  164.80 Hz -> node center   164.81 Hz (err   0.01)
+       painted peak   129.95 Hz @  +7.36 dB | engine peak   129.95 Hz @  +7.36 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 3 target  220.00 Hz -> node center   219.99 Hz (err   0.01)
+       painted peak   132.11 Hz @  +8.10 dB | engine peak   132.11 Hz @  +8.10 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 4 target  130.81 Hz -> node center   130.79 Hz (err   0.02)
+       painted peak   126.78 Hz @  +6.10 dB | engine peak   126.78 Hz @  +6.10 dB | row maxdiff 0.0000 dB (eng 1.000)
+       note 5 target   98.00 Hz -> node center    98.04 Hz (err   0.04)
+       painted peak   121.66 Hz @  +6.57 dB | engine peak   121.66 Hz @  +6.57 dB | row maxdiff 0.0000 dB (eng 1.000)
+ok     TP1 note1 node within +/-3 Hz of 110.00                    got     0.0102  want     0.0000 (tol 3.000)
+ok     TP1 note1 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note1 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note1 painted peak dB within 0.05 of engine peak dB    got    -0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note2 node within +/-3 Hz of 164.80                    got     0.0116  want     0.0000 (tol 3.000)
+ok     TP1 note2 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note2 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note2 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note3 node within +/-3 Hz of 220.00                    got     0.0099  want     0.0000 (tol 3.000)
+ok     TP1 note3 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note3 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note3 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note4 node within +/-3 Hz of 130.81                    got     0.0219  want     0.0000 (tol 3.000)
+ok     TP1 note4 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note4 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note4 painted peak dB within 0.05 of engine peak dB    got    -0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note5 node within +/-3 Hz of 98.00                     got     0.0447  want     0.0000 (tol 3.000)
+ok     TP1 note5 painted curve == engine taps curve (whole row)   got     0.0000  want     0.0000 (tol 0.050)
+ok     TP1 note5 painted peak within 2 px of engine peak          got     0.0000  want     0.0000 (tol 2.000)
+ok     TP1 note5 painted peak dB within 0.05 of engine peak dB    got     0.0000  want     0.0000 (tol 0.050)
+
+== AC-TP4: kernel parity (GUI row.bp.freq=displayCenter vs SpectralEngine) ==
+ok     TP4 max |GUI tap - engine tap| over 20 log freqs           got     0.0000  want     0.0000 (tol 0.050)
+
+== AC-TP6: ghost+tether present in M1C steady window ==
+ok     TP6 ghost rule active (AsymBell && track>0 && trackedUi>0 && |dlog2|>0.004)
+       [state] apvts.freq0=110.00 gain0=6.000 | bank.bp.freq=110.00 gainDb=6.000 trackedUi=97.99 displayCenter=97.99 ghostOn=1
+       [diag] bc=(70,175,224) gx=207 gy=168 nx=193 gd=9.6
+       [diag] ring: H..HHHHH........ (39,86,121) (166,199,219) (146,185,209) (43,96,132) mid=(39,86,121)
+       [diag] ring-window R4.3: HHHHHHHHHHHHHHHH in-window=16/16 legacy-hits=6/16 worst-margin=0.0256@a=8
+ok     TP6 ghost ring pixels >= 12/16 at parked x
+       [diag] hollow: mid=(38,82,116) inkA=0.508 window=[0.45,0.55]
+ok     TP6 ghost center hollow (no band-hue disc at parked x)
+       [diag] tether L=14.0 samples=1 hits=1 need=1 H
+ok     TP6 tether ink covers >=50% of the attribution window (>=1 hit)
+       [png] H:\AI Projects\equinox-dpeq\fig-gate.png  (860x420)
+
+== AC-TP5: drag semantics (ghost follows cursor, node stays at truth) ==
+ok     TP5 ghost follows cursor during held drag (ring >=12/16 at cursor)
+ok     TP5 node stays at tracked truth x during drag
+ok     TP5 parked freq lands within 2% of xToFreq(cursor)         got   136.2646  want   136.2646 (tol 2.725)
+ok     TP5 gain lands at cursor y                                 got    10.2857  want    10.2857 (tol 0.500)
+ok     TP5 post-release node x == truth within 66 ms              got   182.6375  want   182.6375 (tol 1.500)
+       [png] H:\AI Projects\equinox-dpeq\fig-drag.png  (860x420)
+
+== AC-TP7: paint wall-time with tracking active (vibrato-heavy) ==
+ok     TP7 paint median ms (rep1)                                 got     4.7960  want     0.0000 (tol 5.000)
+ok     TP7 paint p95 ms (rep1)                                    got     5.9780  want     0.0000 (tol 12.000)
+ok     TP7 paint median ms (rep2)                                 got     4.6676  want     0.0000 (tol 5.000)
+ok     TP7 paint p95 ms (rep2)                                    got     6.0425  want     0.0000 (tol 12.000)
+       [png] H:\AI Projects\equinox-dpeq\fig-ride.png  (860x240)
+
+== AC-TP2: M1A-UI gate-closed truth (GUI <=0.3 dB where audio applies ~0) ==
+       engagementUi=0.0000 displayCenter=220.00 Hz
+ok     TP2 GUI magnitude at 220 Hz <= 0.3 dB                      got     0.0000  want     0.0000 (tol 0.300)
+ok     TP2 GUI magnitude at 110 Hz <= 0.3 dB                      got     0.0000  want     0.4500 (tol 0.450)
+ok     TP2 engagementUi near zero (gate closed)
+ok     TP2 node anchored at tracked truth (~220 Hz)               got   219.9996  want   220.0000 (tol 4.000)
+ok     TP2 ghost visible at parked 110 while tracking 220
+       [diag] TP2 ring: HHHHHHHHHHHHHHHH (51,120,154) (34,69,88) (37,77,99) (33,66,84) mid=(51,120,154)
+       [diag] TP2 ring-window R4.3: HHHHHHHHHHHHHHHH in-window=16/16 legacy-hits=16/16 worst-margin=0.1000@a=0
+ok     TP2 ghost ring at parked 110 in gate-closed window >=12/16
+       [png] H:\AI Projects\equinox-dpeq\fig-gate.png  (860x420)
+
+== AC-TP3: track=0 byte-frozen + zero ghost pixels ==
+ok     TP3 displayCenter == parked freq when track=0              got   110.0000  want   110.0000 (tol 0.000)
+ok     TP3 ghost rule inactive when track=0
+ok     TP3 composite max abs diff vs pre-change model             got     0.0000  want     0.0000 (tol 0.000)
+ok     TP3 zero ghost-channel pixels at parked anchor (track=0)
+
+== AC-TP8: canvas node Hz == panel readout source (shared trackedUi) ==
+ok     TP8 canvas anchor == panel trackedUi sample (1 paint tick) got   164.8320  want   164.8320 (tol 1.500)
+ok     TP8 non-spectral band: no ghost, node at parked freq
+
+== RESULT: 0 failed check(s) ==
+
+############ _fvpt_g3_eqx-track-combo-probe.txt
+ok      PT7 veiledDialCount stays 11 (dial registry byte-stable) (got 11, want 11)
+ok      PT7 trackVeilCount == 3 (sibling registry) (got 3, want 3)
+ok      PT7 combo veil order track/gate/src (bounds mirror combos after resized)
+ok      PT7 every dial veil still covers exactly its dial cell
+ok      PT8 veilReasonForParam row [Track]
+ok      PT8 short mirror [Track]
+ok      PT8 canonical <= 90 chars [Track] (65)
+ok      PT8 veilReasonForParam row [Gate]
+ok      PT8 short mirror [Gate]
+ok      PT8 canonical <= 90 chars [Gate] (63)
+ok      PT8 veilReasonForParam row [Src]
+ok      PT8 short mirror [Src]
+ok      PT8 canonical <= 90 chars [Src] (64)
+ok      PT8 mandated sentence verbatim inside Track row
+ok      PT1 combos disabled + veils visible [Bell_static]
+ok      PT1 veil bounds == combo bounds exactly [Bell_static]
+ok      PT1 veil copy canonical/short, combo copy-free [Bell_static]
+ok      PT1 veil cells accessible [Bell_static]
+ok      PT1 combos disabled + veils visible [Bell_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [Bell_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [Bell_dynamic]
+ok      PT1 veil cells accessible [Bell_dynamic]
+ok      PT1 combos disabled + veils visible [Notch_static]
+ok      PT1 veil bounds == combo bounds exactly [Notch_static]
+ok      PT1 veil copy canonical/short, combo copy-free [Notch_static]
+ok      PT1 veil cells accessible [Notch_static]
+ok      PT1 combos disabled + veils visible [Notch_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [Notch_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [Notch_dynamic]
+ok      PT1 veil cells accessible [Notch_dynamic]
+ok      PT1 combos disabled + veils visible [LowShelf_static]
+ok      PT1 veil bounds == combo bounds exactly [LowShelf_static]
+ok      PT1 veil copy canonical/short, combo copy-free [LowShelf_static]
+ok      PT1 veil cells accessible [LowShelf_static]
+ok      PT1 combos disabled + veils visible [LowShelf_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [LowShelf_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [LowShelf_dynamic]
+ok      PT1 veil cells accessible [LowShelf_dynamic]
+ok      PT1 combos disabled + veils visible [HighShelf_static]
+ok      PT1 veil bounds == combo bounds exactly [HighShelf_static]
+ok      PT1 veil copy canonical/short, combo copy-free [HighShelf_static]
+ok      PT1 veil cells accessible [HighShelf_static]
+ok      PT1 combos disabled + veils visible [HighShelf_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [HighShelf_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [HighShelf_dynamic]
+ok      PT1 veil cells accessible [HighShelf_dynamic]
+ok      PT1 combos disabled + veils visible [LowCut_static]
+ok      PT1 veil bounds == combo bounds exactly [LowCut_static]
+ok      PT1 veil copy canonical/short, combo copy-free [LowCut_static]
+ok      PT1 veil cells accessible [LowCut_static]
+ok      PT1 combos disabled + veils visible [LowCut_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [LowCut_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [LowCut_dynamic]
+ok      PT1 veil cells accessible [LowCut_dynamic]
+ok      PT1 combos disabled + veils visible [HighCut_static]
+ok      PT1 veil bounds == combo bounds exactly [HighCut_static]
+ok      PT1 veil copy canonical/short, combo copy-free [HighCut_static]
+ok      PT1 veil cells accessible [HighCut_static]
+ok      PT1 combos disabled + veils visible [HighCut_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [HighCut_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [HighCut_dynamic]
+ok      PT1 veil cells accessible [HighCut_dynamic]
+ok      PT1 combos disabled + veils visible [BandPass_static]
+ok      PT1 veil bounds == combo bounds exactly [BandPass_static]
+ok      PT1 veil copy canonical/short, combo copy-free [BandPass_static]
+ok      PT1 veil cells accessible [BandPass_static]
+ok      PT1 combos disabled + veils visible [BandPass_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [BandPass_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [BandPass_dynamic]
+ok      PT1 veil cells accessible [BandPass_dynamic]
+ok      PT1 combos disabled + veils visible [TiltShelf_static]
+ok      PT1 veil bounds == combo bounds exactly [TiltShelf_static]
+ok      PT1 veil copy canonical/short, combo copy-free [TiltShelf_static]
+ok      PT1 veil cells accessible [TiltShelf_static]
+ok      PT1 combos disabled + veils visible [TiltShelf_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [TiltShelf_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [TiltShelf_dynamic]
+ok      PT1 veil cells accessible [TiltShelf_dynamic]
+ok      PT1 combos disabled + veils visible [FlatTilt_static]
+ok      PT1 veil bounds == combo bounds exactly [FlatTilt_static]
+ok      PT1 veil copy canonical/short, combo copy-free [FlatTilt_static]
+ok      PT1 veil cells accessible [FlatTilt_static]
+ok      PT1 combos disabled + veils visible [FlatTilt_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [FlatTilt_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [FlatTilt_dynamic]
+ok      PT1 veil cells accessible [FlatTilt_dynamic]
+ok      PT1 combos disabled + veils visible [AllPass_static]
+ok      PT1 veil bounds == combo bounds exactly [AllPass_static]
+ok      PT1 veil copy canonical/short, combo copy-free [AllPass_static]
+ok      PT1 veil cells accessible [AllPass_static]
+ok      PT1 combos disabled + veils visible [AllPass_dynamic]
+ok      PT1 veil bounds == combo bounds exactly [AllPass_dynamic]
+ok      PT1 veil copy canonical/short, combo copy-free [AllPass_dynamic]
+ok      PT1 veil cells accessible [AllPass_dynamic]
+ok      PT2 AsymBell combos live, veils hidden, tooltips empty [AsymBell_static]
+ok      PT2 AsymBell combos live, veils hidden, tooltips empty [AsymBell_dynamic]
+ok      PT6 Bell track combo shows Auto dimmed (selectedId 2) (got 2, want 2)
+ok      PT6 Bell track combo dimmed (disabled)
+ok      PT6 track/gate/sc raw values unchanged across veil toggles
+ok      PT6 APVTS change log: veil paths wrote ZERO param changes (got 0, want 0)
+ok      PT6 swap to Spectral Bell re-lives combos with retained selections
+ok      PT3 click/drag/wheel on dimmed combos: raw values byte-identical
+ok      PT3 displayed selection unchanged after input barrage
+ok      PT3 press-immunity: held-button enter arms no hairline
+ok      PT4 hover arms hairline (isHoverOutline)
+ok      PT4 shown tip == canonical Track string exactly
+ok      PT4 mouse exit clears hairline
+ok      PT4 live-dial hover halo extends to visible combo veils
+ok      PT5 typeBox onChange flips enabled+veil-hidden synchronously
+ok      PT5 host write flips within one 20 Hz sync tick
+ok      PT9 non-AsymBell track>0: readout paints NOTHING (all 10 types)
+ok      PT9 AsymBell readout unchanged (tracking...)
+ok      PT9 AsymBell readout unchanged (tracking 440.0 Hz)
+ok      PT9 AsymBell track=0: no readout
+
+track-combo-veil probe: 0 failed check(s)

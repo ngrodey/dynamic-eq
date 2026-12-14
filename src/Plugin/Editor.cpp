@@ -159,7 +159,9 @@ EquinoxEditor::EquinoxEditor(EquinoxProcessor& p)
     selectBand(selectedBand);
 }
 
-EquinoxEditor::~EquinoxEditor() = default;
+EquinoxEditor::~EquinoxEditor() {
+    setLookAndFeel(nullptr);
+}
 
 void EquinoxEditor::paint(Graphics& g) {
     g.fillAll(Colour(eqxui::surfaceViewport));   // U6/R9 token (was 0xff14161a -> Spatial viewport #12161C)

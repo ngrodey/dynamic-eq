@@ -523,11 +523,13 @@ void EQDisplay::paint(Graphics& g) {
         // pixel on evalBandResponseDbTaps — no per-pixel model round-trip, no
         // engine change, no APVTS write.
         struct RowCurve {
-            // UX1-D1 RT-3 (card t_51195113): taps reach the scan as a const ref.
-            // fresh: points into the published UiTapsSlot buffer (zero copy);
-            // stale/anchor: points at `owned`, built once via the shared model.
+            // UX1-D1 RT-3 (card t_51195113): fresh rows point zero-copy into the
+            // published UiTapsSlot buffer (slotTaps != nullptr); stale/anchor
+            // rows leave slotTaps == nullptr and evaluate `owned` directly —
+            // never storing a self-pointer into `owned` that would dangle on
+            // copy/move/reallocation.
             std::vector<std::complex<double>> owned;      // anchor-built fallback
-            const std::vector<std::complex<double>>* tapsRef = nullptr;  // scan reads this
+            const std::vector<std::complex<double>>* slotTaps = nullptr;
             eqx::BandParams bp;                       // non-spectral rows: legacy path
             double eng = 1.0;
             bool spectralTaps = false;
@@ -538,34 +540,18 @@ void EQDisplay::paint(Graphics& g) {
             RowCurve c; c.eng = r.eng; c.bp = r.bp;
             if (r.engineRowBand >= 0) {
                 const double tu = processor.getBank().getSpectral().trackedPitch(r.engineRowBand);
-                // UX1-D1 RT-3 (card t_51195113): fresh rows take the published
-                // slot's taps by CONST REFERENCE — zero copy, no per-paint
-                // 1024-complex snapshot (the killed tapsSnapshot was AC-TP7's
-                // direct cost). The triple buffer guarantees the writer will not
-                // touch this buffer for 3 more publishes, so holding it for one
-                // paint is race-free. Stale rows keep the v4 anchor rebuild via
-                // the shared model functions (unchanged).
-                // UX1-D1 RT-3 (card t_51195113): the ONE staleness rule stays —
-                // it now compares the published slot's kernelF0Hz against the
-                // trackedUi truth paint sees (the killed kernelFreqHz() fed it
-                // the same value). Fresh row: zero-copy slot taps. Stale/unpub-
-                // lished row: anchor rebuild through the shared model (v4 path).
                 const auto slot = processor.getBank().getSpectral().uiSlotAcquire(r.engineRowBand);
-                c.tapsRef = paintRowTapsStale(r, tu) ? nullptr
-                                                     : &processor.getBank().getSpectral().uiSlotTapsRef(r.engineRowBand);
-                if (!c.tapsRef || c.tapsRef->empty()) {
+                c.slotTaps = paintRowTapsStale(r, tu) ? nullptr
+                                                      : &processor.getBank().getSpectral().uiSlotTapsRef(r.engineRowBand);
+                if (!c.slotTaps || c.slotTaps->empty()) {
                     eqx::BandParams anchor = r.bp;
                     anchor.freq = (slot.kernelF0Hz > 0.0) ? float(slot.kernelF0Hz) : r.bp.freq;
                     c.owned = trackingRowTapsAtAnchor(anchor, fs);
-                    c.tapsRef = &c.owned;
+                    c.slotTaps = nullptr;
                 }
                 c.spectralTaps = true;
             }
-            curves.push_back(c);   // FIX-TP1 hardening (verdict t_68fd1945, latent co-bug):
-            // a move here relocates c.owned while c.tapsRef still points into it, so the
-            // row-eval scan below would read a moved-from (size-0) vector and paint an
-            // exact 0.0 dB flat row whenever the staleness rebuild path fires. Copy is
-            // once-per-row on the rare rebuild only; fresh rows hold slot refs unaffected.
+            curves.push_back(std::move(c));
         }
         for (int x = 0; x < n; ++x) {
             const double f = xToFreq(float(x));
@@ -575,7 +561,7 @@ void EQDisplay::paint(Graphics& g) {
             // instead of a generic dry/wet multiply.
             for (const auto& c : curves) {
                 if (c.spectralTaps)
-                    acc += eqx::evalBandResponseDbTaps(*c.tapsRef, f, fs, c.eng);
+                    acc += eqx::evalBandResponseDbTaps(c.slotTaps ? *c.slotTaps : c.owned, f, fs, c.eng);
                 else
                     acc += displayBandResponseDb(c.bp, f, fs, c.eng);
             }
@@ -778,19 +764,6 @@ void EQDisplay::paint(Graphics& g) {
         const float gx = freqToX(bp.freq);                 // parked anchor
         const float gy = dbToY(bp.gainDb);
         const float nx = freqToX(float(displayCenter(i, bp)));   // truth anchor x
-        // UX1 cluster2b (t_b9034f80): tether y must match the TRUTH NODE's paint y
-        // (node loop: dbToY(bp.gainDb)) — ny=gy made the segment degenerate
-        // (nx==gx, zero length) whenever displayCenter fell back to bp.freq, i.e.
-        // every headless steady window where trackedUi lags -> ZERO tether pixels
-        // since inception. The trackedUi lag is fixed by the UI-snapshot pump now
-        // hoisted to the top of paint() (see comment there): updateBandsForUi() is
-        // idempotent when params are drained (dirty_ false, retune epsilon skip)
-        // and mirrors the engine's own per-block pump so every consumer in this
-        // paint — curve taps, nodes, ghost — sees the same truth audio uses. The
-        // old mid-ghost-loop copy of that pump was removed: it ran AFTER the node
-        // loop, which is exactly the ordering that buried the ring and collapsed
-        // the tether. SpectralEngine.h untouched (engine contract).
-        const float ny = dbToY(bp.gainDb);                          // truth node y (paint truth)
         const Colour bc = bandColour(i);
         // UX1 cluster2c (t_aa1a84de): tether EMISSION geometry + ink. Evidence:
         // _c2b_tether_calib.txt shows a 1 px alpha-0.4 drawLine is invisible to
@@ -904,20 +877,22 @@ void EQDisplay::paint(Graphics& g) {
         static const char* const kHintSegs[] = {
             "double-click adds a band", "drag the node for freq and gain", "drag the ring for Q",
             "drag the threshold line", "scroll to zoom the dB scale" };
-        g.setFont(eqxui::uiFont(eqxui::kFontFloor));   // U7: modern sans (11 px floor)
+        g.setFont(eqxui::uiFont(eqxui::kFontFloor + 4.0f));   // 15 px hint instructions (+4 px readability)
         const int avail = w - kHintRightInset - 12;
         String hint;
         for (const char* seg : kHintSegs) {
             const String trial = hint.isEmpty() ? String(seg) : hint + "   " + seg;
-            if (std::ceil(GlyphArrangement::getStringWidth(g.getCurrentFont(), trial)) + 10 > avail) break;
+            if (std::ceil(GlyphArrangement::getStringWidth(g.getCurrentFont(), trial)) + 24 > avail) break;
             hint = trial;
         }
-        const int pillW = jmax(40, int(std::ceil(GlyphArrangement::getStringWidth(g.getCurrentFont(), hint))) + 10);
+        const int pillW = jmax(48, int(std::ceil(GlyphArrangement::getStringWidth(g.getCurrentFont(), hint))) + 24);
         if (hint.isNotEmpty()) {
-            g.setColour(Colour(eqxui::surfaceChrome).withAlpha(hintAlpha));
-            g.fillRoundedRectangle(2.0f, 2.0f, float(pillW), 16.0f, 4.0f);
+            g.setColour(Colour(eqxui::surfaceContainer).withAlpha(hintAlpha));
+            g.fillRoundedRectangle(2.0f, 2.0f, float(pillW), 22.0f, 11.0f);
+            g.setColour(Colour(eqxui::borderHairline).withAlpha(hintAlpha));
+            g.drawRoundedRectangle(2.5f, 2.5f, float(pillW) - 1.0f, 21.0f, 10.5f, 1.0f);
             g.setColour(Colour(eqxui::textSecondary).withAlpha(hintAlpha));
-            g.drawText(hint, 4, 4, pillW - 8, 12, Justification::centredLeft, false);
+            g.drawText(hint, 10, 4, pillW - 20, 18, Justification::centredLeft, false);
         }
     }
 

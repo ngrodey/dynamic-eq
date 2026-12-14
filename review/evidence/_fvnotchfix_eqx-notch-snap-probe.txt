@@ -1,0 +1,15 @@
+ok   write path: param index after selecting Spectral Bell          got 10 want 10
+ok   FIX: typeBox selectedId after sync (11 == 'Spectral Bell')     got 11 want 11
+     typeBox shows: Spectral Bell
+     header titleText: Band 1   Spectral Bell
+ok   header still names Spectral Bell (rawParam seam correct)       got 1 want 1
+ok   FIX: modeBox selectedId after Right (5 == 'Right')             got 5 want 5
+     modeBox shows: Right
+ok   FIX: shapeBox selectedId after Asymmetric (2 == 'Asymmetric')  got 2 want 2
+ok   DSP seam: param index still 10 after sync ticks                got 10 want 10
+ok   pre-state: band2 gain sits at default 0 dB                     got 0.0000 want 0.0000 (tol 0.010)
+ok   double-click enabled the free slot (en2 == 1)                  got 1 want 1
+ok   FIX: gain gate reads raw idx 10 -> +6 dB gain write lands      got 6.0000 want 6.0000 (tol 0.050)
+ok   freq write lands at the click x (1 kHz)                        got 999.9487 want 1000.0000 (tol 2.000)
+
+notch-snap probe: 0 failed check(s)

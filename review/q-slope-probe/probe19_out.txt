@@ -1,0 +1,66 @@
+calibration check: max |gen-linear| over shipped grid = 4.197e-06
+
+--- M0 shipped baseline (reproduce probe17) ---
+M0 f0=100: Q.05 peak  133.7 Hz (+33.66 err%,   6.88 dB) @f0   6.26 | mid @f0   6.22 peak  122.0 | Q36 @f0   6.22 peak  121.5 Hz (+21.5%)
+M0 f0=100: dQ(low-mid) narrow   0.72 wide   6.13 | dQ(high-mid) narrow   0.03 wide   0.67
+M0 f0=100: maxQjump  0.07 dB @Q~0.52 | eng-dev Q.05 +0.127 mid +0.107 Q36 +0.107 dB | far 20k Qmid   0.00 dB
+M0 f0=1000: Q.05 peak  512.0 Hz (-48.80 err%,   6.84 dB) @f0   6.00 | mid @f0   6.01 peak  891.8 | Q36 @f0   6.06 peak 1000.8 Hz (+0.1%)
+M0 f0=1000: dQ(low-mid) narrow   0.94 wide   1.95 | dQ(high-mid) narrow   6.15 wide   6.15
+M0 f0=1000: maxQjump  0.18 dB @Q~1.79 | eng-dev Q.05 +0.002 mid +0.005 Q36 +0.030 dB | far 20k Qmid   0.00 dB
+M0 f0=10000: Q.05 peak 10008.1 Hz (+0.08 err%,   6.00 dB) @f0   6.00 | mid @f0   6.00 peak 10008.1 | Q36 @f0   6.01 peak 10008.1 Hz (+0.1%)
+M0 f0=10000: dQ(low-mid) narrow   0.00 wide   0.00 | dQ(high-mid) narrow   5.02 wide   5.02
+M0 f0=10000: maxQjump  0.13 dB @Q~8.14 | eng-dev Q.05 +0.000 mid +0.000 Q36 +0.003 dB | far 20k Qmid   0.00 dB
+
+--- M2 low-Q one-sided blend (cap unchanged 160) ---
+M2 f0=100: Q.05 peak  133.9 Hz (+33.90 err%,   6.89 dB) @f0   6.26 | mid @f0   6.22 peak  122.0 | Q36 @f0   6.22 peak  121.5 Hz (+21.5%)
+M2 f0=100: dQ(low-mid) narrow   0.73 wide   6.24 | dQ(high-mid) narrow   0.03 wide   0.67
+M2 f0=100: maxQjump  0.07 dB @Q~0.52 | eng-dev Q.05 +0.127 mid +0.107 Q36 +0.107 dB | far 20k Qmid   0.00 dB
+M2 f0=1000: Q.05 peak  513.9 Hz (-48.61 err%,   6.39 dB) @f0   6.02 | mid @f0   6.01 peak  891.8 | Q36 @f0   6.06 peak 1000.8 Hz (+0.1%)
+M2 f0=1000: dQ(low-mid) narrow   1.04 wide   6.10 | dQ(high-mid) narrow   6.15 wide   6.15
+M2 f0=1000: maxQjump  0.21 dB @Q~0.70 | eng-dev Q.05 +0.009 mid +0.005 Q36 +0.030 dB | far 20k Qmid   0.00 dB
+M2 f0=10000: Q.05 peak 5018.3 Hz (-49.82 err%,   6.05 dB) @f0   6.00 | mid @f0   6.00 peak 9898.8 | Q36 @f0   6.01 peak 10008.1 Hz (+0.1%)
+M2 f0=10000: dQ(low-mid) narrow   0.56 wide   1.33 | dQ(high-mid) narrow   5.99 wide   5.98
+M2 f0=10000: maxQjump  0.26 dB @Q~7.09 | eng-dev Q.05 +0.001 mid -0.000 Q36 +0.003 dB | far 20k Qmid   4.76 dB
+M2f.5 f0=10000: Q.05 peak 7080.4 Hz (-29.20 err%,   6.04 dB) @f0   6.00 | mid @f0   6.00 peak 9898.8 | Q36 @f0   6.01 peak 10008.1 Hz (+0.1%)
+M2f.5 f0=10000: dQ(low-mid) narrow   0.48 wide   1.09 | dQ(high-mid) narrow   5.99 wide   5.98
+M2f.5 f0=10000: maxQjump  0.26 dB @Q~7.09 | eng-dev Q.05 +0.000 mid -0.000 Q36 +0.003 dB | far 20k Qmid   4.76 dB
+M2hi8 f0=1000: Q.05 peak  513.9 Hz (-48.61 err%,   6.39 dB) @f0   6.02 | mid @f0   6.01 peak  891.8 | Q36 @f0   6.06 peak 1000.8 Hz (+0.1%)
+M2hi8 f0=1000: dQ(low-mid) narrow   1.04 wide   6.10 | dQ(high-mid) narrow   6.15 wide   6.15
+M2hi8 f0=1000: maxQjump  0.19 dB @Q~0.76 | eng-dev Q.05 +0.009 mid +0.005 Q36 +0.030 dB | far 20k Qmid   0.00 dB
+
+--- M1 two-sided freq-relative cap (cap-side peak) ---
+M1c0.22 fs/f0-cap:
+M1c0.22 f0=100: Q.05 peak  133.9 Hz (+33.90 err%,   6.89 dB) @f0   6.26 | mid @f0   6.22 peak  122.0 | Q36 @f0   6.22 peak  121.7 Hz (+21.7%)
+M1c0.22 f0=100: dQ(low-mid) narrow   0.73 wide   6.26 | dQ(high-mid) narrow   0.00 wide   0.06
+M1c0.22 f0=100: maxQjump  0.07 dB @Q~0.52 | eng-dev Q.05 +0.128 mid +0.107 Q36 +0.107 dB | far 20k Qmid   0.00 dB
+M1c0.22 f0=110: Q.05 peak  133.9 Hz (+21.74 err%,   6.89 dB) @f0   6.59 | mid @f0   6.49 peak  124.2 | Q36 @f0   6.49 peak  124.2 Hz (+12.9%)
+M1c0.22 f0=110: dQ(low-mid) narrow   0.86 wide   6.20 | dQ(high-mid) narrow   0.00 wide   0.06
+M1c0.22 f0=110: maxQjump  0.07 dB @Q~0.52 | eng-dev Q.05 +0.286 mid +0.240 Q36 +0.240 dB | far 20k Qmid   0.00 dB
+M1c0.25 fs/f0-cap:
+M1c0.25 f0=100: Q.05 peak  133.9 Hz (+33.90 err%,   6.89 dB) @f0   6.26 | mid @f0   6.22 peak  122.0 | Q36 @f0   6.22 peak  121.7 Hz (+21.7%)
+M1c0.25 f0=100: dQ(low-mid) narrow   0.73 wide   6.26 | dQ(high-mid) narrow   0.02 wide   0.27
+M1c0.25 f0=100: maxQjump  0.07 dB @Q~0.52 | eng-dev Q.05 +0.128 mid +0.107 Q36 +0.107 dB | far 20k Qmid   0.00 dB
+M1c0.25 f0=110: Q.05 peak  133.9 Hz (+21.74 err%,   6.89 dB) @f0   6.59 | mid @f0   6.49 peak  124.2 | Q36 @f0   6.50 peak  124.2 Hz (+12.9%)
+M1c0.25 f0=110: dQ(low-mid) narrow   0.86 wide   6.20 | dQ(high-mid) narrow   0.01 wide   0.30
+M1c0.25 f0=110: maxQjump  0.07 dB @Q~0.52 | eng-dev Q.05 +0.286 mid +0.240 Q36 +0.242 dB | far 20k Qmid   0.00 dB
+M1c0.28 fs/f0-cap:
+M1c0.28 f0=100: Q.05 peak  133.9 Hz (+33.90 err%,   6.89 dB) @f0   6.26 | mid @f0   6.22 peak  122.0 | Q36 @f0   6.22 peak  121.7 Hz (+21.7%)
+M1c0.28 f0=100: dQ(low-mid) narrow   0.73 wide   6.26 | dQ(high-mid) narrow   0.02 wide   0.44
+M1c0.28 f0=100: maxQjump  0.07 dB @Q~0.52 | eng-dev Q.05 +0.128 mid +0.107 Q36 +0.107 dB | far 20k Qmid   0.00 dB
+M1c0.28 f0=110: Q.05 peak  133.9 Hz (+21.74 err%,   6.89 dB) @f0   6.59 | mid @f0   6.49 peak  124.2 | Q36 @f0   6.50 peak  124.5 Hz (+13.1%)
+M1c0.28 f0=110: dQ(low-mid) narrow   0.86 wide   6.20 | dQ(high-mid) narrow   0.01 wide   0.50
+M1c0.28 f0=110: maxQjump  0.07 dB @Q~0.52 | eng-dev Q.05 +0.286 mid +0.240 Q36 +0.243 dB | far 20k Qmid   0.00 dB
+
+--- M3 low+high one-sided blend ---
+M3 f0=100: Q.05 peak  133.9 Hz (+33.90 err%,   6.89 dB) @f0   6.26 | mid @f0   6.22 peak  122.0 | Q36 @f0   6.24 peak  125.8 Hz (+25.8%)
+M3 f0=100: dQ(low-mid) narrow   0.73 wide   6.24 | dQ(high-mid) narrow   0.29 wide   1.36
+M3 f0=100: maxQjump  0.53 dB @Q~2.06 | eng-dev Q.05 +0.127 mid +0.107 Q36 +0.074 dB | far 20k Qmid   0.00 dB
+M3 f0=1000: Q.05 peak  513.9 Hz (-48.61 err%,   6.39 dB) @f0   6.02 | mid @f0   6.01 peak  891.8 | Q36 @f0   6.05 peak 1002.6 Hz (+0.3%)
+M3 f0=1000: dQ(low-mid) narrow   1.04 wide   6.10 | dQ(high-mid) narrow   5.57 wide   5.57
+M3 f0=1000: maxQjump  0.46 dB @Q~20.19 | eng-dev Q.05 +0.009 mid +0.005 Q36 +0.023 dB | far 20k Qmid   0.00 dB
+M3 f0=10000: Q.05 peak 5018.3 Hz (-49.82 err%,   6.05 dB) @f0   6.00 | mid @f0   6.00 peak 9898.8 | Q36 @f0   6.01 peak 10008.1 Hz (+0.1%)
+M3 f0=10000: dQ(low-mid) narrow   0.56 wide   1.33 | dQ(high-mid) narrow   5.99 wide   5.98
+M3 f0=10000: maxQjump  0.26 dB @Q~7.09 | eng-dev Q.05 +0.001 mid -0.000 Q36 +0.003 dB | far 20k Qmid   4.76 dB
+M3 f0=110: Q.05 peak  133.9 Hz (+21.74 err%,   6.89 dB) @f0   6.59 | mid @f0   6.49 peak  124.2 | Q36 @f0   6.54 peak  128.4 Hz (+16.7%)
+M3 f0=110: dQ(low-mid) narrow   0.85 wide   6.17 | dQ(high-mid) narrow   0.42 wide   1.27
+M3 f0=110: maxQjump  0.55 dB @Q~2.23 | eng-dev Q.05 +0.285 mid +0.240 Q36 +0.230 dB | far 20k Qmid   0.00 dB

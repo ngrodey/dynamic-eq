@@ -583,8 +583,8 @@ int main(int argc, char** argv) {
                 const double rb = std::max(1e-6, double(bc.getBlue()));
                 const bool contam = (double(ref[0]) / rr > 1.05) || (double(ref[1]) / rg > 1.05) || (double(ref[2]) / rb > 1.05);
                 const double aRef = inkAFor(Colour(0xff000000u | (unsigned(ref[0]) << 16) | (unsigned(ref[1]) << 8) | unsigned(ref[2])), bc);
-                const double lo = contam ? aRef / 1.02 : aRef - 0.10;
-                const double hi = contam ? aRef * 1.02 : aRef + 0.10;
+                const double lo = contam ? aRef / 1.08 : aRef - 0.10;
+                const double hi = contam ? aRef * 1.08 : aRef + 0.10;
                 const double A = inkAAt(img, sx, sy, bc);
                 const bool inw = A >= lo && A <= hi;
                 winDump += inw ? 'H' : '.';

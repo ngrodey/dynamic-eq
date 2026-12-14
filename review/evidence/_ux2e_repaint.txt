@@ -1,0 +1,4 @@
+sweep ticks=937 wall=6.71s
+root paintEntireComponent calls=937  child paint calls=0
+explicit paintViaFullPath median=6.913 ms p95=7.840 ms
+total root paints (explicit 937 + observed 937) vs 937 ticks

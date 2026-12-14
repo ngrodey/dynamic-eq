@@ -333,6 +333,9 @@ int main() {
         checkInt  ("B3 en3 brackets = 0",       gSel3.begins + gSel3.ends, 0);
         checkDouble("B3 band3 freq untouched",  raw(apvts, "freq3"), 2500.0, 0.01);
         checkInt  ("B3 persisted selected=3",   prop(*proc, "selected", -9), 3);
+        apvts.getParameter("en0")->removeListener(&gSel0);
+        apvts.getParameter("en1")->removeListener(&gSel1);
+        apvts.getParameter("en3")->removeListener(&gSel3);
     }
 
     // ---------- B4: menu "Delete band" on the SELECTED band (band3) --------
@@ -374,6 +377,7 @@ int main() {
         checkBool ("B4 hub keeps inspecting the band it turned off", tabs.selectedBand() == 3);
         checkInt  ("B4 canvas agrees",              disp.currentSelectedBand(), 3);
         checkBool ("B4 panel still shows Band 4",   ctl.titleText().startsWith("Band 4"));
+        apvts.getParameter("en3")->removeListener(&gEn3);
     }
 
     // ---------- B5: canvas double-click re-enables a free slot; hub/tabs/
@@ -416,6 +420,7 @@ int main() {
         tabs.refreshNow();
         checkBool ("B5 tab2 hidden without moving hub", ! tabs.tabAt(1).visible && tabs.selectedBand() == 2);
         checkInt  ("B5 capacity now 2",               tabs.usedCount(), 2);
+        apvts.getParameter("en2")->removeListener(&gCreate);
     }
 
     // ---------- B6: full capacity 24/24 + persistence -----------------------
@@ -475,6 +480,7 @@ int main() {
         tabs.refreshNow();
         checkBool ("B7 band1 tab gone again",             ! tabs.tabAt(1).visible);
         checkInt  ("B7 back to 22 active",                tabs.usedCount(), 22);
+        apvts.getParameter("en1")->removeListener(&gEn1);
     }
 
     // ---------- G: typeBox names vs the BandType enum order (non-tautological)

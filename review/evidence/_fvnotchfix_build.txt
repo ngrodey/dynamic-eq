@@ -1,0 +1,52 @@
+MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+
+  Checking File Globs
+  equinox-dpeq-plugin_rc_lib.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\equinox-dpeq-plugin_rc_lib.dir\Release\equinox-dpeq-plugin_rc_lib.lib
+  Building VST3 manifest helper for equinox-dpeq-plugin
+  -- Selecting Windows SDK version 10.0.22000.0 to target Windows 10.0.26300.
+  -- Configuring done (0.0s)
+  -- Generating done (0.1s)
+  -- Build files have been written to: H:/AI Projects/equinox-dpeq/build-ux2-release/vst3_helpers/equinox-dpeq-plugin
+  MSBuild version 17.5.1+f6fdcf537 for .NET Framework
+  
+    vst3_helper.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\vst3_helpers\equinox-dpeq-plugin\vst3_helper.exe
+  equinox-dpeq-plugin.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\equinox-dpeq-plugin_artefacts\Release\equinox-dpeq-plugin_SharedCode.lib
+  equinox-dpeq-plugin_VST3.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\equinox-dpeq-plugin_artefacts\Release\VST3\equinox-dpeq-plugin.vst3\Contents\x86_64-win\equinox-dpeq-plugin.vst3
+  removing moduleinfo.json
+  creating H:/AI Projects/equinox-dpeq/build-ux2-release/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3/Contents/Resources/moduleinfo.json
+  eqx-ag-drag-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-ag-drag-probe.exe
+  eqx-analyzer-tests.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-analyzer-tests.exe
+  eqx-c1b-slot-parity.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c1b-slot-parity.exe
+  eqx-c1b-tp7-ab.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c1b-tp7-ab.exe
+  eqx-c1b-tp7-ab-lag.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c1b-tp7-ab-lag.exe
+  eqx-c1b-tp7-cost.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c1b-tp7-cost.exe
+  eqx-c2b-geom-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2b-geom-probe.exe
+  eqx-c2b-ink-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2b-ink-probe.exe
+  eqx-c2b-paint-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2b-paint-probe.exe
+  eqx-c2c-fin-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2c-fin-probe.exe
+  eqx-c2c-ink-probe2.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2c-ink-probe2.exe
+  eqx-c2c-ink-probe3.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2c-ink-probe3.exe
+  eqx-c2c-ink-probe4.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2c-ink-probe4.exe
+  eqx-c2c-paint-truth.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2c-paint-truth.exe
+  eqx-c2d-ring-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2d-ring-probe.exe
+  eqx-c2d-tp2-ring-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-c2d-tp2-ring-probe.exe
+  eqx-cd-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-cd-probe.exe
+  eqx-d1-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-d1-probe.exe
+  eqx-display-truth-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-display-truth-probe.exe
+  eqx-gui-tests.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-gui-tests.exe
+  eqx-notch-snap-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-notch-snap-probe.exe
+  eqx-processor-tests.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-processor-tests.exe
+  eqx-shelf-q-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-shelf-q-probe.exe
+  eqx-spectral-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-spectral-probe.exe
+  eqx-tests.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-tests.exe
+  eqx-tether-calib.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-tether-calib.exe
+  eqx-tp1-calib.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-tp1-calib.exe
+  eqx-track-combo-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-track-combo-probe.exe
+  eqx-u2-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-u2-probe.exe
+  eqx-u2b-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-u2b-probe.exe
+  eqx-u3-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-u3-probe.exe
+  eqx-u3b-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-u3b-probe.exe
+  eqx-u4-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-u4-probe.exe
+  eqx-u5-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-u5-probe.exe
+  eqx-unslop-dbg.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-unslop-dbg.exe
+  eqx-ux2d-repaint-probe.vcxproj -> H:\AI Projects\equinox-dpeq\build-ux2-release\Release\eqx-ux2d-repaint-probe.exe

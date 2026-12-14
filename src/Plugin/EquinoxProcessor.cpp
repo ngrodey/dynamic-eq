@@ -120,7 +120,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout EquinoxProcessor::createPara
                 [](const String& t) {           // suffix-tolerant plain-number parse
                     double intPart = 0.0, frac = 0.0, scale = 0.1;
                     bool negative = false, seenDot = false;
-                    for (char c : t.trim()) {
+                    for (auto c : t.trim()) {
                         if (c == '-' && intPart == 0.0 && !seenDot) negative = true;
                         else if (c >= '0' && c <= '9') { if (seenDot) { frac += (c - '0') * scale; scale *= 0.1; } else intPart = intPart * 10.0 + (c - '0'); }
                         else if (c == '.' && !seenDot) seenDot = true;
@@ -150,7 +150,6 @@ EquinoxProcessor::~EquinoxProcessor() = default;
 void EquinoxProcessor::prepareToPlay(double sampleRate, int maxBlockSize) {
     sampleRateHz = sampleRate;
     bank_.setSampleRate(sampleRate);
-    analyzer_.setSampleRate(sampleRate);
     analyzer_.init(sampleRate);
     bufL_.resize(size_t(maxBlockSize));
     bufR_.resize(size_t(maxBlockSize));
@@ -257,6 +256,17 @@ void EquinoxProcessor::processBlock(AudioBuffer<float>& buffer, MidiBuffer& midi
     //    hosts/tests may hand us fewer channels than the layout declares.
     AudioBuffer<float> main = getBusBuffer(buffer, true, 0);
     const int numChans = std::min(main.getNumChannels(), buffer.getNumChannels());
+    if (numSamples <= 0 || numChans <= 0) return;
+
+    // Guard against hosts that occasionally pass a block larger than
+    // prepareToPlay's maxBlockSize (no-op in normal operation).
+    if (numSamples > static_cast<int>(bufL_.size())) {
+        bufL_.resize(size_t(numSamples));
+        bufR_.resize(size_t(numSamples));
+        scL_.resize(size_t(numSamples));
+        scR_.resize(size_t(numSamples));
+        bank_.prepareScratch(numSamples);
+    }
 
     double* L = bufL_.data();
     double* R = bufR_.data();
@@ -298,7 +308,7 @@ void EquinoxProcessor::processBlock(AudioBuffer<float>& buffer, MidiBuffer& midi
 }
 
 // Shared processing core: MIDI tracking, analyzer, band bank, UI snapshot.
-void EquinoxProcessor::processMain(double* L, double* R, int numSamples, int numChans,
+void EquinoxProcessor::processMain(double* L, double* R, int numSamples, int /*numChans*/,
                                    MidiBuffer& midi,
                                    const double* scLp, const double* scRp) {
     // MIDI note-ons -> bands in MIDI track mode (no pitch detection needed).

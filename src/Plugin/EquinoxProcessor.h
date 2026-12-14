@@ -25,7 +25,7 @@ public:
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "Equinox Dynamic EQ"; }
+    const juce::String getName() const override { return "Dynamic EQ"; }
     bool acceptsMidi() const override { return true; }   // MIDI note-ons drive track=2 bands
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }

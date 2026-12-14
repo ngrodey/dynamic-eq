@@ -1,0 +1,437 @@
+
+[G1 rule matrix]
+ok     typeUsesSlope/isSpectralBellType mirror DSP consumption (idx 0..10)
+ok     veiled dial count (freq gain q slope thr range atk rel mix asym grange) got     11  want     11
+ok     veil mapping: freq->FREQ gain->GAIN q->Q slope->SLOPE, thr/range/atk/rel/mix->DYN, asym/grange->ASYM (all 11 dials veiled)
+ok     group mask [bell_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     49  want     49
+ok     dial enabled == applicable in state [bell_static]
+ok     veil visible == group inapplicable in state [bell_static]
+ok     group mask [bell_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     57  want     57
+ok     dial enabled == applicable in state [bell_dynamic]
+ok     veil visible == group inapplicable in state [bell_dynamic]
+ok     group mask [lowcut_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     35  want     35
+ok     dial enabled == applicable in state [lowcut_static]
+ok     veil visible == group inapplicable in state [lowcut_static]
+ok     group mask [lowcut_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     43  want     43
+ok     dial enabled == applicable in state [lowcut_dynamic]
+ok     veil visible == group inapplicable in state [lowcut_dynamic]
+ok     group mask [lowcut_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      3  want      3
+ok     dial enabled == applicable in state [lowcut_static_6oct]
+ok     veil visible == group inapplicable in state [lowcut_static_6oct]
+ok     group mask [lowcut_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     11  want     11
+ok     dial enabled == applicable in state [lowcut_dynamic_6oct]
+ok     veil visible == group inapplicable in state [lowcut_dynamic_6oct]
+ok     group mask [spectral_bell_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     53  want     53
+ok     dial enabled == applicable in state [spectral_bell_static]
+ok     veil visible == group inapplicable in state [spectral_bell_static]
+ok     group mask [spectral_bell_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     61  want     61
+ok     dial enabled == applicable in state [spectral_bell_dynamic]
+ok     veil visible == group inapplicable in state [spectral_bell_dynamic]
+ok     group mask [notch_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [notch_static]
+ok     veil visible == group inapplicable in state [notch_static]
+ok     group mask [notch_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     41  want     41
+ok     dial enabled == applicable in state [notch_dynamic]
+ok     veil visible == group inapplicable in state [notch_dynamic]
+ok     group mask [lowshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     51  want     51
+ok     dial enabled == applicable in state [lowshelf_static]
+ok     veil visible == group inapplicable in state [lowshelf_static]
+ok     group mask [lowshelf_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     19  want     19
+ok     dial enabled == applicable in state [lowshelf_static_6oct]
+ok     veil visible == group inapplicable in state [lowshelf_static_6oct]
+ok     group mask [lowshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     59  want     59
+ok     dial enabled == applicable in state [lowshelf_dynamic]
+ok     veil visible == group inapplicable in state [lowshelf_dynamic]
+ok     group mask [lowshelf_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     27  want     27
+ok     dial enabled == applicable in state [lowshelf_dynamic_6oct]
+ok     veil visible == group inapplicable in state [lowshelf_dynamic_6oct]
+ok     group mask [highshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     51  want     51
+ok     dial enabled == applicable in state [highshelf_static]
+ok     veil visible == group inapplicable in state [highshelf_static]
+ok     group mask [highshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     59  want     59
+ok     dial enabled == applicable in state [highshelf_dynamic]
+ok     veil visible == group inapplicable in state [highshelf_dynamic]
+ok     group mask [highshelf_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     19  want     19
+ok     dial enabled == applicable in state [highshelf_static_6oct]
+ok     veil visible == group inapplicable in state [highshelf_static_6oct]
+ok     group mask [highshelf_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     27  want     27
+ok     dial enabled == applicable in state [highshelf_dynamic_6oct]
+ok     veil visible == group inapplicable in state [highshelf_dynamic_6oct]
+ok     group mask [highcut_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     35  want     35
+ok     dial enabled == applicable in state [highcut_static]
+ok     veil visible == group inapplicable in state [highcut_static]
+ok     group mask [highcut_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     43  want     43
+ok     dial enabled == applicable in state [highcut_dynamic]
+ok     veil visible == group inapplicable in state [highcut_dynamic]
+ok     group mask [highcut_static_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      3  want      3
+ok     dial enabled == applicable in state [highcut_static_6oct]
+ok     veil visible == group inapplicable in state [highcut_static_6oct]
+ok     group mask [highcut_dynamic_6oct] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     11  want     11
+ok     dial enabled == applicable in state [highcut_dynamic_6oct]
+ok     veil visible == group inapplicable in state [highcut_dynamic_6oct]
+ok     group mask [tiltshelf_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got      2  want      2
+ok     dial enabled == applicable in state [tiltshelf_static]
+ok     veil visible == group inapplicable in state [tiltshelf_static]
+ok     group mask [tiltshelf_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     10  want     10
+ok     dial enabled == applicable in state [tiltshelf_dynamic]
+ok     veil visible == group inapplicable in state [tiltshelf_dynamic]
+ok     group mask [flattilt_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     16  want     16
+ok     dial enabled == applicable in state [flattilt_static]
+ok     veil visible == group inapplicable in state [flattilt_static]
+ok     group mask [flattilt_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     24  want     24
+ok     dial enabled == applicable in state [flattilt_dynamic]
+ok     veil visible == group inapplicable in state [flattilt_dynamic]
+ok     group mask [bandpass_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [bandpass_static]
+ok     veil visible == group inapplicable in state [bandpass_static]
+ok     group mask [bandpass_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     41  want     41
+ok     dial enabled == applicable in state [bandpass_dynamic]
+ok     veil visible == group inapplicable in state [bandpass_dynamic]
+ok     group mask [allpass_static] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     33  want     33
+ok     dial enabled == applicable in state [allpass_static]
+ok     veil visible == group inapplicable in state [allpass_static]
+ok     group mask [allpass_dynamic] (1=FREQ 2=SLOPE 4=ASYM 8=DYN 16=GAIN 32=Q) got     41  want     41
+ok     dial enabled == applicable in state [allpass_dynamic]
+ok     veil visible == group inapplicable in state [allpass_dynamic]
+
+[G2 geometry lock]
+ok     all child bounds identical across all 30 states (groups never move)
+ok     every veil covers exactly its dial cell (dial geometry untouched)
+ok     panel height stays BandControls::kPanelH             got    198  want    198
+
+[G4 UI-state-only invariance]
+ok     updateGroupStates/timer/showBand write nothing (459 params invariant)
+ok     timerCallback re-derives mask after raw automation (lowcut+dyn -> 43) got     43  want     43
+
+[G5 paint evidence]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s1_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s2_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [bell_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s3_lowcut_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s4_lowcut_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s5_lowcut_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_static_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s6_lowcut_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowcut_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowcut_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowcut_dynamic_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s7_spectral_bell_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s8_spectral_bell_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [spectral_bell_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [spectral_bell_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [spectral_bell_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s9_notch_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [notch_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [notch_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [notch_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s10_notch_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [notch_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [notch_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [notch_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s11_lowshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s12_lowshelf_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_static_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s13_lowshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s14_lowshelf_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [lowshelf_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [lowshelf_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [lowshelf_dynamic_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s15_highshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s16_highshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s17_highshelf_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_static_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s18_highshelf_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highshelf_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highshelf_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highshelf_dynamic_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s19_highcut_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s20_highcut_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s21_highcut_static_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_static_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_static_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_static_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s22_highcut_dynamic_6oct.png  (660x198)
+ok     active-group dials show bright band-coloured arc [highcut_dynamic_6oct]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [highcut_dynamic_6oct]
+ok     labels: text.ink active / text.dim inactive, never hidden [highcut_dynamic_6oct]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s23_tiltshelf_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [tiltshelf_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [tiltshelf_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [tiltshelf_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s24_tiltshelf_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [tiltshelf_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [tiltshelf_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [tiltshelf_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s25_flattilt_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [flattilt_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [flattilt_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [flattilt_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s26_flattilt_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [flattilt_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [flattilt_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [flattilt_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s27_bandpass_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bandpass_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bandpass_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [bandpass_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s28_bandpass_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [bandpass_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [bandpass_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [bandpass_dynamic]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s29_allpass_static.png  (660x198)
+ok     active-group dials show bright band-coloured arc [allpass_static]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [allpass_static]
+ok     labels: text.ink active / text.dim inactive, never hidden [allpass_static]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_s30_allpass_dynamic.png  (660x198)
+ok     active-group dials show bright band-coloured arc [allpass_dynamic]
+ok     veiled dials: zero raw band chroma, dimmed arc present (dimmed != hidden) [allpass_dynamic]
+ok     labels: text.ink active / text.dim inactive, never hidden [allpass_dynamic]
+ok     software-renderer gamma guard across all 30 renders (panel fill exact)
+ok     veil == exact 0.55x panel-surface dim over identical pre-veil content (11 dials, 0 px violations)
+
+[G3 input gating]
+ok     active slopeDial hit-tests to Dial (no veil)
+ok     active thrDial hit-tests to Dial (no veil)
+ok     drag on ACTIVE slopeDial changes slope param (up-drag raises value) got  +45.000  want >  +10.000
+ok     drag on ACTIVE thrDial changes threshold param       got  +40.000  want >  +10.000
+ok     dial drags never move the panel
+ok     veiled slopeDial hit-tests to veil
+ok     veiled thrDial hit-tests to veil
+ok     veiled asymDial hit-tests to veil
+ok     drag on VEILED slopeDial changes NOTHING             got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED thrDial changes NOTHING               got  +0.0000  want 0 +/- 0.0001
+ok     drag on VEILED asymDial changes NOTHING              got  +0.0000  want 0 +/- 0.0001
+ok     blocked drags + presses never move the panel
+
+[G6 slope-coupled Q veil]
+ok     HighCut @ 6 dB/oct mask (want FREQ|SLOPE)            got      3  want      3
+ok     HighCut @ 6 dB/oct qDial disabled
+ok     HighCut @ 6 dB/oct qDial hit-tests to its veil
+ok     drag on veiled HighCut@6 qDial changes NOTHING       got  +0.0000  want 0 +/- 0.0001
+ok     drag on active slopeDial pushes past 6 dB/oct        got  +60.000  want >  +10.000
+ok     slope > 6 dB/oct un-veils Q within one sync (mask gains Q bit)
+ok     qDial enabled again
+ok     drag on un-veiled HighCut qDial changes q param      got  +29.595  want >   +0.010
+ok     slope back to 6 dB/oct re-veils Q within one sync
+ok     G6 drags never move the panel
+
+[G7 mode-blind veil rule]
+ok     static->dynamic mask differs ONLY by the DYN bit across all 30 static rows (veil rule mode-blind at mask level)
+ok     per-dial veil/enabled == group-bit applicability in BOTH modes (veil is a pure function of the mask bit, never of mode)
+ok     lowshelf_dynamic @6 dB/oct: Q veiled while DYN live (mask 27, no Q bit)
+ok     lowshelf_dynamic @6 dB/oct qDial disabled
+ok     lowshelf_dynamic @6 dB/oct qDial hit-tests to its veil
+ok     drag on veiled lowshelf_dynamic@6 qDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on veiled tiltshelf_dynamic gainDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on veiled tiltshelf_dynamic freqDial changes NOTHING got  +0.0000  want 0 +/- 0.0001
+ok     drag on ACTIVE slopeDial in tiltshelf_dynamic changes slope param got  +48.000  want >  +10.000
+       qdrag-diag pre: en=1 veilVis=0 norm=1.000 raw=6.405 hit=dial
+       qdrag-diag post: raw=36.000
+ok     drag on ACTIVE lowshelf_dynamic@48 qDial changes q param got  +29.595  want >   +0.010
+ok     G7 drags never move the panel
+
+[G8 V1 copy assertions]
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Q] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Slope] canonical string byte-equal
+ok     V1 row [Frequency] canonical string byte-equal
+ok     V1 row [Frequency] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Gain] canonical string byte-equal
+ok     V1 row [Asymmetry] canonical string byte-equal
+ok     V1 row [Gate Range] canonical string byte-equal
+ok     V1 row [Threshold] canonical string byte-equal
+ok     V1 row [Range] canonical string byte-equal
+ok     V1 row [Attack] canonical string byte-equal
+ok     V1 row [Release] canonical string byte-equal
+ok     V1 row [Peak/RMS] canonical string byte-equal
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Q] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Slope] AT short form pattern
+ok     V1 mirror [Frequency] AT short form pattern
+ok     V1 mirror [Frequency] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Gain] AT short form pattern
+ok     V1 mirror [Asymmetry] AT short form pattern
+ok     V1 mirror [Gate Range] AT short form pattern
+ok     V1 mirror [Threshold] AT short form pattern
+ok     V1 mirror [Range] AT short form pattern
+ok     V1 mirror [Attack] AT short form pattern
+ok     V1 mirror [Release] AT short form pattern
+ok     V1 mirror [Peak/RMS] AT short form pattern
+ok     V1 coupling tooltip LowCut byte-equal (CC5)
+ok     V1 coupling tooltip HighCut byte-equal
+ok     V1 coupling tooltip LowShelf byte-equal
+ok     V1 coupling tooltip HighShelf byte-equal
+ok     V1 coupling tooltip empty for type 0
+ok     V1 coupling tooltip empty for type 1
+ok     V1 coupling tooltip empty for type 6
+ok     V1 coupling tooltip empty for type 7
+ok     V1 coupling tooltip empty for type 8
+ok     V1 coupling tooltip empty for type 9
+ok     V1 coupling tooltip empty for type 10
+
+[G8 V2 veil-text coherence traversal]
+ok     V2 veil tooltip+helpText == canonical row for every visible veil across all 30 states (veil text is the veil's only text carrier)
+ok     V2 hidden veils carry no reason text (a control never carries foreign copy)
+ok     V2 hidden veils carry no AT description
+ok     V2 veil nodes remain accessible (setAccessible(false) never used) â AC-A1
+
+[G8 V3 hover drill]
+ok     V3 veil not outlined while idle
+ok     V3 pointer over veil sets hover-outline flag
+ok     V3 veil tooltip armed with canonical reason row (stock dwell surfaces it)
+ok     V3 un-hover before the press gesture clears the flag
+ok     AC-H4 stock tooltip rule present in this JUCE (TooltipWindow button-held guard)
+ok     V3 press/drag onto the veil arms no hover outline â AC-H4
+ok     V3 press/drag leaves the veiled Dial disabled
+ok     V3 press/drag onto a veil moves nothing (normValue unchanged) got      0  want      0
+ok     V3 mouseExit clears hover-outline flag
+ok     V3 un-hovered render byte-identical to idle render
+
+[G8 CC-V1 classifier sequence]
+ok     CC-V1 flash idle before the drill                    got      0  want      0
+ok     CC-V1 Q veil event arms flash at 30 (veil direction, live->inactive) got     30  want     30
+ok     CC-V1 flash decays to 0 (tick seam, no wall clock)   got      0  want      0
+ok     CC-V1 un-veil crossing (slope 6->12) arms at 30 (inactive->live) got     30  want     30
+ok     CC-V1 veil crossing (slope 12->6) arms again â replace, never stack got     30  want     30
+ok     CC-V1 dyn-toggle flip never arms (mask change is mode, not slope event) got      0  want      0
+ok     CC-V1 type swap never arms                           got      0  want      0
+ok     CC-V1 arms in dynamic mode too (mode-blind event)    got     30  want     30
+
+[G8 CC-V2 tick seam envelope]
+ok     CC-V2 armed at couplingFlashTicks()==30              got     30  want     30
+ok     CC-V2 outline active at arm
+ok     CC-V2 ticks=11 still active (steps full then x0.5 alpha) got     11  want     11
+ok     CC-V2 outline active at ticks 30..11
+ok     CC-V2 ticks=10 cleared (<=10 idle)                   got     10  want     10
+ok     CC-V2 outline inactive at ticks <= 10
+ok     CC-V2 re-arm replaces countdown (30, single outline in flight) got     30  want     30
+ok     CC-V2 double crossing re-arms a SINGLE counter (no stacking) got     29  want     29
+ok     CC-V2 flash clears after full envelope via timer only got      0  want      0
+
+[G8 CC-V3 merge drill]
+ok     CC-V3 hover on flashing cell sets hairline
+ok     CC-V3 hover does not cancel the flash (AC-C2 envelope intact) got     30  want     30
+
+[G8 FH1 halo gate]
+ok     FH1 Flat Tilt static veil count is 10 (GAIN mask)    got     10  want     10
+ok     FH1 live-dial hover outlines exactly 10 visible veils (not 11) got     10  want     10
+ok     FH1 mouseExit clears all outlines                    got      0  want      0
+ok     FH1 all outlines false after exit
+ok     FH1 Flat Tilt dynamic veil count is 5 (GAIN|DYN mask) got      5  want      5
+ok     FH1 live-dial hover outlines exactly the 5 visible veils (dynamic Flat Tilt) got      5  want      5
+ok     FH1 hidden veils stay false under live hover (AC-H6) got      0  want      0
+ok     FH1 hovering a veiled cell outlines ONLY that cell (no halo)
+ok     FH1 live dials carry no tooltip (AC-H6) â only Slope coupling text is dial copy
+
+[G8 FH2 selector gate]
+ok     FH2 Flat Tilt selector tooltip byte-equal (71-char frozen sentence)
+ok     FH2 selector tooltip identical static vs dynamic (AC-M1 copy keys on type only)
+ok     FH2 selector helpText carries the sentence too (AC-A3)
+ok     FH2 selector text empty for non-Flat-Tilt types
+
+[G8 AT accessibility readback]
+ok     AT veiled qDial helpText == canonical row (AC-A1)
+ok     AT veiled qDial description follows short pattern (AC-A1)
+ok     AT un-veiled qDial carries no reason text
+ok     AT live coupling Slope dial helpText == short form (AC-A2)
+ok     AT live coupling Slope dial tooltip == cause sentence (AC-C3)
+ok     AT veiled Slope dial carries no coupling text (AC-C3 'veiled Slope carries neither')
+ok     AT Tilt Shelf slope dial carries no coupling string (it would be false)
+ok     AT transient cues add no components (halo+flash hover) got     33  want     33
+ok     AT halo/flash hover add no helpText to any dial (AC-A4)
+
+[G8 quiescence drill]
+ok     QSC flash armed mid-cycle                            got     30  want     30
+ok     QSC flash force-cleared via tick seam (couplingFlashTicks()==0) got      0  want      0
+ok     QSC post-cycle static render byte-identical to pre-cycle render
+ok     QSC no hover outline survives into an idle static state
+
+[G8 CAPTURE AC-F5 hover/event renders]
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_ft_flattilt_static_halo.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE veil hairline armed before hover frame
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4_ft_flattilt_static_veilhover.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE qDial veil visible in LowShelf@6 static
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4c_hover_lowshelf6_static.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE qDial veil visible in LowShelf@6 dynamic
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\u4c_hover_lowshelf6_dynamic.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE qDial veil visible @6 before veiled frame
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_s6_veiled.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE flash outline active at envelope midpoint
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_flash_unveil.png  (660x198)
+ok     CAPTURE new evidence file written
+ok     CAPTURE envelope force-cleared before live frame     got      0  want      0
+       [png] H:\AI Projects\equinox-dpeq\review\evidence\qsc_s12_live.png  (660x198)
+ok     CAPTURE new evidence file written
+
+U4 probe: 0 failure(s)

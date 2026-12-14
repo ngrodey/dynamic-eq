@@ -50,7 +50,7 @@ struct GainComputer {
         resetHysteresis();       // FX3: a re-map restarts the knee deadband
     }
 
-    void resetHysteresis() { hystOn_ = false; lastEng_ = 0.0; lastLevelDb_ = -200.0; }
+    void resetHysteresis() { hystOn_ = false; lastEng_ = 0.0; }
 
     // Stateless knee mapping — identical to the pre-FX3 engagement(). Used for
     // reference/model queries and by tests that need the pure curve.
@@ -89,7 +89,6 @@ struct GainComputer {
 private:
     bool   hystOn_       = false;
     double lastEng_      = 0.0;
-    double lastLevelDb_  = -200.0;
 };
 
 } // namespace eqx

@@ -1,0 +1,51 @@
+DIAG-CDG verdict @ 333387e — (b) TEST-SIDE. Confidence: HIGH (~0.95).
+
+ONE-LINE MECHANISM:
+tilt raw idx now resolves correctly to 7 (TiltShelf) so the gate at EQDisplay.cpp:1088-1090
+correctly SKIPS the gain write; gain0 stays at its real APVTS default 0.0 — but the probe's
+want=6.0 was only ever satisfied by the PRE-FIX misread (type 7 normalised 0.7 -> int 0 = Bell
+-> gain WRITTEN at click y=200, which maps to exactly +6.0 dB). The check was green for the
+wrong reason; f348b7c fixed the product and exposed the coincidence.
+
+EVIDENCE CHAIN (all in-repo, probe run 1/2 at 333387e reproduced the single FAIL):
+1. Probe (tests/canvas_write_parity_probe.cpp:528-549, CD-G tilt block):
+   setRaw(apvts,"type0",7.0)  // Tilt Shelf
+   rig.dbl(Point{400,200})    // band0 born
+   check("CD-G tilt placement gain not written (gated)", raw(apvts,"gain0"), 6.0, 0.05)
+   NOTE: setRaw (probe:67-70) converts raw->0..1 via getNormalisableRange().convertTo0to1,
+   so type0 IS genuinely index 7 — the probe's setup is correct.
+2. Probe mapping mirror (probe:98): yToDb(y) = (0.5 - y/500)*60  =>  yToDb(200) = +6.0 dB.
+   The click value EQUALS the check's want value. The inline comment "NOT click y=-10" is
+   stale — the click y is +6.0.
+3. Real APVTS gain default = 0.0f (src/Plugin/EquinoxProcessor.cpp:39:
+   NormalisableRange<float>(-36,36), 0.0f). The probe's comment "APVTS type default
+   preserved" assumed 6.0; it is 0.0. (Corroboration: CD-D explicitly setRaw's gain0=6.0
+   before checking 6.0 — the author knew the default was not 6.0 there.)
+4. Pre-fix gate (0fc6177): int(getParameter("type0")->getValue()) = int(0.7) = 0 = Bell
+   -> typeUsesGain(0)=true -> gain WRITTEN = clamp(yToDb(200)) = +6.0 -> check passed
+   (got 6.0 == want 6.0) while the check NAME ("not written (gated)") was violated.
+5. Post-fix gate (f348b7c, EQDisplay.cpp:1088-1090): int(getRawParameterValue("type0")
+   ->load()) = 7 -> BandControls.h:174-176 typeUsesGain(7)=false (gain types are
+   {0,2,3,8,10}; TiltShelf=7 excluded) -> write SKIPPED -> gain0 stays 0.0 ->
+   check FAILs got 0.0000 want 6.0000. Product now matches the check's own name.
+6. Sibling green checks corroborate: bell block seeds gain0=-5.0 sentinel and sees the
+   click value 6.0 written live (write path intact); CD-D flat-tilt (type 8) gain is live
+   (typeUsesGain(8)=true intact); notch/allpass (1/6) stay unchanged (gate skips intact).
+
+EXACT TEST-SIDE CHANGE (tests/canvas_write_parity_probe.cpp, CD-G tilt block ~533/544) —
+mirror the adjacent bell block's sentinel pattern so "preserved" is proven, not coincidental:
+    setRaw (apvts, "type0", 7.0);   // panel's last selection is Tilt Shelf (P-4 semantics)
++   setRaw (apvts, "gain0", 12.0);  // sentinel in the free slot (bell block uses -5.0)
+    ...
+-   check ("CD-G tilt placement gain not written (gated)", raw (apvts, "gain0"), 6.0, 0.05);
++   check ("CD-G tilt placement gain not written (gated)", raw (apvts, "gain0"), 12.0, 0.05);
+(setRaw happens before attach(), so the "placement arms no bracket" check is unaffected;
+12.0 != click value 6.0 != default 0.0 — the sentinel uniquely proves skip-not-write.)
+Weaker alternative: change want 6.0 -> 0.0 (real default), but that cannot distinguish
+"preserved" from "default coincidence" — sentinel preferred.
+
+NO SRC CHANGE REQUIRED. Reverting f348b7c would re-break NOTCH-SNAP (t_77c89dbc) and would
+re-introduce writing click-gain onto gain-inapplicable types at placement — the opposite of
+the CD-8 skip-not-clamp rule the check name itself demands.
+
+Probe runs used: 1/2. git show used: 1/1. Zero edits to src/**, tests/**, CMakeLists.txt.

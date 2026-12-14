@@ -1,0 +1,208 @@
+=== SECTION 0: replica ground-truth gate (mode M0 = shipped) ===
+M0 110Hz Q4 raw_sigma=277.8: peak 124.50 Hz  peak 6.650 dB  @110 6.506 dB  (want 124.50/6.650/6.506)
+M0 100Hz Q4: peak 121.5 Hz  @100 6.22 dB  (want ~121.5/6.22)
+M0 100Hz Q36 raw_sigma=2750.2: peak 121.5 Hz  @100 6.22 dB  (want 121.5/6.22 identical-to-Q4)
+M0 1kHz Q0.05: peak 512.0 Hz (+6.84-ish?)  (want 512.5)
+
+=== SECTION 1: peak offset vs sigma, two-sided kernels (find sigma* for +/-10% peak window policy) ===
+f0=   100: s=  6 off= +33.7% s=  8 off= +33.5% s= 12 off= +32.7% s= 16 off= +32.0% s= 20 off= +31.0% s= 24 off= +30.0% s= 32 off= +28.0% s= 48 off= +24.8% s= 64 off= +23.2% s= 96 off= +22.0% s=128 off= +21.8% s=160 off= +21.5%   sigma*=NONE 0.0 -> qLo=0.050
+f0=   110: s=  6 off= +21.6% s=  8 off= +21.4% s= 12 off= +20.7% s= 16 off= +20.0% s= 20 off= +19.1% s= 24 off= +18.2% s= 32 off= +16.6% s= 48 off= +14.1% s= 64 off= +13.0% s= 96 off= +13.0% s=128 off= +13.2% s=160 off= +13.2%   sigma*=NONE 0.0 -> qLo=0.050
+f0=   150: s=  6 off= -10.8% s=  8 off= -11.0% s= 12 off= -11.5% s= 16 off= -12.0% s= 20 off= -12.5% s= 24 off= -13.0% s= 32 off= -13.8% s= 48 off= -14.2% s= 64 off= -12.8% s= 96 off=  -8.7% s=128 off=  -6.0% s=160 off=  -4.5%   sigma*=96.0 -> qLo=1.885
+f0=   220: s=  6 off= -39.2% s=  8 off= -39.3% s= 12 off= -39.5% s= 16 off= -39.9% s= 20 off= -40.1% s= 24 off= -40.2% s= 32 off= -40.1% s= 48 off= -36.8% s= 64 off= -28.3% s= 96 off=  -3.1% s=128 off=  -0.7% s=160 off=  -0.2%   sigma*=96.0 -> qLo=2.765
+f0=   311: s=  6 off= -50.0% s=  8 off= -50.0% s= 12 off= -50.0% s= 16 off= -50.0% s= 20 off= -50.0% s= 24 off= -50.0% s= 32 off= -50.0% s= 48 off=  +2.5% s= 64 off=  +1.0% s= 96 off=  +0.1% s=128 off=  +0.0% s=160 off=  +0.0%   sigma*=48.0 -> qLo=1.954
+f0=   440: s=  6 off= -26.4% s=  8 off= -26.6% s= 12 off= -26.9% s= 16 off= -26.8% s= 20 off= -26.0% s= 24 off= -24.5% s= 32 off= +10.0% s= 48 off=  +0.9% s= 64 off=  +0.1% s= 96 off=  +0.0% s=128 off=  +0.0% s=160 off=  +0.0%   sigma*=48.0 -> qLo=2.765
+f0=  1000: s=  6 off= -48.8% s=  8 off= -48.6% s= 12 off= -10.2% s= 16 off=  +4.5% s= 20 off=  +0.8% s= 24 off=  +0.1% s= 32 off=  +0.0% s= 48 off=  +0.0% s= 64 off=  +0.0% s= 96 off=  +0.0% s=128 off=  +0.0% s=160 off=  +0.0%   sigma*=16.0 -> qLo=2.094
+f0=  3200: s=  6 off=  -1.0% s=  8 off=  -0.1% s= 12 off=  +0.0% s= 16 off=  +0.0% s= 20 off=  +0.0% s= 24 off=  +0.0% s= 32 off=  +0.0% s= 48 off=  +0.0% s= 64 off=  +0.0%   sigma*=6.0 -> qLo=2.513
+f0= 10000: s=  6 off=  +0.0% s=  8 off=  +0.0% s= 12 off=  +0.0% s= 16 off=  +0.0% s= 20 off=  +0.0% s= 24 off=  +0.0%   sigma*=6.0 -> qLo=7.854
+f0= 20000: s=  6 off=  +0.0% s=  8 off=  +0.0% s= 12 off=  +0.0%   sigma*=6.0 -> qLo=15.708
+
+=== SECTION 2: spectral candidates (mode lam, raw sigma, peak, @f0, delta vs window mid) ===
+M0 f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+M0 f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+M0 f0=  100 Q=  1.34 raw=  102.5 lam=0.00 peak=  122.0Hz( +22.0%) @f0=+6.22dB dQ=0.00dB
+M0 f0=  100 Q=  4.00 raw=  305.6 lam=0.00 peak=  121.5Hz( +21.5%) @f0=+6.22dB dQ=0.66dB
+M0 f0=  100 Q= 12.00 raw=  916.7 lam=0.00 peak=  121.5Hz( +21.5%) @f0=+6.22dB dQ=0.66dB
+M0 f0=  100 Q= 20.94 raw= 1599.7 lam=0.00 peak=  121.5Hz( +21.5%) @f0=+6.22dB dQ=0.66dB
+M0 f0=  100 Q= 36.00 raw= 2750.2 lam=0.00 peak=  121.5Hz( +21.5%) @f0=+6.22dB dQ=0.66dB
+A  f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+A  f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+A  f0=  100 Q=  1.34 raw=  102.5 lam=0.00 peak=  122.0Hz( +22.0%) @f0=+6.22dB dQ=0.00dB
+A  f0=  100 Q=  4.00 raw=  305.6 lam=0.82 peak=  123.5Hz( +23.5%) @f0=+6.23dB dQ=0.72dB
+A  f0=  100 Q= 12.00 raw=  916.7 lam=1.00 peak=  125.8Hz( +25.8%) @f0=+6.24dB dQ=1.37dB
+A  f0=  100 Q= 20.94 raw= 1599.7 lam=1.00 peak=  125.8Hz( +25.8%) @f0=+6.24dB dQ=1.37dB
+A  f0=  100 Q= 36.00 raw= 2750.2 lam=1.00 peak=  125.8Hz( +25.8%) @f0=+6.24dB dQ=1.37dB
+B  f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+B  f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+B  f0=  100 Q=  1.34 raw=  102.5 lam=0.00 peak=  122.0Hz( +22.0%) @f0=+6.22dB dQ=0.00dB
+B  f0=  100 Q=  4.00 raw=  305.6 lam=0.82 peak=  123.5Hz( +23.5%) @f0=+6.23dB dQ=0.56dB
+B  f0=  100 Q= 12.00 raw=  916.7 lam=1.00 peak=  126.0Hz( +26.0%) @f0=+6.24dB dQ=0.99dB
+B  f0=  100 Q= 20.94 raw= 1599.7 lam=1.00 peak=  126.0Hz( +26.0%) @f0=+6.24dB dQ=0.99dB
+B  f0=  100 Q= 36.00 raw= 2750.2 lam=1.00 peak=  126.0Hz( +26.0%) @f0=+6.24dB dQ=0.99dB
+C  f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+C  f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+C  f0=  100 Q=  1.34 raw=  102.5 lam=0.00 peak=  122.0Hz( +22.0%) @f0=+6.22dB dQ=0.00dB
+C  f0=  100 Q=  4.00 raw=  305.6 lam=0.19 peak=  121.5Hz( +21.5%) @f0=+6.22dB dQ=0.63dB
+C  f0=  100 Q= 12.00 raw=  916.7 lam=0.85 peak=  124.0Hz( +24.0%) @f0=+6.23dB dQ=0.55dB
+C  f0=  100 Q= 20.94 raw= 1599.7 lam=0.85 peak=  124.0Hz( +24.0%) @f0=+6.23dB dQ=0.55dB
+C  f0=  100 Q= 36.00 raw= 2750.2 lam=0.85 peak=  124.0Hz( +24.0%) @f0=+6.23dB dQ=0.55dB
+D  f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+D  f0=  100 Q=  0.05 raw=    3.8 lam=0.00 peak=  133.8Hz( +33.7%) @f0=+6.26dB dQ=6.13dB
+D  f0=  100 Q=  1.34 raw=  102.5 lam=0.00 peak=  122.0Hz( +22.0%) @f0=+6.22dB dQ=0.00dB
+D  f0=  100 Q=  4.00 raw=  305.6 lam=0.22 peak=  121.8Hz( +21.8%) @f0=+6.22dB dQ=0.62dB
+D  f0=  100 Q= 12.00 raw=  916.7 lam=1.00 peak=  126.0Hz( +26.0%) @f0=+6.24dB dQ=0.99dB
+D  f0=  100 Q= 20.94 raw= 1599.7 lam=1.00 peak=  126.0Hz( +26.0%) @f0=+6.24dB dQ=0.99dB
+D  f0=  100 Q= 36.00 raw= 2750.2 lam=1.00 peak=  126.0Hz( +26.0%) @f0=+6.24dB dQ=0.99dB
+M0 f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+M0 f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+M0 f0=  110 Q=  1.34 raw=   93.2 lam=0.00 peak=  124.0Hz( +12.7%) @f0=+6.49dB dQ=0.00dB
+M0 f0=  110 Q=  4.00 raw=  277.8 lam=0.00 peak=  124.5Hz( +13.2%) @f0=+6.51dB dQ=0.89dB
+M0 f0=  110 Q= 12.00 raw=  833.4 lam=0.00 peak=  124.5Hz( +13.2%) @f0=+6.51dB dQ=0.89dB
+M0 f0=  110 Q= 20.94 raw= 1454.3 lam=0.00 peak=  124.5Hz( +13.2%) @f0=+6.51dB dQ=0.89dB
+M0 f0=  110 Q= 36.00 raw= 2500.2 lam=0.00 peak=  124.5Hz( +13.2%) @f0=+6.51dB dQ=0.89dB
+A  f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+A  f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+A  f0=  110 Q=  1.34 raw=   93.2 lam=0.00 peak=  124.0Hz( +12.7%) @f0=+6.49dB dQ=0.00dB
+A  f0=  110 Q=  4.00 raw=  277.8 lam=0.63 peak=  125.2Hz( +13.9%) @f0=+6.51dB dQ=0.41dB
+A  f0=  110 Q= 12.00 raw=  833.4 lam=1.00 peak=  128.5Hz( +16.8%) @f0=+6.54dB dQ=1.28dB
+A  f0=  110 Q= 20.94 raw= 1454.3 lam=1.00 peak=  128.5Hz( +16.8%) @f0=+6.54dB dQ=1.28dB
+A  f0=  110 Q= 36.00 raw= 2500.2 lam=1.00 peak=  128.5Hz( +16.8%) @f0=+6.54dB dQ=1.28dB
+B  f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+B  f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+B  f0=  110 Q=  1.34 raw=   93.2 lam=0.00 peak=  124.0Hz( +12.7%) @f0=+6.49dB dQ=0.00dB
+B  f0=  110 Q=  4.00 raw=  277.8 lam=0.63 peak=  125.5Hz( +14.1%) @f0=+6.52dB dQ=0.50dB
+B  f0=  110 Q= 12.00 raw=  833.4 lam=1.00 peak=  129.2Hz( +17.5%) @f0=+6.56dB dQ=0.97dB
+B  f0=  110 Q= 20.94 raw= 1454.3 lam=1.00 peak=  129.2Hz( +17.5%) @f0=+6.56dB dQ=0.97dB
+B  f0=  110 Q= 36.00 raw= 2500.2 lam=1.00 peak=  129.2Hz( +17.5%) @f0=+6.56dB dQ=0.97dB
+C  f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+C  f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+C  f0=  110 Q=  1.34 raw=   93.2 lam=0.00 peak=  124.0Hz( +12.7%) @f0=+6.49dB dQ=0.00dB
+C  f0=  110 Q=  4.00 raw=  277.8 lam=0.13 peak=  124.5Hz( +13.2%) @f0=+6.51dB dQ=0.86dB
+C  f0=  110 Q= 12.00 raw=  833.4 lam=0.85 peak=  127.2Hz( +15.7%) @f0=+6.54dB dQ=0.56dB
+C  f0=  110 Q= 20.94 raw= 1454.3 lam=0.85 peak=  127.2Hz( +15.7%) @f0=+6.54dB dQ=0.56dB
+C  f0=  110 Q= 36.00 raw= 2500.2 lam=0.85 peak=  127.2Hz( +15.7%) @f0=+6.54dB dQ=0.56dB
+D  f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+D  f0=  110 Q=  0.05 raw=    3.5 lam=0.00 peak=  133.8Hz( +21.6%) @f0=+6.59dB dQ=6.04dB
+D  f0=  110 Q=  1.34 raw=   93.2 lam=0.00 peak=  124.0Hz( +12.7%) @f0=+6.49dB dQ=0.00dB
+D  f0=  110 Q=  4.00 raw=  277.8 lam=0.15 peak=  124.5Hz( +13.2%) @f0=+6.51dB dQ=0.85dB
+D  f0=  110 Q= 12.00 raw=  833.4 lam=1.00 peak=  129.2Hz( +17.5%) @f0=+6.56dB dQ=0.97dB
+D  f0=  110 Q= 20.94 raw= 1454.3 lam=1.00 peak=  129.2Hz( +17.5%) @f0=+6.56dB dQ=0.97dB
+D  f0=  110 Q= 36.00 raw= 2500.2 lam=1.00 peak=  129.2Hz( +17.5%) @f0=+6.56dB dQ=0.97dB
+M0 f0= 1000 Q=  0.05 raw=    0.4 lam=0.00 peak=  512.0Hz( -48.8%) @f0=+6.00dB dQ=6.84dB
+M0 f0= 1000 Q=  6.00 raw=   45.8 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.02dB dQ=2.79dB
+M0 f0= 1000 Q= 14.70 raw=  112.3 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.05dB dQ=0.00dB
+M0 f0= 1000 Q=  4.00 raw=   30.6 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.01dB dQ=4.02dB
+M0 f0= 1000 Q= 12.00 raw=   91.7 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.04dB dQ=0.51dB
+M0 f0= 1000 Q= 20.94 raw=  160.0 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.06dB dQ=0.64dB
+M0 f0= 1000 Q= 36.00 raw=  275.0 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.06dB dQ=0.64dB
+A  f0= 1000 Q=  0.05 raw=    0.4 lam=0.00 peak=  512.0Hz( -48.8%) @f0=+6.00dB dQ=6.84dB
+A  f0= 1000 Q=  6.00 raw=   45.8 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.02dB dQ=2.79dB
+A  f0= 1000 Q= 14.70 raw=  112.3 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.05dB dQ=0.00dB
+A  f0= 1000 Q=  4.00 raw=   30.6 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.01dB dQ=4.02dB
+A  f0= 1000 Q= 12.00 raw=   91.7 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.04dB dQ=0.51dB
+A  f0= 1000 Q= 20.94 raw=  160.0 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.06dB dQ=0.64dB
+A  f0= 1000 Q= 36.00 raw=  275.0 lam=0.61 peak= 1000.2Hz(  +0.0%) @f0=+6.06dB dQ=0.26dB
+B  f0= 1000 Q=  0.05 raw=    0.4 lam=0.00 peak=  512.0Hz( -48.8%) @f0=+6.00dB dQ=6.84dB
+B  f0= 1000 Q=  6.00 raw=   45.8 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.02dB dQ=2.79dB
+B  f0= 1000 Q= 14.70 raw=  112.3 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.05dB dQ=0.00dB
+B  f0= 1000 Q=  4.00 raw=   30.6 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.01dB dQ=4.02dB
+B  f0= 1000 Q= 12.00 raw=   91.7 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.04dB dQ=0.51dB
+B  f0= 1000 Q= 20.94 raw=  160.0 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.06dB dQ=0.64dB
+B  f0= 1000 Q= 36.00 raw=  275.0 lam=0.61 peak= 1000.2Hz(  +0.0%) @f0=+6.06dB dQ=0.42dB
+C  f0= 1000 Q=  0.05 raw=    0.4 lam=0.00 peak=  512.0Hz( -48.8%) @f0=+6.00dB dQ=6.84dB
+C  f0= 1000 Q=  6.00 raw=   45.8 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.02dB dQ=2.79dB
+C  f0= 1000 Q= 14.70 raw=  112.3 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.05dB dQ=0.00dB
+C  f0= 1000 Q=  4.00 raw=   30.6 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.01dB dQ=4.02dB
+C  f0= 1000 Q= 12.00 raw=   91.7 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.04dB dQ=0.51dB
+C  f0= 1000 Q= 20.94 raw=  160.0 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.06dB dQ=0.64dB
+C  f0= 1000 Q= 36.00 raw=  275.0 lam=0.12 peak= 1000.0Hz(  +0.0%) @f0=+6.06dB dQ=0.63dB
+D  f0= 1000 Q=  0.05 raw=    0.4 lam=0.00 peak=  512.0Hz( -48.8%) @f0=+6.00dB dQ=6.84dB
+D  f0= 1000 Q=  6.00 raw=   45.8 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.02dB dQ=2.79dB
+D  f0= 1000 Q= 14.70 raw=  112.3 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.05dB dQ=0.00dB
+D  f0= 1000 Q=  4.00 raw=   30.6 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.01dB dQ=4.02dB
+D  f0= 1000 Q= 12.00 raw=   91.7 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.04dB dQ=0.51dB
+D  f0= 1000 Q= 20.94 raw=  160.0 lam=0.00 peak= 1000.0Hz(  +0.0%) @f0=+6.06dB dQ=0.64dB
+D  f0= 1000 Q= 36.00 raw=  275.0 lam=0.14 peak= 1000.0Hz(  +0.0%) @f0=+6.06dB dQ=0.62dB
+M0 f0=10000 Q=  0.05 raw=    0.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+M0 f0=10000 Q= 28.80 raw=   22.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=0.52dB
+M0 f0=10000 Q= 32.20 raw=   24.6 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.00dB
+M0 f0=10000 Q=  4.00 raw=    3.1 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+M0 f0=10000 Q= 12.00 raw=    9.2 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=3.91dB
+M0 f0=10000 Q= 20.94 raw=   16.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=1.94dB
+M0 f0=10000 Q= 36.00 raw=   27.5 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.51dB
+A  f0=10000 Q=  0.05 raw=    0.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+A  f0=10000 Q= 28.80 raw=   22.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=0.52dB
+A  f0=10000 Q= 32.20 raw=   24.6 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.00dB
+A  f0=10000 Q=  4.00 raw=    3.1 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+A  f0=10000 Q= 12.00 raw=    9.2 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=3.91dB
+A  f0=10000 Q= 20.94 raw=   16.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=1.94dB
+A  f0=10000 Q= 36.00 raw=   27.5 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.51dB
+B  f0=10000 Q=  0.05 raw=    0.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+B  f0=10000 Q= 28.80 raw=   22.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=0.52dB
+B  f0=10000 Q= 32.20 raw=   24.6 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.00dB
+B  f0=10000 Q=  4.00 raw=    3.1 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+B  f0=10000 Q= 12.00 raw=    9.2 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=3.91dB
+B  f0=10000 Q= 20.94 raw=   16.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=1.94dB
+B  f0=10000 Q= 36.00 raw=   27.5 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.51dB
+C  f0=10000 Q=  0.05 raw=    0.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+C  f0=10000 Q= 28.80 raw=   22.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=0.52dB
+C  f0=10000 Q= 32.20 raw=   24.6 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.00dB
+C  f0=10000 Q=  4.00 raw=    3.1 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+C  f0=10000 Q= 12.00 raw=    9.2 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=3.91dB
+C  f0=10000 Q= 20.94 raw=   16.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=1.94dB
+C  f0=10000 Q= 36.00 raw=   27.5 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.51dB
+D  f0=10000 Q=  0.05 raw=    0.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+D  f0=10000 Q= 28.80 raw=   22.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=0.52dB
+D  f0=10000 Q= 32.20 raw=   24.6 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.00dB
+D  f0=10000 Q=  4.00 raw=    3.1 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=4.85dB
+D  f0=10000 Q= 12.00 raw=    9.2 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=3.91dB
+D  f0=10000 Q= 20.94 raw=   16.0 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.00dB dQ=1.94dB
+D  f0=10000 Q= 36.00 raw=   27.5 lam=0.00 peak=10000.0Hz(  +0.0%) @f0=+6.01dB dQ=0.51dB
+
+=== SECTION 3: blend-zone guards (tap tails, e=0.5 mute floor, far-tone deviation) ===
+M0 f0=  100 Q=36.00 lam=0.00: minTap512=1.984e-03 tap480=2.103e-03 muteMin(e=.5)=  -0.3dB far@10x=-0.23dB
+A  f0=  100 Q=36.00 lam=1.00: minTap512=1.950e-03 tap480=2.130e-03 muteMin(e=.5)=  -0.0dB far@10x=0.03dB
+B  f0=  100 Q=36.00 lam=1.00: minTap512=1.825e-03 tap480=2.214e-03 muteMin(e=.5)=  -0.1dB far@10x=-0.04dB
+C  f0=  100 Q=36.00 lam=0.85: minTap512=1.877e-03 tap480=2.198e-03 muteMin(e=.5)=  -0.1dB far@10x=-0.10dB
+D  f0=  100 Q=36.00 lam=1.00: minTap512=1.825e-03 tap480=2.214e-03 muteMin(e=.5)=  -0.1dB far@10x=-0.04dB
+M0 f0=  110 Q= 4.00 lam=0.00: minTap512=1.789e-03 tap480=1.914e-03 muteMin(e=.5)=  -0.3dB far@10x=0.16dB
+A  f0=  110 Q= 4.00 lam=0.63: minTap512=1.817e-03 tap480=1.971e-03 muteMin(e=.5)=  -0.1dB far@10x=0.24dB
+B  f0=  110 Q= 4.00 lam=0.63: minTap512=1.768e-03 tap480=1.979e-03 muteMin(e=.5)=  -0.2dB far@10x=0.22dB
+C  f0=  110 Q= 4.00 lam=0.13: minTap512=1.787e-03 tap480=1.925e-03 muteMin(e=.5)=  -0.3dB far@10x=0.16dB
+D  f0=  110 Q= 4.00 lam=0.15: minTap512=1.786e-03 tap480=1.927e-03 muteMin(e=.5)=  -0.3dB far@10x=0.17dB
+A  f0= 1000 Q=36.00 lam=0.61: minTap512=1.499e-05 tap480=9.780e-05 muteMin(e=.5)=  +0.0dB far@10x=0.04dB
+B  f0= 1000 Q=36.00 lam=0.61: minTap512=1.145e-05 tap480=1.205e-04 muteMin(e=.5)=  +0.0dB far@10x=0.04dB
+C  f0= 1000 Q=36.00 lam=0.12: minTap512=1.396e-06 tap480=7.306e-05 muteMin(e=.5)=  -0.0dB far@10x=0.01dB
+D  f0= 1000 Q=36.00 lam=0.14: minTap512=1.719e-06 tap480=7.458e-05 muteMin(e=.5)=  -0.0dB far@10x=0.01dB
+M0 f0=  220 Q= 4.00 lam=0.00: minTap512=1.305e-04 tap480=3.223e-05 muteMin(e=.5)=  -0.0dB far@10x=0.01dB
+A  f0=  220 Q= 4.00 lam=0.00: minTap512=1.305e-04 tap480=3.223e-05 muteMin(e=.5)=  -0.0dB far@10x=0.01dB
+B  f0=  220 Q= 4.00 lam=0.00: minTap512=1.305e-04 tap480=3.223e-05 muteMin(e=.5)=  -0.0dB far@10x=0.01dB
+C  f0=  220 Q= 4.00 lam=0.00: minTap512=1.305e-04 tap480=3.223e-05 muteMin(e=.5)=  -0.0dB far@10x=0.01dB
+D  f0=  220 Q= 4.00 lam=0.00: minTap512=1.305e-04 tap480=3.223e-05 muteMin(e=.5)=  -0.0dB far@10x=0.01dB
+
+=== SECTION 4: shelf plateau at 125 Hz (LowShelf +12 dB fc 1 kHz) old vs new accounting ===
+oct  | OLD (shipped, truncate@8)    | NEW (2-pole slots, exact accounting)
+   6 | n= 1 slots=1 plateau=+11.94 (want 12) | slots= 1 plateau=+11.94 err=-0.06
+  12 | n= 2 slots=2 plateau=+11.90 (want 12) | slots= 1 plateau=+11.90 err=-0.10
+  18 | n= 3 slots=3 plateau=+11.88 (want 12) | slots= 2 plateau=+11.88 err=-0.12
+  24 | n= 4 slots=4 plateau=+11.87 (want 12) | slots= 2 plateau=+11.87 err=-0.13
+  30 | n= 5 slots=5 plateau=+11.86 (want 12) | slots= 3 plateau=+11.86 err=-0.14
+  36 | n= 6 slots=6 plateau=+11.85 (want 12) | slots= 3 plateau=+11.85 err=-0.15
+  42 | n= 7 slots=7 plateau=+11.85 (want 12) | slots= 4 plateau=+11.85 err=-0.15
+  48 | n= 8 slots=8 plateau=+11.84 (want 12) | slots= 4 plateau=+11.84 err=-0.16
+  54 | n= 9 slots=8 plateau=+10.53 (want 12) | slots= 5 plateau=+11.84 err=-0.16
+  60 | n=10 slots=8 plateau=+9.47 (want 12) | slots= 5 plateau=+11.84 err=-0.16
+  66 | n=11 slots=8 plateau=+8.61 (want 12) | slots= 6 plateau=+11.84 err=-0.16
+  72 | n=12 slots=8 plateau=+7.89 (want 12) | slots= 6 plateau=+11.84 err=-0.16
+  78 | n=13 slots=8 plateau=+7.28 (want 12) | slots= 7 plateau=+11.83 err=-0.17
+  84 | n=14 slots=8 plateau=+6.76 (want 12) | slots= 7 plateau=+11.83 err=-0.17
+  90 | n=15 slots=8 plateau=+6.31 (want 12) | slots= 8 plateau=+11.83 err=-0.17
+  96 | n=16 slots=8 plateau=+5.92 (want 12) | slots= 8 plateau=+11.83 err=-0.17
+--- equivalence: new-vs-old chain identical for k<=8 (all existing pins safe) ---
+worst |new-old| over k=1..8, f=60..20k: 3.624e-13 dB
+--- cut counts unchanged (regression ledger): n=ceil(slope/12) cap 8 ---
+cut  12 -> 1 sections
+cut  24 -> 2 sections
+cut  48 -> 4 sections
+cut  60 -> 5 sections
+cut  96 -> 8 sections
+cut 120 -> 8 sections
