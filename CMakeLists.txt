@@ -8,6 +8,7 @@ include(FetchContent)
 FetchContent_Declare(
     JUCE
     URL https://github.com/juce-framework/JUCE/archive/refs/tags/9.0.4.zip
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 FetchContent_MakeAvailable(JUCE)
 
@@ -23,6 +24,12 @@ target_compile_features(eqx_dsp INTERFACE cxx_std_17)
 # V1 card t_2783c2af / open UI issue #3): the Standalone target must COMPILE.
 # Policy: never launched interactively; no Reaper. T-A is its own gate.
 # ---------------------------------------------------------------------------
+if(APPLE)
+    set(EQX_PLUGIN_FORMATS VST3 AU StandaloneApp)
+else()
+    set(EQX_PLUGIN_FORMATS VST3 StandaloneApp)
+endif()
+
 juce_add_plugin(equinox-dpeq-plugin
     COMPANY_NAME "FreqThings"
     PLUGIN_NAME "Dynamic EQ"
@@ -30,7 +37,7 @@ juce_add_plugin(equinox-dpeq-plugin
     DEFAULT_EDITOR_NAME "EquinoxEditor"
     PLUGIN_MANUFACTURER_CODE FrqT
     PLUGIN_CODE DynQ
-    FORMATS VST3 StandaloneApp
+    FORMATS ${EQX_PLUGIN_FORMATS}
     VST3_CATEGORY "Fx"
     PLUGIN_DESCRIPTION "Dynamic / spectral parametric EQ with mid-side per band"
     PLUGIN_VERSION "0.1.0"
@@ -199,8 +206,10 @@ target_compile_definitions(eqx-u4-probe PRIVATE JUCE_USE_DIRECT2D=0)
 # (they only matched each other by sharing the same mangling). Pin the execution
 # charset to UTF-8 on the two targets that carry the frozen copy so the binary
 # copy is byte-for-byte identical to 03-grounding.md / 02-copy-matrix.md.
-target_compile_options(equinox-dpeq-plugin PRIVATE /utf-8)
-target_compile_options(eqx-u4-probe PRIVATE /utf-8)
+if(MSVC)
+    target_compile_options(equinox-dpeq-plugin PRIVATE /utf-8)
+    target_compile_options(eqx-u4-probe PRIVATE /utf-8)
+endif()
 
 # CANVAS-WRITE PARITY acceptance probe (card t_8af305da, AC-CD1..AC-CD8):
 # synthetic-mouse machine-check of the EQDisplay gesture gates (CD-1..CD-9),
@@ -216,7 +225,9 @@ target_link_libraries(eqx-cd-probe PRIVATE
     juce::juce_gui_extra
 )
 target_compile_definitions(eqx-cd-probe PRIVATE JUCE_USE_DIRECT2D=0)
-target_compile_options(eqx-cd-probe PRIVATE /utf-8)
+if(MSVC)
+    target_compile_options(eqx-cd-probe PRIVATE /utf-8)
+endif()
 
 # Shelf-Q acceptance probe (card t_9f12de9c, Option B): full response sweeps
 # of Q-consuming Low/High Shelf in static (e=1.0) + dynamic blend (e=0.5)
@@ -252,7 +263,9 @@ target_link_libraries(eqx-notch-snap-probe PRIVATE
     juce::juce_gui_extra
 )
 target_compile_definitions(eqx-notch-snap-probe PRIVATE JUCE_USE_DIRECT2D=0)
-target_compile_options(eqx-notch-snap-probe PRIVATE /utf-8)
+if(MSVC)
+    target_compile_options(eqx-notch-snap-probe PRIVATE /utf-8)
+endif()
 
 # UX1 display-truth probe (card t_0d5fc29f, AC-TP1..AC-TP8): off-screen evidence
 # for the tracking-aware EQDisplay — M1C/M1A/T0/DRAG scenarios via SyntheticPeer +
@@ -267,7 +280,9 @@ target_link_libraries(eqx-display-truth-probe PRIVATE
     juce::juce_gui_extra
 )
 target_compile_definitions(eqx-display-truth-probe PRIVATE JUCE_USE_DIRECT2D=0)
-target_compile_options(eqx-display-truth-probe PRIVATE /utf-8)
+if(MSVC)
+    target_compile_options(eqx-display-truth-probe PRIVATE /utf-8)
+endif()
 
 # UX2 (t_df5cb334): Track/Gate/Src combo-veil acceptance probe —
 # review/track-combo-applicability/04-acceptance-spec.md AC-PT1..AC-PT9.
@@ -283,4 +298,6 @@ target_link_libraries(eqx-track-combo-probe PRIVATE
     juce::juce_gui_extra
 )
 target_compile_definitions(eqx-track-combo-probe PRIVATE JUCE_USE_DIRECT2D=0)
-target_compile_options(eqx-track-combo-probe PRIVATE /utf-8)
+if(MSVC)
+    target_compile_options(eqx-track-combo-probe PRIVATE /utf-8)
+endif()

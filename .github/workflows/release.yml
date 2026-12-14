@@ -1,0 +1,205 @@
+name: Build & Release (Windows, macOS, Linux)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create or update (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os_label }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            os_label: Windows-x64
+          - runner: macos-latest
+            os_label: macOS-Universal
+          - runner: ubuntu-latest
+            os_label: Linux-x86_64
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine release tag
+        id: meta
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ github.event.inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Linux JUCE dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            ninja-build pkg-config \
+            libasound2-dev libfreetype6-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev \
+            libxinerama-dev libxrandr-dev libxrender-dev \
+            libcurl4-openssl-dev libwebkit2gtk-4.1-dev
+
+      - name: Configure CMake (Windows)
+        if: runner.os == 'Windows'
+        run: cmake -S . -B build
+
+      - name: Configure CMake (macOS Universal)
+        if: runner.os == 'macOS'
+        run: |
+          cmake -S . -B build -G Xcode \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Configure CMake (Linux)
+        if: runner.os == 'Linux'
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3 + DSP tests (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cmake --build build --config Release --parallel --target \
+            equinox-dpeq-plugin_VST3 \
+            eqx-tests eqx-analyzer-tests eqx-spectral-probe \
+            eqx-d1-probe eqx-ag-drag-probe eqx-shelf-q-probe
+
+      - name: Build VST3 + AU + DSP tests (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cmake --build build --config Release --parallel --target \
+            equinox-dpeq-plugin_VST3 equinox-dpeq-plugin_AU \
+            eqx-tests eqx-analyzer-tests eqx-spectral-probe \
+            eqx-d1-probe eqx-ag-drag-probe eqx-shelf-q-probe
+
+      - name: Build VST3 + DSP tests (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          cmake --build build --parallel --target \
+            equinox-dpeq-plugin_VST3 \
+            eqx-tests eqx-analyzer-tests eqx-spectral-probe \
+            eqx-d1-probe eqx-ag-drag-probe eqx-shelf-q-probe
+
+      - name: Run DSP test suites
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Linux" ]; then
+            BIN="build"
+          else
+            BIN="build/Release"
+          fi
+          for t in eqx-tests eqx-analyzer-tests eqx-spectral-probe eqx-d1-probe eqx-ag-drag-probe eqx-shelf-q-probe; do
+            echo "=== Running $t ==="
+            "$BIN/$t"
+          done
+
+      - name: Package Windows VST3
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tag = "${{ steps.meta.outputs.tag }}"
+          $stage = "dist/stage"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item "build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3" $stage -Recurse
+          @"
+          FreqThings Dynamic EQ ($tag) - Windows x64 VST3
+          ===============================================
+          1. Copy 'equinox-dpeq-plugin.vst3' into:
+               C:\Program Files\Common Files\VST3\
+          2. Re-scan VST3 plug-ins in your DAW and load FreqThings -> Dynamic EQ.
+          "@ | Set-Content "$stage/INSTALL.txt" -Encoding UTF8
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/FreqThings-Dynamic-EQ-$tag-Windows-x64-VST3.zip" -CompressionLevel Optimal
+          Remove-Item $stage -Recurse -Force
+
+      - name: Package macOS Universal VST3 + AU
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          STAGE="dist/stage"
+          mkdir -p "$STAGE"
+          cp -R "build/equinox-dpeq-plugin_artefacts/Release/VST3/Dynamic EQ.vst3" "$STAGE/" 2>/dev/null || \
+            cp -R build/equinox-dpeq-plugin_artefacts/Release/VST3/*.vst3 "$STAGE/"
+          cp -R "build/equinox-dpeq-plugin_artefacts/Release/AU/Dynamic EQ.component" "$STAGE/" 2>/dev/null || \
+            cp -R build/equinox-dpeq-plugin_artefacts/Release/AU/*.component "$STAGE/"
+          cat > "$STAGE/INSTALL.txt" <<EOF
+          FreqThings Dynamic EQ ($TAG) - macOS Universal (Apple Silicon + Intel)
+          ======================================================================
+          VST3: Copy the .vst3 bundle to ~/Library/Audio/Plug-Ins/VST3/
+          AU:   Copy the .component bundle to ~/Library/Audio/Plug-Ins/Components/
+          Then re-scan plug-ins in your DAW and load FreqThings -> Dynamic EQ.
+          EOF
+          (cd "$STAGE" && zip -r "../FreqThings-Dynamic-EQ-$TAG-macOS-Universal-VST3-AU.zip" .)
+          rm -rf "$STAGE"
+
+      - name: Package Linux x86_64 VST3
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          STAGE="dist/stage"
+          mkdir -p "$STAGE"
+          cp -R build/equinox-dpeq-plugin_artefacts/Release/VST3/*.vst3 "$STAGE/" 2>/dev/null || \
+            cp -R build/equinox-dpeq-plugin_artefacts/VST3/*.vst3 "$STAGE/"
+          cat > "$STAGE/INSTALL.txt" <<EOF
+          FreqThings Dynamic EQ ($TAG) - Linux x86_64 VST3
+          ================================================
+          1. Copy the .vst3 folder into ~/.vst3/ (or /usr/lib/vst3/).
+          2. Re-scan VST3 plug-ins in your DAW and load FreqThings -> Dynamic EQ.
+          EOF
+          tar -czf "dist/FreqThings-Dynamic-EQ-$TAG-Linux-x86_64-VST3.tar.gz" -C "$STAGE" .
+          rm -rf "$STAGE"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.os_label }}
+          path: dist/*
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --repo "${{ github.repository }}" --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --repo "${{ github.repository }}" \
+              --title "FreqThings Dynamic EQ $TAG" \
+              --notes "Cross-platform Release builds of **FreqThings Dynamic EQ $TAG** for Windows (x64 VST3), macOS (Universal arm64 + x86_64 VST3 & AU), and Linux (x86_64 VST3). See \`INSTALL.txt\` inside each archive."
+          fi
