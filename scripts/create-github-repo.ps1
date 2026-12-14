@@ -139,8 +139,21 @@ try {
             auto_init   = $false
         } | ConvertTo-Json
 
-        Write-Host "Creating GitHub repository '$RepoName' ($Visibility)..." -ForegroundColor Cyan
-        $repo = Invoke-RestMethod -Uri $apiUrl -Headers $headers -Method Post -Body $body -ContentType "application/json"
+        $ownerLogin = if (-not [string]::IsNullOrWhiteSpace($Owner)) { $Owner } else { $me.login }
+        Write-Host "Creating GitHub repository '$ownerLogin/$RepoName' ($Visibility)..." -ForegroundColor Cyan
+        try {
+            $repo = Invoke-RestMethod -Uri $apiUrl -Headers $headers -Method Post -Body $body -ContentType "application/json"
+        }
+        catch {
+            $statusCode = $null
+            if ($_.Exception.Response) { $statusCode = [int]$_.Exception.Response.StatusCode }
+            if ($statusCode -eq 422) {
+                Write-Host "Repository '$ownerLogin/$RepoName' already exists - using existing repo..." -ForegroundColor Yellow
+                $repo = Invoke-RestMethod -Uri "https://api.github.com/repos/$ownerLogin/$RepoName" -Headers $headers -Method Get
+            } else {
+                throw
+            }
+        }
         $HtmlUrl   = $repo.html_url
         $RemoteUrl = $repo.clone_url
     }
