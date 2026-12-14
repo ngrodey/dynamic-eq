@@ -71,11 +71,7 @@ jobs:
 
       - name: Build VST3 + DSP tests (Windows)
         if: runner.os == 'Windows'
-        run: |
-          cmake --build build --config Release --parallel --target \
-            equinox-dpeq-plugin_VST3 \
-            eqx-tests eqx-analyzer-tests eqx-spectral-probe \
-            eqx-d1-probe eqx-ag-drag-probe eqx-shelf-q-probe
+        run: cmake --build build --config Release --parallel --target equinox-dpeq-plugin_VST3 eqx-tests eqx-analyzer-tests eqx-spectral-probe eqx-d1-probe eqx-ag-drag-probe eqx-shelf-q-probe
 
       - name: Build VST3 + AU + DSP tests (macOS)
         if: runner.os == 'macOS'
@@ -113,7 +109,7 @@ jobs:
           $tag = "${{ steps.meta.outputs.tag }}"
           $stage = "dist/stage"
           New-Item -ItemType Directory -Path $stage -Force | Out-Null
-          Copy-Item "build/equinox-dpeq-plugin_artefacts/Release/VST3/equinox-dpeq-plugin.vst3" $stage -Recurse
+          Copy-Item "build/equinox-dpeq-plugin_artefacts/Release/VST3/*.vst3" $stage -Recurse
           @"
           FreqThings Dynamic EQ ($tag) - Windows x64 VST3
           ===============================================
