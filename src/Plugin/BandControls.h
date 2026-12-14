@@ -365,15 +365,34 @@ struct BandControls : public juce::Component, public juce::Timer
     // gaps, 42-vs-40 dial drift) are gone. Geometry VALUES moved — tests-side
     // recalibration per the t_2469d089 / 4e88d30 precedent; what the probes
     // CHECK (semantics, veil mechanics, TP7 ruler) is untouched.
-    static constexpr int kTitleH = 24;   // title strip (child-free; panel no longer draggable — owner directive 2026-11-02)
-    static constexpr int kRowH   = 28;   // ComboBox/TextButton row, starts at kTitleH
+    static constexpr int kTitleH = 24;   // legacy constant kept for probe/clamping compat
+    static constexpr int kRowH   = 28;
     static constexpr int kX0 = 8, kRowPitch = 64, kLabelH = 12;
-    static constexpr int kColW = 108;    // reference column width for the 660 px legacy panel; docked panels divide the real width (resized()/paint())
+    static constexpr int kColW = 108;
     static constexpr int kGridTop    = kTitleH + kRowH + 16;                // 68
-    static constexpr int kGridBottom = kGridTop + kRowPitch + kLabelH + 44; // 188 (row-1 dial bottom; 44 = the small-dial cell height)
+    static constexpr int kGridBottom = kGridTop + kRowPitch + kLabelH + 44; // 188
     static constexpr int kPanelH     = kGridBottom + 16;                    // 204
+    static constexpr int kRackW      = 320;  // Concept D expanded right inspector width
+    static constexpr int kHudW       = 520;  // Concept D floating glass filter HUD width
+    static constexpr int kHudH       = 152;  // Concept D floating glass filter HUD height
+
+    // Concept D: Floating frosted-glass Band Filter HUD hosted over EQDisplay.
+    // Owns no parameters or widgets itself — BandControls owns the widgets and
+    // parents typeBox/modeBox/shapeBox/deleteButton + freq/gain/q/slope dials
+    // (and their 4 DimVeils) inside this component so syncFromParams(),
+    // updateGroupStates(), tooltips, and coupling flash remain unified.
+    struct FloatingFilterHud : public juce::Component
+    {
+        explicit FloatingFilterHud(BandControls& o) : owner(o) { setOpaque(false); }
+        void paint(juce::Graphics& g) override;
+        void paintOverChildren(juce::Graphics& g) override;
+        void resized() override;
+        BandControls& owner;
+    };
+    FloatingFilterHud& getFilterHud() noexcept { return filterHud; }
 
     EquinoxProcessor& proc;
+    FloatingFilterHud filterHud;
     juce::ComboBox typeBox, modeBox, shapeBox, trackBox, gateBox, srcBox;
     Dial freqDial, gainDial, qDial, slopeDial,
          thrDial, rangeDial, atkDial, relDial, mixDial,

@@ -54,7 +54,7 @@ static void setParam(EquinoxProcessor& proc, int b, const char* n, double v) {
     if (p) p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
 }
 
-BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
+BandControls::BandControls(EquinoxProcessor& p) : proc(p), filterHud(*this) {
     typeBox.addItemList({ "Bell", "Notch", "Low Shelf", "High Shelf", "Low Cut",
                           "High Cut", "Band Pass", "Tilt Shelf", "Flat Tilt", "All Pass",
                           "Spectral Bell" }, 1);
@@ -115,50 +115,48 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p) {
     // floats. The detach machinery (FloatWindow/setDetached) survives only as
     // the internal/test seam exercised headlessly by tests/u2b_detach_probe.cpp.
 
-    addAndMakeVisible(typeBox);  addAndMakeVisible(modeBox);
-    addAndMakeVisible(shapeBox); addAndMakeVisible(trackBox);
-    addAndMakeVisible(gateBox);  addAndMakeVisible(srcBox);
-    addAndMakeVisible(freqDial); addAndMakeVisible(gainDial);
-    addAndMakeVisible(qDial);    addAndMakeVisible(slopeDial);
+    // Concept D: Band Filter controls live inside the floating frosted-glass HUD
+    // over EQDisplay; Dynamics + Spectral & Pitch Track live in the right rack.
+    filterHud.addAndMakeVisible(typeBox);
+    filterHud.addAndMakeVisible(modeBox);
+    filterHud.addAndMakeVisible(shapeBox);
+    filterHud.addAndMakeVisible(deleteButton);
+    filterHud.addAndMakeVisible(freqDial);
+    filterHud.addAndMakeVisible(gainDial);
+    filterHud.addAndMakeVisible(qDial);
+    filterHud.addAndMakeVisible(slopeDial);
+
+    addAndMakeVisible(dynButton);
     addAndMakeVisible(thrDial);  addAndMakeVisible(rangeDial);
     addAndMakeVisible(atkDial);  addAndMakeVisible(relDial);
-    addAndMakeVisible(mixDial);  addAndMakeVisible(asymDial);
-    addAndMakeVisible(grangeDial);
-    addAndMakeVisible(dynButton); addAndMakeVisible(deleteButton);
+    addAndMakeVisible(mixDial);
+    addAndMakeVisible(trackBox); addAndMakeVisible(gateBox); addAndMakeVisible(srcBox);
+    addAndMakeVisible(asymDial); addAndMakeVisible(grangeDial);
 
     // U4/R4: ghost-veil overlay for every dial whose group applicability can
-    // dim. t_07089206 (dead-dial audit): core freq/gain/q are NOT always
-    // applicable — designFullChain ignores them for specific band types —
-    // so they joined the veil machinery too. Added AFTER all dials -> veils
-    // are z-ordered on top, so a visible veil swallows mouse events over its
-    // dial cell.
+    // dim. Each veil is added to the SAME parent as its dial (filterHud for
+    // filter dials, *this for right-rack dials) so z-order and local bounds
+    // match identically.
     veiledDials.reserve(11);
-    auto addVeil = [this](Dial& d, unsigned group) {
+    auto addVeil = [this](Component& parent, Dial& d, unsigned group) {
         veiledDials.push_back({ &d, group, std::make_unique<DimVeil>() });
-        addAndMakeVisible(veiledDials.back().veil.get());
+        parent.addAndMakeVisible(veiledDials.back().veil.get());
         veiledDials.back().veil->setVisible(false);   // inactive until updateGroupStates()
-        // Applicability lane (card t_73048665): the veil cell is the hover
-        // carrier for its group — entering owns the single hairline and drops
-        // the panel halo; veil has no press/drag/wheel handler, so input
-        // semantics are byte-identical to before (swallow-only).
         const int idx = int(veiledDials.size()) - 1;
         veiledDials.back().veil->setOnHover([this, idx](bool entering, juce::ModifierKeys mods) { veilHovered(idx, entering, mods); });
-        // AC-A1: the veil node must stay reachable to assistive tech — its
-        // reason text is the accessibility surface for a veiled control.
-        // (setAccessible(false) is never called anywhere in this lane.)
         veiledDials.back().veil->setAccessible(true);
     };
-    addVeil(freqDial,   kGroupFreq);
-    addVeil(gainDial,   kGroupGain);
-    addVeil(qDial,      kGroupQ);
-    addVeil(slopeDial,  kGroupSlope);
-    addVeil(thrDial,    kGroupDynamics);
-    addVeil(rangeDial,  kGroupDynamics);
-    addVeil(atkDial,    kGroupDynamics);
-    addVeil(relDial,    kGroupDynamics);
-    addVeil(mixDial,    kGroupDynamics);
-    addVeil(asymDial,   kGroupAsymGate);
-    addVeil(grangeDial, kGroupAsymGate);
+    addVeil(filterHud, freqDial,   kGroupFreq);
+    addVeil(filterHud, gainDial,   kGroupGain);
+    addVeil(filterHud, qDial,      kGroupQ);
+    addVeil(filterHud, slopeDial,  kGroupSlope);
+    addVeil(*this,     thrDial,    kGroupDynamics);
+    addVeil(*this,     rangeDial,  kGroupDynamics);
+    addVeil(*this,     atkDial,    kGroupDynamics);
+    addVeil(*this,     relDial,    kGroupDynamics);
+    addVeil(*this,     mixDial,    kGroupDynamics);
+    addVeil(*this,     asymDial,   kGroupAsymGate);
+    addVeil(*this,     grangeDial, kGroupAsymGate);
 
     // UX2 (t_df5cb334, TC-1/TC-3): ghost veils for the Track/Gate/Src combos,
     // in a SIBLING registry with its own index space 0..2 (track/gate/src).
@@ -213,6 +211,7 @@ void BandControls::showBand(int b) {
     if (floatWindow) floatWindow->setTitle(titleText());   // U2b: window title follows the shown band
     syncFromParams();
     repaint();
+    filterHud.repaint();
 }
 
 void BandControls::syncFromParams() {
@@ -327,11 +326,17 @@ void BandControls::timerCallback() {
         --couplingFlashTicks_;
         if (couplingFlashTicks_ == 0) flashVeilIdx_ = -1;                       // tail -> idle
         if (couplingFlashTicks_ == kFlashTicks - 10 || couplingFlashTicks_ == kFlashTailTicks)
+        {
             repaint();                                                          // outline -> tail, tail -> idle
+            filterHud.repaint();
+        }
     }
     // Refresh dial positions/readouts from the parameters (graph drags,
     // automation, pitch-tracked band motion all reflect here).
     syncFromParams();
+    // Repaint live Dynamics engagement meter bar when Dynamic is active
+    if (groupActive(kGroupDynamics) && isVisible())
+        repaint(0, 34, getWidth(), 24);
 }
 
 // ---- U4 / R4 context-sensitive control groups (review/ui-redesign.md §3 item 4)
@@ -431,7 +436,7 @@ void BandControls::updateGroupStates() {
     // masks (incl. the panel's first sync) never arm the flash.
     updateCoupling(prevMask, prevType, active, type, slope);
 
-    if (maskChanged) repaint();   // labels switch ink tokens only on an actual state change
+    if (maskChanged) { repaint(); filterHud.repaint(); }   // labels switch ink tokens only on an actual state change
 }
 
 // ============================================================================
@@ -651,6 +656,7 @@ void BandControls::updateCoupling(unsigned prev, int prevType, unsigned now, int
     for (int i = 0; i < int (veiledDials.size()); ++i)
         if (veiledDials[i].group == int (q)) { flashVeilIdx_ = i; break; }
     repaint();                                       // flash must be visible at once (CC1-5)
+    filterHud.repaint();
 }
 
 // AC-H2/AC-H4: veil-cell hover — plain tooltip-show rule only: hover arms the
@@ -671,6 +677,7 @@ void BandControls::veilHovered(int idx, bool entering, juce::ModifierKeys mods) 
         for (int i = 0; i < int (veiledDials.size()); ++i)
             if (i != idx) veiledDials[size_t (i)].veil->setHoverOutline(false);
     repaint();
+    filterHud.repaint();
 }
 
 // UX2 (TC-3): identical hover semantics for the combo-veil sibling registry
@@ -714,7 +721,7 @@ void BandControls::setPanelHalo(bool on) {
         const bool want = on && v.veil->isVisible();
         if (v.veil->isHoverOutline() != want) { v.veil->setHoverOutline(want); changed = true; }
     }
-    if (changed) repaint();
+    if (changed) { repaint(); filterHud.repaint(); }
 }
 
 // Event-gated presentation: the coupling EVENT outline only (AC-C2: active
@@ -725,14 +732,122 @@ void BandControls::setPanelHalo(bool on) {
 // captures >= 1600 ms after the last slope write stay byte-identical.
 void BandControls::paintOverChildren(Graphics& g) {
     if (!flashOutlineActive())
-        return;                                      // idle: zero paint (quiescence rule)
+        return;
+    const auto* veil = veiledDials[size_t (flashVeilIdx_)].veil.get();
+    if (veil->getParentComponent() != this)
+        return;
     const Colour ink (eqxui::textDim);
     const float a = couplingFlashTicks_ >= kFlashTicks - 10 ? 1.0f : 0.5f;
-    const Rectangle<int> r = veiledDials[size_t (flashVeilIdx_)].veil->getBounds();
+    const Rectangle<int> r = veil->getBounds();
     g.setColour(ink.withAlpha(a));
     g.drawRoundedRectangle (float (r.getX()) + 0.5f, float (r.getY()) + 0.5f,
                             float (r.getWidth()) - 1.0f, float (r.getHeight()) - 1.0f,
-                            eqxui::kRadiusMedium, 1.0f);           // M3 medium container radius
+                            eqxui::kRadiusMedium, 1.0f);
+}
+
+// ============================================================================
+// Concept D: Floating Frosted-Glass Band Filter HUD (mounted over EQDisplay)
+// ============================================================================
+void BandControls::FloatingFilterHud::paint(Graphics& g) {
+    const auto r = getLocalBounds().toFloat();
+    const Colour accent = owner.accentColour();
+
+    // Frosted-glass M3 card background + subtle band-hue border + top specular rim
+    g.setColour(Colour(eqxui::surfacePanel).withAlpha(0.90f));
+    g.fillRoundedRectangle(r, eqxui::kRadiusLarge);
+    g.setColour(Colours::white.withAlpha(0.05f));
+    g.drawRoundedRectangle(r.reduced(1.5f), eqxui::kRadiusLarge - 1.0f, 1.0f);
+    g.setColour(accent.withAlpha(0.45f));
+    g.drawRoundedRectangle(r.reduced(0.5f), eqxui::kRadiusLarge, 1.25f);
+
+    // Header badge: band hue dot + "BAND N"
+    g.setColour(accent);
+    g.fillEllipse(12.0f, 17.0f, 8.0f, 8.0f);
+    g.setColour(Colour(eqxui::textPrimary));
+    g.setFont(eqxui::tabularFont(13.0f));
+    g.drawText("BAND " + String(owner.band + 1), 24, 10, 56, 22, Justification::centredLeft, false);
+
+    // Hairline separator below header/combos row
+    g.setColour(Colour(eqxui::borderHairline).withAlpha(0.75f));
+    g.drawLine(12.0f, 40.5f, r.getWidth() - 12.0f, 40.5f, 1.0f);
+
+    // Dial labels above the 4 hero filter dials (14 px legible sans)
+    g.setFont(eqxui::uiFont(eqxui::kFontFloor + 3.0f));
+    struct HudCell { const char* label; const Dial* dial; unsigned group; };
+    const HudCell cells[] = {
+        { "Frequency", &owner.freqDial,  kGroupFreq  },
+        { "Gain",      &owner.gainDial,  kGroupGain  },
+        { "Q",         &owner.qDial,     kGroupQ     },
+        { "Slope",     &owner.slopeDial, kGroupSlope },
+    };
+    for (const auto& c : cells) {
+        const auto db = c.dial->getBounds();
+        g.setColour((owner.activeGroups & c.group) ? Colour(kLabelInk) : Colour(kLabelInkDim));
+        g.drawText(c.label, db.getX(), 44, db.getWidth(), 18, Justification::centred, false);
+    }
+}
+
+void BandControls::FloatingFilterHud::paintOverChildren(Graphics& g) {
+    if (!owner.flashOutlineActive())
+        return;
+    const auto* veil = owner.veiledDials[size_t (owner.flashVeilIdx_)].veil.get();
+    if (veil->getParentComponent() != this)
+        return;
+    const Colour ink (eqxui::textDim);
+    const float a = owner.couplingFlashTicks_ >= kFlashTicks - 10 ? 1.0f : 0.5f;
+    const Rectangle<int> r = veil->getBounds();
+    g.setColour(ink.withAlpha(a));
+    g.drawRoundedRectangle (float (r.getX()) + 0.5f, float (r.getY()) + 0.5f,
+                            float (r.getWidth()) - 1.0f, float (r.getHeight()) - 1.0f,
+                            eqxui::kRadiusMedium, 1.0f);
+}
+
+void BandControls::FloatingFilterHud::resized() {
+    const int w = getWidth();
+    const int h = getHeight();
+    const int pad = 12;
+
+    // Row 1 (y = 8..34): BAND badge (left 70 px) + typeBox + modeBox + shapeBox + deleteButton
+    const int rowY = 8;
+    const int rowH = 26;
+    const int gap = 6;
+    const int startX = 82;
+    const int avail = jmax(120, w - startX - pad);
+    const int base[4] = { 132, 74, 102, 92 };
+    const int minW[4] = { 76, 54, 68, 66 };
+    const double scale = double(avail - 3 * gap) / 400.0;
+    int cw[4], tot = 3 * gap;
+    for (int i = 0; i < 4; ++i) { cw[i] = jmax(minW[i], int(base[i] * scale + 0.5)); tot += cw[i]; }
+    while (tot > avail) {
+        int bi = -1;
+        for (int i = 0; i < 4; ++i) if (cw[i] > 48 && (bi < 0 || cw[i] > cw[bi])) bi = i;
+        if (bi < 0) break;
+        --cw[bi]; --tot;
+    }
+    if (tot < avail) cw[0] += avail - tot;
+
+    int x = startX;
+    owner.typeBox.setBounds(x, rowY, cw[0], rowH);      x += cw[0] + gap;
+    owner.modeBox.setBounds(x, rowY, cw[1], rowH);      x += cw[1] + gap;
+    owner.shapeBox.setBounds(x, rowY, cw[2], rowH);     x += cw[2] + gap;
+    owner.deleteButton.setBounds(x, rowY, cw[3], rowH);
+
+    // Row 2 (y = 62..h-8): 4 styled filter dials (Frequency largest hero dial)
+    const int dialY = 62;
+    const int dialH = jmax(48, h - dialY - 8);
+    const int innerW = jmax(160, w - 2 * pad);
+    const int freqW = int(innerW * 0.29f);
+    const int otherW = (innerW - freqW) / 3;
+    int dx = pad;
+    owner.freqDial.setBounds(dx, dialY - 2, freqW, dialH + 2);  dx += freqW;
+    owner.gainDial.setBounds(dx, dialY, otherW, dialH);         dx += otherW;
+    owner.qDial.setBounds(dx, dialY, otherW, dialH);            dx += otherW;
+    owner.slopeDial.setBounds(dx, dialY, innerW - (dx - pad), dialH);
+
+    // Keep the 4 filter dial veils locked to their dial bounds
+    for (auto& v : owner.veiledDials)
+        if (v.veil->getParentComponent() == this)
+            v.veil->setBounds(v.dial->getBounds());
 }
 
 Component* BandControls::veilForDial(const Dial* d) const {
@@ -749,91 +864,91 @@ Colour BandControls::accentColour() const {
 }
 
 void BandControls::paint(Graphics& g) {
-    // UNSLOP color pass (card t_fd347276, direction 02-direction.md rule 1):
-    // chrome goes quiet. The 8% hue wash, the 55% hue border and the 20% hue
-    // title pill are GONE — the panel is surface.panel + neutral hairline,
-    // like the tab strip. The left hue FILAMENT (the signature: "the band
-    // this strip belongs to") is the panel's only hue in chrome. The owner's
-    // hue-identity rule survives exactly where it is meaningful: the
-    // filament, the header's type name, the tracking readout, and the shown
-    // band's dial arcs (rule 2, option (a)).
-    // U2's opaque-fill lesson (no translucent ghost surface) and U6's token/
-    // typography rules carry over unchanged.
     const Colour accent = accentColour();
-    const auto r = getLocalBounds().toFloat();
+    const int w = getWidth();
+    const int h = getHeight();
+    const int cardGap = 8;
+    const int dynH = jmax(210, int(h * 0.54f));
+    const int specY = dynH + cardGap;
+    const int specH = jmax(150, h - specY);
 
-    g.setColour(Colour(eqxui::surfacePanel));
-    g.fillRoundedRectangle(r, eqxui::kRadiusLarge);
-    g.setColour(Colour(eqxui::borderHairline));
-    g.drawRoundedRectangle(r.reduced(0.5f), eqxui::kRadiusLarge, 1.0f);
-    g.setColour(accent.withAlpha(0.9f));                   // M3 left band-hue accent bar
-    g.fillRoundedRectangle(5.0f, 14.0f, 3.0f, r.getHeight() - 28.0f, 1.5f);
+    // ---- Card 1: DYNAMICS ----
+    {
+        const Rectangle<float> card(0.0f, 0.0f, float(w), float(dynH));
+        g.setColour(Colour(eqxui::surfacePanel));
+        g.fillRoundedRectangle(card, eqxui::kRadiusMedium);
+        g.setColour(Colour(eqxui::borderHairline));
+        g.drawRoundedRectangle(card.reduced(0.5f), eqxui::kRadiusMedium, 1.0f);
 
-    // title strip — quiet: no pill, no wash; the header text carries the band
-    g.setColour(Colour(eqxui::textPrimary));
-    const double f = rawParam(proc, band, "freq");
-    const double gain = rawParam(proc, band, "gain");
-    // UNSLOP copy pass (rule 4): the header adopts the freq dial's kHz/Hz
-    // format rule — one number format per number, screen-wide.
-    const juce::String freqText = f >= 1000.0 ? String(f / 1000.0, 2) + " kHz" : String(f, 0) + " Hz";
-    const juce::String title = "Band " + String(band + 1) + "   "
-               + freqText + "   "
-               + String(gain, 2) + " dB";
-    // U7: tabular modern sans + fit-shrink. The fixed 13 px mono title clipped
-    // mid-number against the type-name zone on narrow panels (text bleeding
-    // into neighbouring UI elements). Shrink to the 11 px floor before any
-    // clipping is allowed.
-    const int titleZoneW = getWidth() - 260;
-    juce::Font titleFont = eqxui::tabularFont(13.0f);
-    for (float s = 13.0f; s > eqxui::kFontFloor
-         && std::ceil(juce::GlyphArrangement::getStringWidth(titleFont, title)) > titleZoneW - 10; --s)
-        titleFont = eqxui::tabularFont(s);
-    g.setFont(titleFont);
-    g.drawText(title, 16, 4, titleZoneW, 18, Justification::centredLeft);
-    // right end: the band TYPE name, painted in the band hue — second identity
-    // channel (U5 §3.5 content), now carrying the owner's hue rule.
-    auto* tp = proc.getAPVTS().getRawParameterValue(EquinoxProcessor::bandParamId(band, "type"));
-    const int typeIdx = tp ? int(tp->load()) : 0;
-    g.setFont(eqxui::uiFont(eqxui::kFontFloor + 3.0f));   // 14 px type badge
-    g.setColour(accent);
-    g.drawText(String(eqx::bandTypeName(static_cast<eqx::BandType>(typeIdx))),
-               397, 3, 240, 18, Justification::centredLeft);
+        const bool dynOn = groupActive(kGroupDynamics);
+        // Header: amber dot + "DYNAMICS"
+        g.setColour(dynOn ? Colour(eqxui::stateAmber) : Colour(eqxui::textDim));
+        g.fillEllipse(10.0f, 15.0f, 7.0f, 7.0f);
+        g.setColour(Colour(eqxui::textSecondary));
+        g.setFont(eqxui::uiFont(12.0f));
+        g.drawText("DYNAMICS", 22, 8, 100, 20, Justification::centredLeft, false);
 
-    // zone separator under the ComboBox/TextButton row (border.hairline token —
-    // reads as grouped sections, the modern "card" rhythm)
-    g.setColour(Colour(eqxui::borderHairline));
-    g.drawLine(float(kX0), float(kTitleH + kRowH) + 4.0f,
-               float(getWidth()) - float(kX0), float(kTitleH + kRowH) + 4.0f, 1.0f);
+        // Live Engagement / GR Meter Bar
+        const float eng = dynOn ? jlimit(0.0f, 1.0f, proc.getEngagementLevels()[band]) : 0.0f;
+        const Rectangle<float> track(10.0f, 40.0f, float(w - 78), 7.0f);
+        g.setColour(Colour(eqxui::surfaceChrome));
+        g.fillRoundedRectangle(track, 3.5f);
+        if (eng > 0.005f) {
+            g.setColour(Colour(eqxui::stateAmber));
+            g.fillRoundedRectangle(track.withWidth(jmax(6.0f, track.getWidth() * eng)), 3.5f);
+        }
+        g.setFont(eqxui::tabularFont(11.0f));
+        g.setColour(dynOn ? Colour(eqxui::stateAmber) : Colour(eqxui::textDim));
+        g.drawText(dynOn ? ("ENG " + String(int(eng * 100.0f)) + "%") : "STATIC",
+                   w - 64, 36, 54, 15, Justification::centredRight, false);
 
-    // dial labels — drawn above each dial slot (grid matches resized():
-    // row 0 = big frequency dial + small dials, row 1 = small dials)
-    // U4/R4: a label whose group is currently inapplicable uses the text.dim
-    // token (#6B7480) — dimmed but NEVER hidden (layout memory survives).
-    g.setFont(eqxui::uiFont(eqxui::kFontFloor + 5.0f));   // 16 px dial labels (+5 px readability)
-    struct Cell { const char* label; int col, row; unsigned group; };
-    const Cell cells[] = {
-        { "Frequency (Hz)", 0, 0, kGroupFreq }, { "Gain (dB)", 1, 0, kGroupGain }, { "Q", 2, 0, kGroupQ }, { "Slope (dB/oct)", 3, 0, kGroupSlope },
-        { "Threshold (dB)", 4, 0, kGroupDynamics }, { "Range (dB)", 5, 0, kGroupDynamics },
-        { "Attack (ms)", 1, 1, kGroupDynamics }, { "Release (ms)", 2, 1, kGroupDynamics }, { "Peak/RMS", 3, 1, kGroupDynamics },
-        { "Asymmetry", 4, 1, kGroupAsymGate }, { "Gate Range (st)", 5, 1, kGroupAsymGate },
-    };
-    const int colW = (getWidth() - 2 * kX0) / 6;   // mirrors resized(): docked panels divide the real width
-    for (const auto& c : cells) {
-        g.setColour((activeGroups & c.group) ? Colour(kLabelInk) : Colour(kLabelInkDim));
-        g.drawText(c.label, kX0 + c.col * colW, kGridTop + c.row * kRowPitch - 6, colW - 8, kLabelH + 6,
-                   Justification::centredLeft, false);
+        // Dynamics dial labels (13.5 px legible sans)
+        g.setFont(eqxui::uiFont(eqxui::kFontFloor + 2.5f));
+        g.setColour(dynOn ? Colour(kLabelInk) : Colour(kLabelInkDim));
+        struct DynLabel { const char* name; const Dial* dial; };
+        const DynLabel labels[] = {
+            { "Threshold", &thrDial   },
+            { "Range",     &rangeDial },
+            { "Peak/RMS",  &mixDial   },
+            { "Attack",    &atkDial   },
+            { "Release",   &relDial   },
+        };
+        for (const auto& l : labels) {
+            const auto db = l.dial->getBounds();
+            g.drawText(l.name, db.getX(), db.getY() - 17, db.getWidth(), 16, Justification::centred, false);
+        }
     }
 
-    // live pitch readout when the band is pitch-tracking (SurferEQ-style)
-    // UX2 (TC-6/AC-PT9): paint-gated by kGroupTrack — a non-Spectral-Bell
-    // band with a stale track>0 value paints NOTHING here (the value is
-    // locked, not reset, TC-5; only its readout is suppressed). The decision
-    // lives in trackingReadoutText() so the probe asserts it without pixels.
-    const String readout = trackingReadoutText();
-    if (!readout.isEmpty()) {
-        g.setColour(accent);
-        g.setFont(eqxui::tabularFont(eqxui::kFontFloor));   // U6/R9: tabular — tracked Hz readout changes value live
-        g.drawText(readout, 16, getHeight() - 16, 200, 13, Justification::centredLeft, false);
+    // ---- Card 2: SPECTRAL & PITCH TRACK ----
+    {
+        const Rectangle<float> card(0.0f, float(specY), float(w), float(specH));
+        g.setColour(Colour(eqxui::surfacePanel));
+        g.fillRoundedRectangle(card, eqxui::kRadiusMedium);
+        g.setColour(Colour(eqxui::borderHairline));
+        g.drawRoundedRectangle(card.reduced(0.5f), eqxui::kRadiusMedium, 1.0f);
+
+        const bool specOn = groupActive(kGroupTrack);
+        g.setColour(specOn ? accent : Colour(eqxui::textDim));
+        g.fillEllipse(10.0f, float(specY) + 14.0f, 7.0f, 7.0f);
+        g.setColour(Colour(eqxui::textSecondary));
+        g.setFont(eqxui::uiFont(12.0f));
+        g.drawText("SPECTRAL & PITCH", 22, specY + 7, 130, 20, Justification::centredLeft, false);
+
+        // Live pitch tracking badge
+        const String readout = trackingReadoutText();
+        if (!readout.isEmpty()) {
+            g.setColour(accent);
+            g.setFont(eqxui::tabularFont(12.0f));
+            g.drawText(readout, 150, specY + 7, w - 160, 20, Justification::centredRight, false);
+        }
+
+        // Asymmetry & Gate Range dial labels
+        g.setFont(eqxui::uiFont(eqxui::kFontFloor + 2.5f));
+        g.setColour(groupActive(kGroupAsymGate) ? Colour(kLabelInk) : Colour(kLabelInkDim));
+        const auto ab = asymDial.getBounds();
+        const auto gb = grangeDial.getBounds();
+        g.drawText("Asymmetry",  ab.getX(), ab.getY() - 17, ab.getWidth(), 16, Justification::centred, false);
+        g.drawText("Gate Range", gb.getX(), gb.getY() - 17, gb.getWidth(), 16, Justification::centred, false);
     }
 }
 
@@ -850,70 +965,55 @@ String BandControls::trackingReadoutText() const {
 }
 
 void BandControls::resized() {
-    auto r = getLocalBounds();
-    // Title strip (0..kTitleH) stays child-free — no drag glyph any more
-    // (owner directive 2026-11-02: the panel is bottom-docked and never moves).
-    r.removeFromTop(kTitleH);
-    auto top = r.removeFromTop(kRowH);
+    const int w = getWidth();
+    const int h = getHeight();
+    const int pad = 10;
+    const int cardGap = 8;
+    const int dynH = jmax(210, int(h * 0.54f));
+    const int specY = dynH + cardGap;
+    const int specH = jmax(150, h - specY);
 
-    // OWNER DIRECTIVE 2026-11-02: the docked menu spans the full canvas width,
-    // so the combo row distributes PROPORTIONALLY with consistent gaps. (The
-    // old fixed widths summed ~712 px against a 660 px panel — "Delete band"
-    // was clipped; wide docks would have left one giant dead margin.)
-    // Comfort floors keep every label legible; a hard 48 px floor plus widest-
-    // first shaving keeps the row inside even the minimum 720-px editor.
-    const int innerW = jmax(1, top.getWidth() - 2 * kX0);
-    const int gap    = 8;                               // unslop: one on-grid gap (was 6 : 4)
-    const int base[8] = { 118, 78, 92, 86, 92, 84, 78, 84 };  // legacy 660-row proportions (sum 712)
-    const int minW[8] = { 72, 56, 64, 60, 64, 58, 72, 74 };   // comfort floors (text legibility)
-    const double s = double(innerW - 7 * gap) / 712.0;
-    int w[8], total = 7 * gap;
-    for (int i = 0; i < 8; ++i) { w[i] = jmax(minW[i], int(base[i] * s + 0.5)); total += w[i]; }
-    while (total > innerW) {                       // shave the widest cell (hard floor 48 px)
-        int bi = -1;
-        for (int i = 0; i < 8; ++i) if (w[i] > 48 && (bi < 0 || w[i] > w[bi])) bi = i;
-        if (bi < 0) break;
-        --w[bi]; --total;
-    }
-    if (total < innerW) w[0] += innerW - total;    // type selector absorbs slack (widest control)
+    // ---- Card 1: DYNAMICS ----
+    dynButton.setBounds(w - pad - 82, 7, 82, 24);
 
-    int x = top.getX() + kX0;
-    ComboBox* boxes[6] = { &typeBox, &modeBox, &shapeBox, &trackBox, &gateBox, &srcBox };
-    for (int i = 0; i < 6; ++i) { boxes[i]->setBounds(x, top.getY(), w[i], kRowH); x += w[i] + gap; }
-    dynButton.setBounds(x, top.getY(), w[6], kRowH);      x += w[6] + gap;
-    deleteButton.setBounds(x, top.getY(), w[7], kRowH);
+    const int dynBodyTop = 56;
+    const int dynBodyH = jmax(110, dynH - dynBodyTop - 6);
+    const int rowH = dynBodyH / 2;
+    const int labelGap = 17;
+    const int dialH = jmax(42, rowH - labelGap - 6);
+    const int col3W = (w - 2 * pad) / 3;
 
-    // Dial grid — UNSLOP layout-proportions pass (direction 02-direction.md
-    // rule 6, owner: "dials should be different sizes with the most used as
-    // the largest of the bunch"): three deliberate sizes — Frequency (the most
-    // used control) largest, Gain/Q second tier, everything else one small
-    // size. The old 42-vs-40 drift is gone; hit-test semantics unchanged (the
-    // veil rides the cell, Dial behaviour untouched).
-    // Columns divide the REAL panel width (paint() uses the same expression) —
-    // 108 px exactly at the legacy 660 px panel, wider on wider docks.
-    const int colW = (getWidth() - 2 * kX0) / 6;
-    auto cell = [&](int col, int row, int h) {
-        return Rectangle<int>(kX0 + col * colW, kGridTop + row * kRowPitch + kLabelH, colW - 8, h);
-    };
-    freqDial.setBounds(cell(0, 0, 52));   // biggest dial — most used
-    gainDial.setBounds(cell(1, 0, 48));   // second tier
-    qDial.setBounds(cell(2, 0, 48));      // second tier
-    slopeDial.setBounds(cell(3, 0, 44));
-    thrDial.setBounds(cell(4, 0, 44));
-    rangeDial.setBounds(cell(5, 0, 44));
-    atkDial.setBounds(cell(1, 1, 44));
-    relDial.setBounds(cell(2, 1, 44));
-    mixDial.setBounds(cell(3, 1, 44));
-    asymDial.setBounds(cell(4, 1, 44));
-    grangeDial.setBounds(cell(5, 1, 44));
+    // Row 1: Threshold, Range, Peak/RMS
+    const int r1Y = dynBodyTop + labelGap;
+    thrDial.setBounds(pad, r1Y, col3W, dialH);
+    rangeDial.setBounds(pad + col3W, r1Y, col3W, dialH);
+    mixDial.setBounds(pad + 2 * col3W, r1Y, w - 2 * pad - 2 * col3W, dialH);
 
-    // U4/R4: ghost veils ride exactly on their dial cells. NOTE: dial bounds
-    // are NOT altered by group state — positions are fixed by design (spec
-    // §3.4 "groups never move"); only veil visibility changes.
-    for (auto& v : veiledDials) v.veil->setBounds(v.dial->getBounds());
-    // UX2 (TC-3): combo veils mirror their combo bounds exactly (same
-    // veil == its cell contract as the dial loop above).
-    for (auto& v : trackVeils) v.veil->setBounds(v.combo->getBounds());
+    // Row 2: Attack, Release (centered pair)
+    const int r2Y = dynBodyTop + rowH + labelGap + 2;
+    const int col2W = (w - 2 * pad) / 2;
+    atkDial.setBounds(pad, r2Y, col2W, dialH);
+    relDial.setBounds(pad + col2W, r2Y, w - 2 * pad - col2W, dialH);
+
+    // ---- Card 2: SPECTRAL & PITCH TRACK ----
+    const int comboW = (w - 2 * pad - 6) / 2;
+    const int c1Y = specY + 32;
+    trackBox.setBounds(pad, c1Y, comboW, 25);
+    gateBox.setBounds(pad + comboW + 6, c1Y, w - 2 * pad - comboW - 6, 25);
+    const int c2Y = c1Y + 31;
+    srcBox.setBounds(pad, c2Y, w - 2 * pad, 25);
+
+    const int specDialY = c2Y + 25 + labelGap + 4;
+    const int specDialH = jmax(42, specY + specH - specDialY - 8);
+    asymDial.setBounds(pad, specDialY, col2W, specDialH);
+    grangeDial.setBounds(pad + col2W, specDialY, w - 2 * pad - col2W, specDialH);
+
+    // Keep right-rack dial veils and combo veils locked to their cells
+    for (auto& v : veiledDials)
+        if (v.veil->getParentComponent() == this)
+            v.veil->setBounds(v.dial->getBounds());
+    for (auto& v : trackVeils)
+        v.veil->setBounds(v.combo->getBounds());
 }
 
 // OWNER DIRECTIVE 2026-11-02: the component-drag path (mouseDown arming /

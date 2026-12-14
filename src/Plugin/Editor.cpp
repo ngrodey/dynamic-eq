@@ -19,123 +19,126 @@ static ValueTree uiStateTree(AudioProcessorValueTreeState& apvts)
     return ui;
 }
 
-static void writeUiState(AudioProcessorValueTreeState& apvts, int docked, int floatX, int floatY, int dockX, int dockY, int selected)
+static void writeUiState(AudioProcessorValueTreeState& apvts, int docked, int floatX, int floatY, int dockX, int dockY, int selected, int collapsed)
 {
     auto ui = uiStateTree(apvts);
-    ui.setProperty("docked", docked,   nullptr);
-    ui.setProperty("floatX", floatX,   nullptr);
-    ui.setProperty("floatY", floatY,   nullptr);
-    ui.setProperty("panelX", dockX,    nullptr);
-    ui.setProperty("panelY", dockY,    nullptr);
-    // U5/R5: the selected band is part of the same non-parameter UI state —
-    // "which band the three views agree on" survives save/load and reopen.
-    ui.setProperty("selected", selected, nullptr);
+    ui.setProperty("docked", docked,       nullptr);
+    ui.setProperty("floatX", floatX,       nullptr);
+    ui.setProperty("floatY", floatY,       nullptr);
+    ui.setProperty("panelX", dockX,        nullptr);
+    ui.setProperty("panelY", dockY,        nullptr);
+    ui.setProperty("selected", selected,   nullptr);
+    ui.setProperty("collapsed", collapsed, nullptr);
 }
 
-static void readUiState(AudioProcessorValueTreeState& apvts, int& docked, int& floatX, int& floatY, int& dockX, int& dockY, int& selected)
+static void readUiState(AudioProcessorValueTreeState& apvts, int& docked, int& floatX, int& floatY, int& dockX, int& dockY, int& selected, int& collapsed)
 {
-    auto ui = uiStateTree(apvts);   // creates the child with defaults when absent
-    docked = int(ui.getProperty("docked", 1));
-    floatX = int(ui.getProperty("floatX", 16));
-    floatY = int(ui.getProperty("floatY", 16));
-    dockX  = int(ui.getProperty("panelX", 16));
-    dockY  = int(ui.getProperty("panelY", 16));
-    selected = int(ui.getProperty("selected", 0));
+    auto ui = uiStateTree(apvts);
+    docked    = int(ui.getProperty("docked", 1));
+    floatX    = int(ui.getProperty("floatX", 16));
+    floatY    = int(ui.getProperty("floatY", 16));
+    dockX     = int(ui.getProperty("panelX", 16));
+    dockY     = int(ui.getProperty("panelY", 16));
+    selected  = int(ui.getProperty("selected", 0));
+    collapsed = int(ui.getProperty("collapsed", 0));
 }
 
-// U5 / R5 selection hub — see EquinoxEditor::selectBand for the contract.
 void EquinoxEditor::selectBand(int band)
 {
     selectedBand = band;
-    display.setSelectedBand(band);   // canvas: white ring + numeral (U3b)
-    controls.showBand(band);         // panel: header "Band N" + dials
-    bandTabs.showSelectedBand(band); // tab strip: highlighted tab (auto-scrolled into view)
+    display.setSelectedBand(band);
+    controls.showBand(band);
+    bandTabs.showSelectedBand(band);
 
-    // R5: selection is part of the UI state tree (same persistence path as
-    // dock/float/panel rects) so "which band the three views agree on"
-    // survives save/load and editor reopen.
     const int docked = controls.isDetached() ? 0 : 1;
     const ValueTree st = processor.getAPVTS().state.getChildWithName ("EqxUi");
     int fx = int (st.getProperty ("floatX", panelX));
     int fy = int (st.getProperty ("floatY", panelY));
     if (auto* w = controls.detachedWindow()) { fx = w->getX(); fy = w->getY(); }
-    writeUiState(processor.getAPVTS(), docked, fx, fy, panelX, panelY, selectedBand);
+    writeUiState(processor.getAPVTS(), docked, fx, fy, panelX, panelY, selectedBand, rackCollapsed ? 1 : 0);
+}
+
+void EquinoxEditor::setRackCollapsed(bool collapsed)
+{
+    rackCollapsed = collapsed;
+    collapseButton.setButtonText(rackCollapsed ? "< Show Rack" : "Hide Rack >");
+    bandTabs.setVerticalMode(rackCollapsed);
+    controls.setVisible(!rackCollapsed && !controls.isDetached());
+    resized();
+    repaint();
+
+    const int docked = controls.isDetached() ? 0 : 1;
+    const ValueTree st = processor.getAPVTS().state.getChildWithName ("EqxUi");
+    int fx = int (st.getProperty ("floatX", panelX));
+    int fy = int (st.getProperty ("floatY", panelY));
+    if (auto* w = controls.detachedWindow()) { fx = w->getX(); fy = w->getY(); }
+    writeUiState(processor.getAPVTS(), docked, fx, fy, panelX, panelY, selectedBand, rackCollapsed ? 1 : 0);
+}
+
+void EquinoxEditor::timerCallback()
+{
+    const int lat = processor.getLatencySamples();
+    if (lat != lastLatencySamples)
+    {
+        lastLatencySamples = lat;
+        repaint(0, 0, getWidth(), kTopBarH);
+    }
 }
 
 EquinoxEditor::EquinoxEditor(EquinoxProcessor& p)
   : AudioProcessorEditor(&p), processor(p), display(p), controls(p), bandTabs(p)
 {
-    setLookAndFeel(&uiLook);                  // U7: modern sans family for all JUCE-drawn control text
-    setSize(1000, 620);
-    setResizable(true, true);                 // drag window edges to resize
-    setResizeLimits(720, 420, 2400, 1600);
+    setLookAndFeel(&uiLook);
+    setSize(1120, 680);
+    setResizable(true, true);
+    setResizeLimits(820, 540, 2400, 1600);
 
     addAndMakeVisible(display);
-    addAndMakeVisible(bandTabs);   // numbered tab strip above the docked menu (replaces the old rail)
+    addAndMakeVisible(controls.getFilterHud());   // Concept D floating frosted-glass Band Filter HUD
+    addAndMakeVisible(bandTabs);
     addAndMakeVisible(controls);
 
-    // U5/R5: every selection gesture routes through the hub selectBand() —
-    // canvas click, tab click — and the hub pushes the same selection into
-    // all three views exactly once each.
+    collapseButton.setButtonText("Hide Rack >");
+    collapseButton.onClick = [this] { setRackCollapsed(!rackCollapsed); };
+    addAndMakeVisible(collapseButton);
+
     display.onBandSelected = [this](int band) { selectBand(band); };
     bandTabs.onBandSelected = [this](int band) { selectBand(band); };
-    // "+" chip contract: a band was just enabled in APVTS; route it through the
-    // hub exactly like a tab click so all three views follow (and the new tab
-    // auto-scrolls into view via showSelectedBand).
     bandTabs.onBandAdded = [this](int band) { selectBand(band); };
-    // U2b/R3b layout glue: persist dock/detach preference + rects so the panel
-    // survives editor resize AND close/reopen. persistUiState() reads the live
-    // mode/geometry, so what's on screen is exactly what gets persisted.
+    bandTabs.onExpandRequested = [this] { setRackCollapsed(false); };
     controls.setDockHost(this);
-
-    // OWNER DIRECTIVE 2026-11-02: the dockAreaProvider drag-clamp wiring is
-    // GONE with the drag path — BandControls has no mouse handlers any more
-    // and the seat derives from canvasArea (see resized()).
 
     auto persistUiState = [this]
     {
         const int docked = controls.isDetached() ? 0 : 1;
-        // Live float rect while detached; on re-dock the window is already gone,
-        // so KEEP the last persisted float rect (it must survive toggle cycles).
         const ValueTree st = processor.getAPVTS().state.getChildWithName ("EqxUi");
         int fx = int (st.getProperty ("floatX", panelX));
         int fy = int (st.getProperty ("floatY", panelY));
         if (auto* w = controls.detachedWindow()) { fx = w->getX(); fy = w->getY(); }
-        writeUiState(processor.getAPVTS(), docked, fx, fy, panelX, panelY, selectedBand);
+        writeUiState(processor.getAPVTS(), docked, fx, fy, panelX, panelY, selectedBand, rackCollapsed ? 1 : 0);
     };
 
     controls.onMoved = [this, persistUiState](int x, int y) { panelX = x; panelY = y; persistUiState(); };
     controls.onUiChanged = [this, persistUiState]
     {
-        if (! controls.isDetached()) resized();   // re-clamp + re-seat the panel on the spectrometer
+        if (! controls.isDetached()) resized();
         persistUiState();
     };
 
-    // Restore persisted UI state (host load, editor reopen): selected band
-    // (U5/R5: the three-view selection is part of UI state) and the float rect
-    // for the detach mechanism's test seam.
-    // OWNER DIRECTIVE 2026-11-02: the product NEVER opens floating. A persisted
-    // docked=0 (legacy save) is normalised to docked=1 at load, and the legacy
-    // free panelX/panelY are zeroed — the docked seat is derived from the
-    // canvas, never stored. The detach machinery below stays reachable only
-    // through the internal seam (u2b probes call setDetached directly).
-    int docked = 1, floatX = 16, floatY = 16, dockX = 16, dockY = 16;
-    readUiState(processor.getAPVTS(), docked, floatX, floatY, dockX, dockY, selectedBand);
-    selectedBand = jlimit(0, eqx::kMaxBands - 1, selectedBand);   // clamp corrupt/legacy state
-    docked = 1;   // normalise (owner directive: a legacy docked=0 save never floats the product UI)
-    writeUiState(processor.getAPVTS(), docked, floatX, floatY, 0, 0, selectedBand);
+    int docked = 1, floatX = 16, floatY = 16, dockX = 16, dockY = 16, collapsed = 0;
+    readUiState(processor.getAPVTS(), docked, floatX, floatY, dockX, dockY, selectedBand, collapsed);
+    selectedBand = jlimit(0, eqx::kMaxBands - 1, selectedBand);
+    rackCollapsed = (collapsed != 0);
+    collapseButton.setButtonText(rackCollapsed ? "< Show Rack" : "Hide Rack >");
+    bandTabs.setVerticalMode(rackCollapsed);
+    controls.setVisible(!rackCollapsed);
+    docked = 1;
+    writeUiState(processor.getAPVTS(), docked, floatX, floatY, 0, 0, selectedBand, rackCollapsed ? 1 : 0);
     panelX = 0; panelY = 0;
-    resized();                                    // seat the bottom-docked menu + spectrum
+    resized();
 
     outGainSlider.setSliderStyle(Slider::LinearHorizontal);
-    outGainSlider.setTextBoxStyle(Slider::TextBoxLeft, /*readOnly=*/false, 60, 18);
-    // cosmetic fix (evidence review 2026-11-02): the value box showed the raw
-    // double ("0.000000…"). Root cause: SliderParameterAttachment installs
-    // textFromValueFunction = param.getText(), which shadows slider-level
-    // formatting — so outGain now carries String(v,2) + " dB" at the PARAMETER
-    // (EquinoxProcessor::createParameterLayout). No slider-level dp/suffix here:
-    // getTextFromValue would append setTextValueSuffix on top of the attachment's
-    // text and paint "0.00 dB dB".
+    outGainSlider.setTextBoxStyle(Slider::TextBoxLeft, /*readOnly=*/false, 64, 20);
     outGainSlider.setRange(-36.0, 36.0);
     outGainSlider.setNumDecimalPlacesToDisplay(2);
     addAndMakeVisible(outGainSlider);
@@ -155,62 +158,110 @@ EquinoxEditor::EquinoxEditor(EquinoxProcessor& p)
     phaseInvertAtt = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment>(
         processor.getAPVTS(), "phaseInvert", phaseInvertToggle);
 
-    // U5/R5: initial three-view selection via the hub (restored or slot 0).
     selectBand(selectedBand);
+    lastLatencySamples = processor.getLatencySamples();
+    startTimerHz(4);
 }
 
 EquinoxEditor::~EquinoxEditor() {
+    stopTimer();
     setLookAndFeel(nullptr);
 }
 
 void EquinoxEditor::paint(Graphics& g) {
-    g.fillAll(Colour(eqxui::surfaceViewport));   // U6/R9 token (was 0xff14161a -> Spatial viewport #12161C)
-    // OWNER DIRECTIVE 2026-11-02: modern global bar — the bottom 26 px reads as
-    // its own chrome strip (surface.chrome token + top hairline), so the
-    // bottom-docked band menu stacked directly above it scans as a distinct,
-    // intentional dock instead of a panel glued to a flat background.
-    const int barY = getHeight() - 26;
+    g.fillAll(Colour(eqxui::surfaceViewport));
+
+    // ---- Top Header Bar (34 px): FREQTHINGS · Dynamic EQ + live latency pill ----
     g.setColour(Colour(eqxui::surfaceChrome));
-    g.fillRect(0, barY, getWidth(), 26);
+    g.fillRect(0, 0, getWidth(), kTopBarH);
+    g.setColour(Colour(eqxui::borderHairline));
+    g.drawLine(0.0f, float(kTopBarH) - 0.5f, float(getWidth()), float(kTopBarH) - 0.5f, 1.0f);
+
+    // Brand badge pill
+    const Rectangle<float> brandPill(10.0f, 6.0f, 88.0f, 22.0f);
+    g.setColour(Colour(eqxui::secondaryContainer));
+    g.fillRoundedRectangle(brandPill, 11.0f);
+    g.setColour(Colour(eqxui::onSecondaryContainer));
+    g.setFont(eqxui::uiFont(11.5f));
+    g.drawText("FREQTHINGS", brandPill.toNearestInt(), Justification::centred, false);
+
+    // Plugin title
+    g.setColour(Colour(eqxui::textPrimary));
+    g.setFont(eqxui::uiFont(14.0f));
+    g.drawText("Dynamic EQ", 108, 6, 130, 22, Justification::centredLeft, false);
+
+    // Live latency pill (left of collapse button)
+    const int lat = processor.getLatencySamples();
+    const String latText = lat > 0 ? (String(lat) + String(CharPointer_UTF8(" smp \xc2\xb7 Spectral")))
+                                   : String(CharPointer_UTF8("0 smp \xc2\xb7 Zero-Latency"));
+    const Rectangle<float> latPill(float(getWidth() - 270), 6.0f, 146.0f, 22.0f);
+    g.setColour(Colour(eqxui::surfaceContainer));
+    g.fillRoundedRectangle(latPill, 11.0f);
+    g.setColour(Colour(lat > 0 ? eqxui::accentUi : eqxui::borderHairline).withAlpha(lat > 0 ? 0.55f : 0.9f));
+    g.drawRoundedRectangle(latPill.reduced(0.5f), 11.0f, 1.0f);
+    g.setColour(Colour(lat > 0 ? eqxui::accentUi : eqxui::textSecondary));
+    g.setFont(eqxui::tabularFont(11.5f));
+    g.drawText(latText, latPill.toNearestInt(), Justification::centred, false);
+
+    // ---- Bottom Global Bar (30 px) ----
+    const int barY = getHeight() - kGlobalBarH;
+    g.setColour(Colour(eqxui::surfaceChrome));
+    g.fillRect(0, barY, getWidth(), kGlobalBarH);
     g.setColour(Colour(eqxui::borderHairline));
     g.drawLine(0.0f, float(barY) + 0.5f, float(getWidth()), float(barY) + 0.5f, 1.0f);
-    // global-bar label for the output gain slider
-    // U7 collision fix: the label used to be drawn 12 px ABOVE the bar
-    // (getHeight()-38), bleeding into the band-menu zone directly over the
-    // slider and colliding with the menu's bottom "tracking …" readout. It now
-    // lives INSIDE the 26 px bar, and resized() reserves that label zone before
-    // the slider.
-    g.setColour(Colour(eqxui::textSecondary));   // U6/R9 token (was 0xff9aa3b0)
-    g.setFont(eqxui::uiFont(eqxui::kFontFloor)); // U7: modern sans (11 px floor kept)
-    g.drawText("Output Gain (dB)", 8, barY + 7, 140, 12, Justification::centredLeft, false);
+    g.setColour(Colour(eqxui::textSecondary));
+    g.setFont(eqxui::uiFont(12.0f));
+    g.drawText("Output Gain", 10, barY + 6, 86, 18, Justification::centredLeft, false);
 }
 
 void EquinoxEditor::resized() {
     auto r = getLocalBounds();
-    auto global = r.removeFromBottom(26);
-    global.removeFromLeft(150);                   // U7: in-bar label zone (see paint) — no longer overlaps the menu
-    outGainSlider.setBounds(global.removeFromLeft(240));
-    autoGainToggle.setBounds(global.removeFromLeft(110));
-    phaseInvertToggle.setBounds(global.removeFromLeft(120));
-    analyzerToggle.setBounds(global.removeFromLeft(100));
 
-    // OWNER DIRECTIVE 2026-11-02 (tab-list follow-up): the band list is gone
-    // as a right rail — numbered tabs ride in a strip directly above the
-    // docked menu, at the SAME width, and the spectrum takes the FULL editor
-    // width. Carve order from one rect: menu row, then tab row, then the
-    // spectrum remainder — the strip can never overlap menu or spectrum.
-    if (controls.isDetached()) { display.setBounds(r); return; }
-    controls.setBounds(r.getX(), jmax(r.getY(), r.getBottom() - kPanelH),
-                       r.getWidth(), kPanelH);
-    auto aboveMenu = r;
-    aboveMenu.removeFromBottom(kPanelH);
-    bandTabs.setBounds(aboveMenu.getX(),
-                       jmax(aboveMenu.getY(), aboveMenu.getBottom() - BandTabStrip::kTabH),
-                       aboveMenu.getWidth(), BandTabStrip::kTabH);
-    auto spectrum = aboveMenu;
-    spectrum.removeFromBottom(BandTabStrip::kTabH);
-    display.setBounds(spectrum);
+    // Top bar
+    auto topBar = r.removeFromTop(kTopBarH);
+    collapseButton.setBounds(topBar.getRight() - 114, 5, 104, 24);
+
+    // Bottom global bar
+    auto global = r.removeFromBottom(kGlobalBarH);
+    global.removeFromLeft(98);
+    outGainSlider.setBounds(global.removeFromLeft(250).reduced(0, 3));
+    global.removeFromLeft(12);
+    autoGainToggle.setBounds(global.removeFromLeft(112));
+    phaseInvertToggle.setBounds(global.removeFromLeft(122));
+    analyzerToggle.setBounds(global.removeFromLeft(102));
+
+    // Right inspector pane (expanded 320 px or collapsed 40 px mini-rail)
+    if (controls.isDetached())
+    {
+        bandTabs.setVisible(false);
+        display.setBounds(r);
+    }
+    else if (rackCollapsed)
+    {
+        bandTabs.setVisible(true);
+        controls.setVisible(false);
+        auto rail = r.removeFromRight(BandTabStrip::kRailW);
+        bandTabs.setBounds(rail);
+        display.setBounds(r);
+    }
+    else
+    {
+        bandTabs.setVisible(true);
+        controls.setVisible(true);
+        auto rightPane = r.removeFromRight(BandControls::kRackW + 16).reduced(8, 8);
+        bandTabs.setBounds(rightPane.removeFromTop(BandTabStrip::kTabH));
+        rightPane.removeFromTop(8);
+        controls.setBounds(rightPane);
+        display.setBounds(r);
+    }
+
+    // Concept D: Floating frosted-glass Band Filter HUD centered near the bottom of EQDisplay
+    const int hudW = jmin(BandControls::kHudW, jmax(320, display.getWidth() - 28));
+    const int hudH = BandControls::kHudH;
+    const int hudX = display.getX() + (display.getWidth() - hudW) / 2;
+    const int hudY = jmax(display.getY() + 36, display.getBottom() - hudH - 14);
+    controls.getFilterHud().setBounds(hudX, hudY, hudW, hudH);
+    controls.getFilterHud().toFront(false);
+
     canvasArea = r;
-    controls.toFront(true);
-    bandTabs.toFront(true);
 }

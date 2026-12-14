@@ -21,9 +21,15 @@ BandTabStrip::BandTabStrip(EquinoxProcessor& p) : proc(p)
     startTimerHz(15);   // same cadence as the old rail / BandControls state poll
 }
 
+void BandTabStrip::setVerticalMode(bool vertical)
+{
+    if (verticalMode == vertical) return;
+    verticalMode = vertical;
+    refreshNow();
+}
+
 void BandTabStrip::relayout()
 {
-    const int w = getWidth();
     const int n = used;   // ONLY the active bands occupy the strip
 
     if (n == 0)
@@ -32,10 +38,35 @@ void BandTabStrip::relayout()
         return;
     }
 
-    // Try the no-arrow layout first: no arrow zones reserved. The "+" chip is
-    // ALWAYS reserved (right of the tabs, left of the readout) — it is the
-    // strip's control surface, not a band numeral.
-    const int usableAll = w - 2 * kPad - kCapW - kChipW - kTabGap;
+    if (verticalMode)
+    {
+        const int h = getHeight();
+        // Reserve top expand button (42 px), bottom "+" chip (34 px), and DYN/PT status badges (56 px)
+        const int usableAll = h - 42 - 34 - 56 - 8;
+        const int pillH = 28;
+        const int gap = 5;
+        if (usableAll >= n * (pillH + gap))
+        {
+            arrows = false;
+            visibleN = n;
+            tabW = pillH;
+        }
+        else
+        {
+            arrows = true;
+            const int usable = jmax(pillH, usableAll - 2 * (22 + kTabGap));
+            visibleN = jmax(1, (usable + gap) / (pillH + gap));
+            tabW = pillH;
+        }
+        setFirstVisible(firstVis);
+        return;
+    }
+
+    const int w = getWidth();
+    // Horizontal card mode (top of expanded right inspector pane):
+    // Capacity readout ("4 / 24") sits in the header row above, so the full
+    // width minus padding & "+" chip belongs to the active band pills.
+    const int usableAll = w - 2 * kPad - kChipW - kTabGap;
     if (usableAll >= n * (kTabMinW + kTabGap))
     {
         arrows   = false;
@@ -61,32 +92,61 @@ void BandTabStrip::setFirstVisible(int v)
 void BandTabStrip::scrollLeft()  { setFirstVisible(firstVis - jmax(1, visibleN - 1)); refreshNow(); }
 void BandTabStrip::scrollRight() { setFirstVisible(firstVis + jmax(1, visibleN - 1)); refreshNow(); }
 
-Rectangle<int> BandTabStrip::leftArrowRect() const  { return { kPad, 3, kArrowW, kTabH - 6 }; }
+Rectangle<int> BandTabStrip::expandChipRect() const
+{
+    return { (getWidth() - 28) / 2, 8, 28, 28 };
+}
+
+Rectangle<int> BandTabStrip::leftArrowRect() const
+{
+    if (verticalMode) return { (getWidth() - 28) / 2, 42, 28, 22 };
+    return { kPad, kPillRowY, kArrowW, kPillRowH };
+}
+
 Rectangle<int> BandTabStrip::addChipRect() const
 {
-    return { getWidth() - kPad - kCapW - kTabGap - kChipW, 3, kChipW, kTabH - 6 };
+    if (verticalMode)
+    {
+        const int shown = visibleCount();
+        const int y = tabsStartY() + shown * (28 + 5) + (arrows ? 26 : 0);
+        return { (getWidth() - 28) / 2, jmin(getHeight() - 88, y), 28, 28 };
+    }
+    return { getWidth() - kPad - kChipW, kPillRowY, kChipW, kPillRowH };
 }
+
 Rectangle<int> BandTabStrip::rightArrowRect() const
 {
+    if (verticalMode)
+    {
+        const int shown = visibleCount();
+        const int y = tabsStartY() + shown * (28 + 5);
+        return { (getWidth() - 28) / 2, y, 28, 22 };
+    }
     const auto chip = addChipRect();
-    return { chip.getX() - kTabGap - kArrowW, 3, kArrowW, kTabH - 6 };
+    return { chip.getX() - kTabGap - kArrowW, kPillRowY, kArrowW, kPillRowH };
 }
 
 Rectangle<int> BandTabStrip::tabRectFor(int visibleIndex) const
 {
-    return { tabsStartX() + visibleIndex * (tabW + kTabGap), 3, tabW, kTabH - 6 };
+    if (verticalMode)
+        return { (getWidth() - 28) / 2, tabsStartY() + visibleIndex * (28 + 5), 28, 28 };
+    return { tabsStartX() + visibleIndex * (tabW + kTabGap), kPillRowY, tabW, kPillRowH };
 }
 
 int BandTabStrip::tabIndexAt(int x) const
 {
-    if (arrows && (leftArrowRect().contains(x, kTabH / 2) || rightArrowRect().contains(x, kTabH / 2)))
+    return tabIndexAtPoint({ x, verticalMode ? tabsStartY() + 14 : kPillRowY + kPillRowH / 2 });
+}
+
+int BandTabStrip::tabIndexAtPoint(Point<int> pt) const
+{
+    if (arrows && (leftArrowRect().contains(pt) || rightArrowRect().contains(pt)))
         return -1;
-    const int rel = x - tabsStartX();
-    if (rel < 0) return -1;
-    const int vi = rel / (tabW + kTabGap);
-    if (vi >= visibleCount()) return -1;
-    if (rel - vi * (tabW + kTabGap) > tabW) return -1;   // landed in a gap
-    return usedBands[firstVis + vi];   // slot -> the ACTIVE band it holds
+    const int shown = visibleCount();
+    for (int s = 0; s < shown; ++s)
+        if (tabRectFor(s).contains(pt))
+            return usedBands[firstVis + s];
+    return -1;
 }
 
 void BandTabStrip::resized() { refreshNow(); }
@@ -146,23 +206,50 @@ String BandTabStrip::capacityText() const
 void BandTabStrip::paint(Graphics& g)
 {
     const int w = getWidth();
+    const int h = getHeight();
 
-    // M3 top-rounded container card (kRadiusMedium = 12 px) docked above the band sheet.
-    Path card;
-    card.addRoundedRectangle(0.0f, 0.0f, float(w), float(kTabH) + eqxui::kRadiusMedium, eqxui::kRadiusMedium);
-    g.setColour(Colour(eqxui::surfaceChrome));
-    g.fillPath(card);
-    g.setColour(Colour(eqxui::borderHairline));
-    Path top;
-    top.addRoundedRectangle(0.5f, 0.5f, float(w) - 1.0f, float(kTabH) + eqxui::kRadiusMedium - 1.0f, eqxui::kRadiusMedium);
-    g.strokePath(top, PathStrokeType(1.0f));
+    if (verticalMode)
+    {
+        // Collapsed 40 px vertical mini-rail
+        g.setColour(Colour(eqxui::surfaceChrome));
+        g.fillRect(getLocalBounds());
+        g.setColour(Colour(eqxui::borderHairline));
+        g.drawLine(0.5f, 0.0f, 0.5f, float(h), 1.0f);
 
-    // capacity readout, reserved right end (tabular digits)
-    g.setFont(eqxui::tabularFont(11.0f));
-    g.setColour(Colour(eqxui::textSecondary));
-    g.drawText(capacityText(), w - kPad - kCapW, 8, kCapW, 14, Justification::centredRight);
+        // Top expand button ("<")
+        {
+            const auto ex = expandChipRect().toFloat();
+            g.setColour(Colour(eqxui::surfaceContainerHigh));
+            g.fillRoundedRectangle(ex, ex.getHeight() * 0.5f);
+            g.setColour(Colour(eqxui::borderHairline));
+            g.drawRoundedRectangle(ex.reduced(0.5f), ex.getHeight() * 0.5f, 1.0f);
+            const float cx = ex.getCentreX(), cy = ex.getCentreY();
+            Path chev;
+            chev.startNewSubPath(cx + 3.0f, cy - 5.0f);
+            chev.lineTo(cx - 3.0f, cy);
+            chev.lineTo(cx + 3.0f, cy + 5.0f);
+            g.setColour(Colour(eqxui::accentUi));
+            g.strokePath(chev, PathStrokeType(eqxui::kGlyphStroke, PathStrokeType::curved, PathStrokeType::rounded));
+        }
+    }
+    else
+    {
+        // Expanded right-pane BANDS M3 card
+        const auto card = getLocalBounds().toFloat();
+        g.setColour(Colour(eqxui::surfacePanel));
+        g.fillRoundedRectangle(card, eqxui::kRadiusMedium);
+        g.setColour(Colour(eqxui::borderHairline));
+        g.drawRoundedRectangle(card.reduced(0.5f), eqxui::kRadiusMedium, 1.0f);
 
-    // "+" add-band chip: M3 tonal full-pill button (secondaryContainer fill when room)
+        // Header row: "BANDS" left, "4 / 24" right
+        g.setFont(eqxui::uiFont(12.0f));
+        g.setColour(Colour(eqxui::textSecondary));
+        g.drawText("BANDS", kPad, 5, 80, 16, Justification::centredLeft);
+        g.setFont(eqxui::tabularFont(12.0f));
+        g.drawText(capacityText(), w - kPad - kCapW, 5, kCapW, 16, Justification::centredRight);
+    }
+
+    // "+" add-band chip: M3 tonal full-pill button
     {
         const auto chip = addChipRect().toFloat();
         const float pillR = chip.getHeight() * 0.5f;
@@ -171,15 +258,15 @@ void BandTabStrip::paint(Graphics& g)
         g.fillRoundedRectangle(chip, pillR);
         g.setColour(Colour(eqxui::borderHairline));
         g.drawRoundedRectangle(chip.reduced(0.5f), pillR, 1.0f);
-        g.setFont(eqxui::uiFont(14.0f));
+        g.setFont(eqxui::uiFont(16.0f));
         g.setColour(Colour(can ? eqxui::onSecondaryContainer : eqxui::textDim));
         g.drawText("+", addChipRect(), Justification::centred);
     }
 
-    // scroll arrows (M3 tonal pill icon buttons, shown only when tabs overflow)
+    // scroll arrows (shown only when active tabs overflow)
     if (arrows)
     {
-        auto drawArrow = [&g](const Rectangle<int>& a, bool pointLeft, bool enabled)
+        auto drawArrow = [&g, vert = verticalMode](const Rectangle<int>& a, bool pointPrev, bool enabled)
         {
             const auto af = a.toFloat();
             const float pillR = af.getHeight() * 0.5f;
@@ -193,16 +280,24 @@ void BandTabStrip::paint(Graphics& g)
             g.setColour(enabled ? Colour(eqxui::textPrimary) : Colour(eqxui::textDim));
             const float cx = float(a.getCentreX()), cy = float(a.getCentreY());
             Path chevron;
-            if (pointLeft) { chevron.startNewSubPath(cx + 4.0f, cy - 5.5f); chevron.lineTo(cx - 3.5f, cy); chevron.lineTo(cx + 4.0f, cy + 5.5f); }
-            else           { chevron.startNewSubPath(cx - 4.0f, cy - 5.5f); chevron.lineTo(cx + 3.5f, cy); chevron.lineTo(cx - 4.0f, cy + 5.5f); }
+            if (vert)
+            {
+                if (pointPrev) { chevron.startNewSubPath(cx - 4.5f, cy + 2.5f); chevron.lineTo(cx, cy - 2.5f); chevron.lineTo(cx + 4.5f, cy + 2.5f); }
+                else           { chevron.startNewSubPath(cx - 4.5f, cy - 2.5f); chevron.lineTo(cx, cy + 2.5f); chevron.lineTo(cx + 4.5f, cy - 2.5f); }
+            }
+            else
+            {
+                if (pointPrev) { chevron.startNewSubPath(cx + 3.5f, cy - 5.0f); chevron.lineTo(cx - 3.0f, cy); chevron.lineTo(cx + 3.5f, cy + 5.0f); }
+                else           { chevron.startNewSubPath(cx - 3.5f, cy - 5.0f); chevron.lineTo(cx + 3.0f, cy); chevron.lineTo(cx - 3.5f, cy + 5.0f); }
+            }
             g.strokePath(chevron, PathStrokeType(eqxui::kGlyphStroke, PathStrokeType::curved, PathStrokeType::rounded));
         };
         drawArrow(leftArrowRect(),  true,  leftArrowEnabled());
         drawArrow(rightArrowRect(), false, rightArrowEnabled());
     }
 
-    // tabs: M3 full-pill (stadium) navigation indicators colored by band hue
-    g.setFont(eqxui::tabularFont(13.0f));
+    // Active band numeral pills
+    g.setFont(eqxui::tabularFont(14.0f));
     const int shown = visibleCount();
     for (int s = 0; s < shown; ++s)
     {
@@ -213,22 +308,49 @@ void BandTabStrip::paint(Graphics& g)
 
         if (t.selected)
         {
-            // M3 active indicator pill: filled with the band's frequency hue
             g.setColour(t.hue);
             g.fillRoundedRectangle(tb, pillR);
-            g.setColour(Colour(0xff071018));   // dark ink on hue: >= 4.5:1 for every palette stop
+            g.setColour(Colour(0xff071018));
             g.drawText(String(band + 1), tabRectFor(s), Justification::centred);
         }
         else
         {
-            // M3 inactive tonal pill + hue numeral + rounded underline pip
             g.setColour(Colour(eqxui::surfaceContainer));
             g.fillRoundedRectangle(tb, pillR);
+            g.setColour(t.hue.withAlpha(0.35f));
+            g.drawRoundedRectangle(tb.reduced(0.5f), pillR, 1.0f);
             g.setColour(t.hue);
             g.drawText(String(band + 1), tabRectFor(s), Justification::centred);
-            g.setColour(t.hue.withAlpha(0.65f));
-            g.fillRoundedRectangle(tb.getX() + 8.0f, tb.getBottom() - 2.5f, tb.getWidth() - 16.0f, 2.0f, 1.0f);
         }
+    }
+
+    // Bottom DYN / PT live status indicators in collapsed vertical rail
+    if (verticalMode && h > 120)
+    {
+        auto& apvts = proc.getAPVTS();
+        auto* dynP = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(selected, "dyn"));
+        auto* trkP = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(selected, "track"));
+        auto* typP = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(selected, "type"));
+        auto* shpP = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(selected, "bellshape"));
+        const bool dynOn = dynP != nullptr && dynP->load() > 0.5f;
+        const int rawT = typP ? int(typP->load()) : 0;
+        const int shp  = shpP ? int(shpP->load()) : 0;
+        const bool isSpec = (rawT == int(eqx::BandType::AsymBell)) || (rawT == int(eqx::BandType::Bell) && shp == 1);
+        const bool ptOn   = isSpec && trkP != nullptr && trkP->load() > 0.5f;
+
+        auto drawBadge = [&](int y, const char* label, bool on, Colour c)
+        {
+            const Rectangle<float> br(4.0f, float(y), float(w - 8), 20.0f);
+            g.setColour(on ? c.withAlpha(0.20f) : Colour(eqxui::surfaceContainer));
+            g.fillRoundedRectangle(br, 6.0f);
+            g.setColour(on ? c.withAlpha(0.70f) : Colour(eqxui::borderHairline));
+            g.drawRoundedRectangle(br.reduced(0.5f), 6.0f, 1.0f);
+            g.setFont(eqxui::uiFont(10.5f));
+            g.setColour(on ? c : Colour(eqxui::textDim));
+            g.drawText(label, br.toNearestInt(), Justification::centred);
+        };
+        drawBadge(h - 52, "DYN", dynOn, Colour(eqxui::stateAmber));
+        drawBadge(h - 28, "PT",  ptOn,  Colour(0xff4cd98c));
     }
 }
 
@@ -254,7 +376,13 @@ int BandTabStrip::addNextFreeBand()
 
 void BandTabStrip::mouseDown(const MouseEvent& e)
 {
-    if (addChipRect().contains(e.position.toInt()))
+    const auto pt = e.position.toInt();
+    if (verticalMode && expandChipRect().contains(pt))
+    {
+        if (onExpandRequested) onExpandRequested();
+        return;
+    }
+    if (addChipRect().contains(pt))
     {
         const int band = addNextFreeBand();
         if (band >= 0)
@@ -266,21 +394,23 @@ void BandTabStrip::mouseDown(const MouseEvent& e)
     }
     if (arrows)
     {
-        if (leftArrowRect().contains(e.position.toInt()))  { if (leftArrowEnabled())  scrollLeft();  return; }
-        if (rightArrowRect().contains(e.position.toInt())) { if (rightArrowEnabled()) scrollRight(); return; }
+        if (leftArrowRect().contains(pt))  { if (leftArrowEnabled())  scrollLeft();  return; }
+        if (rightArrowRect().contains(pt)) { if (rightArrowEnabled()) scrollRight(); return; }
     }
     dragAnchorFirst = firstVis;
-    dragAnchorX = int(e.position.getX());
-    const int band = tabIndexAt(int(e.position.getX()));
+    dragAnchorX = pt.x;
+    dragAnchorY = pt.y;
+    const int band = tabIndexAtPoint(pt);
     if (band >= 0 && onBandSelected)
         onBandSelected(band);   // -> hub -> showSelectedBand pushes back (C5 contract)
 }
 
 void BandTabStrip::mouseDrag(const MouseEvent& e)
 {
-    const int dx = int(e.position.getX()) - dragAnchorX;
-    const int step = tabW + kTabGap;
-    setFirstVisible(dragAnchorFirst - (dx >= 0 ? dx / step : -((-dx + step - 1) / step)));
+    const int delta = verticalMode ? (int(e.position.getY()) - dragAnchorY)
+                                   : (int(e.position.getX()) - dragAnchorX);
+    const int step = verticalMode ? (28 + 5) : (tabW + kTabGap);
+    setFirstVisible(dragAnchorFirst - (delta >= 0 ? delta / step : -((-delta + step - 1) / step)));
     refreshNow();   // tabAt() flags must be current immediately after a scroll page (probe + hover invariant)
 }
 

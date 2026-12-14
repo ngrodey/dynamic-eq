@@ -46,6 +46,12 @@ struct BandTabStrip : public juce::Component, public juce::Timer
     void showSelectedBand(int band);         // highlight tab + auto-scroll it into view (no re-fire)
     int  selectedBand() const noexcept { return selected; }
 
+    // Concept D collapsible right pane: horizontal card at top of expanded
+    // 320 px rack, or vertical 40 px mini-rail when collapsed.
+    void setVerticalMode(bool vertical);
+    bool isVerticalMode() const noexcept { return verticalMode; }
+    std::function<void()> onExpandRequested; // clicked expand chevron in collapsed vertical rail
+
     // Fires ONLY on a user tab click -> hub.
     std::function<void(int)> onBandSelected;
 
@@ -60,14 +66,18 @@ struct BandTabStrip : public juce::Component, public juce::Timer
     int addNextFreeBand();
 
     // ---- geometry constants (paint/resized/probe share these) ----
-    static constexpr int kTabH    = 32;   // strip height (row above the docked menu; unslop 4px scale)
-    static constexpr int kTabMinW = 34;   // a numeral pill never shrinks below this
-    static constexpr int kTabMaxW = 56;   // ...nor stretches past this when very wide
-    static constexpr int kTabGap  = 4;
-    static constexpr int kArrowW  = 24;   // each scroll arrow's hit zone
-    static constexpr int kPad     = 8;    // strip end padding
-    static constexpr int kCapW    = 64;   // capacity readout ("4 / 24") reserved at right
-    static constexpr int kChipW   = 24;   // "+" add-band chip, left of the readout (always present; on the 4 px scale)
+    static constexpr int kTabH      = 66;   // expanded right-pane BANDS card height (header + pill row)
+    static constexpr int kRailW     = 40;   // collapsed vertical mini-rail width
+    static constexpr int kHeaderH   = 22;   // "BANDS" + "4 / 24" header row inside expanded card
+    static constexpr int kPillRowY  = 28;   // y of horizontal pill row inside expanded card
+    static constexpr int kPillRowH  = 28;   // height of horizontal pill row
+    static constexpr int kTabMinW   = 32;   // a numeral pill never shrinks below this
+    static constexpr int kTabMaxW   = 44;   // ...nor stretches past this when very wide
+    static constexpr int kTabGap    = 4;
+    static constexpr int kArrowW    = 22;   // each scroll arrow's hit zone
+    static constexpr int kPad       = 10;   // strip end padding
+    static constexpr int kCapW      = 60;   // capacity readout ("4 / 24") in header right
+    static constexpr int kChipW     = 28;   // "+" add-band chip (full pill)
 
     struct TabState
     {
@@ -95,18 +105,22 @@ struct BandTabStrip : public juce::Component, public juce::Timer
     int  bandAtSlot(int slot) const { return (slot >= 0 && slot < used) ? usedBands[slot] : -1; }
     juce::String capacityText() const;      // "4 / 24"
     int  tabIndexAt(int x) const;           // hit-test seam: band under strip-local x, -1 if none/arrow/gap
+    int  tabIndexAtPoint(juce::Point<int> pt) const; // supports both horizontal and vertical modes
+    juce::Rectangle<int> expandChipRect() const;     // vertical rail top expand button
 
     // Arrow paging (also what the painted arrows invoke on click).
     void scrollLeft();
     void scrollRight();
 
 private:
-    void relayout();                          // visibleN / tabW / arrows from current width
+    void relayout();                          // visibleN / tabW / arrows from current width/height
     int  tabsStartX() const noexcept { return kPad + (arrows ? kArrowW + kTabGap : 0); }
+    int  tabsStartY() const noexcept { return 42 + (arrows ? 22 + kTabGap : 0); }
     juce::Rectangle<int> tabRectFor(int visibleIndex) const;
     void setFirstVisible(int v);
 
     EquinoxProcessor& proc;
+    bool verticalMode = false;
     int selected = 0;
     int firstVis = 0;   // (accessor: firstVisible() — distinct names: a same-name member+function collides, C2365)
     int visibleN = eqx::kMaxBands;
@@ -115,7 +129,7 @@ private:
     int used = 0;
     int usedBands[eqx::kMaxBands] = {};   // ascending band indices of ACTIVE bands (the strip's real list)
     std::vector<TabState> tabs;
-    int dragAnchorFirst = 0, dragAnchorX = 0;
+    int dragAnchorFirst = 0, dragAnchorX = 0, dragAnchorY = 0;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(BandTabStrip)
 };

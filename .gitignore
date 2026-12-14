@@ -1,6 +1,7 @@
 # Build outputs & cached FetchContent dependencies (CMake/JUCE artefacts)
 build/
 .deps/
+dist/
 out/
 .cache/
 .vs/

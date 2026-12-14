@@ -48,51 +48,85 @@ void Dial::mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails
 
 void Dial::paint(juce::Graphics& g) {
     const auto r = getLocalBounds().toFloat();
-    const uigeom::DialFace face = uigeom::dialFace(r);   // pure split: verbatim cx/top/radius/cy/a0/a1 math
-    const float cx = face.cx, radius = face.radius, cy = face.cy;
-    const float a0 = face.a0, a1 = face.a1;
-    const float av = uigeom::dialAngle(face, norm_);
+    const float a0 = 0.75f * juce::MathConstants<float>::pi;   // bottom-left (-135 deg)
+    const float a1 = 2.25f * juce::MathConstants<float>::pi;   // bottom-right (+135 deg)
+    const float av = a0 + (a1 - a0) * float(norm_);
+    const float halfPi = juce::MathConstants<float>::halfPi;   // trig -> JUCE Path::addArc frame
 
-    // EQX-ARC-1 fix (card t_937adece; proven by V1 card t_2783c2af against
-    // JUCE 9.0.4 juce_Path.h): Path::addArc angles are ABSOLUTE radians
-    // measured clockwise with 0 at the top-centre of the ellipse ("where 0
-    // is the top-centre"; the last angle is an end angle, not a sweep, and
-    // values > 2*Pi are intended for multi-turn spans), while uigeom's
-    // dialFace/dialAngle angles are trig-convention radians consumed via
-    // cos/sin (0 at 3 o'clock). The old code passed RELATIVE sweeps
-    // (a1 - a0 / av - a0) as absolute end angles -> degenerate phantom arcs;
-    // and startAsNewSubPath=false on an empty path left the subpath open, so
-    // the stroker connected from the path origin (0,0) to the arc point ->
-    // the band-coloured slash across the face and hub. Convert with
-    // theta_juce = theta_trig + pi/2 and start each arc as a new subpath:
-    // the track now spans the full 270deg band (1.25pi -> 2.75pi through
-    // 2*pi at 12 o'clock) and the value arc grows from the same start with
-    // norm, degenerating to zero length (no phantom) at norm 0.
-    const float halfPi = juce::MathConstants<float>::halfPi;   // trig -> JUCE frame
-    juce::Path trackArc, valueArc;
-    trackArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0 + halfPi, a1 + halfPi, true);
-    valueArc.addArc(cx - radius, cy - radius, radius * 2.0f, radius * 2.0f, a0 + halfPi, av + halfPi, true);
-    g.setColour(juce::Colour(eqxui::borderControl));   // M3 outlineVariant track with rounded caps
-    g.strokePath(trackArc, juce::PathStrokeType(2.5f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    g.setColour(colour_);
-    g.strokePath(valueArc, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-    // Value indicator (open UI issue #1 / P-4 fix; C6 anatomy per D2 R2):
-    // the old pointer line ran radius-7 -> radius+2, crossing the 2.5/3.0px
-    // arcs stroked at radius, and inherited the band palette colour set for
-    // the value arc above -- a loud coloured "slash" across the dial face.
-    // Now: a neutral text-class chrome tick OUTSIDE the arc only (rounded
-    // caps, radius+1 -> radius+5; its path never crosses radius toward the
-    // face), plus a 2px hub dot at the dial centre. The -135..+135deg angle
-    // mapping (av) and the arc/ring styling are unchanged.
-    juce::Path valueTick;
-    valueTick.startNewSubPath(cx + (radius + 1.0f) * std::cos(av), cy + (radius + 1.0f) * std::sin(av));
-    valueTick.lineTo(cx + (radius + 5.0f) * std::cos(av), cy + (radius + 5.0f) * std::sin(av));
-    g.setColour(juce::Colour(eqxui::chromeInk));   // U6/R9 token: value unchanged — T-D classifier anchor (chroma 0.06)
-    g.strokePath(valueTick, juce::PathStrokeType(eqxui::kGlyphStroke, juce::PathStrokeType::mitered, juce::PathStrokeType::rounded));   // unslop: one glyph stroke (eqxui token; same 2.0 px weight)
-    g.fillEllipse(cx - 1.0f, cy - 1.0f, 2.0f, 2.0f);
-    // value text under the dial: modern sans + 'tnum' tabular figures, no readout jitter
+    // Reserve bottom row for the tabular readout pill; centre the knob in the upper area.
+    const float textH = 18.0f;
+    const float knobAreaH = juce::jmax(20.0f, r.getHeight() - textH - 2.0f);
+    const float cx = r.getCentreX();
+    const float cy = r.getY() + knobAreaH * 0.5f + 1.0f;
+    const float arcR = juce::jmax(8.0f, std::min(r.getWidth(), knobAreaH) * 0.5f - 6.0f);
+
+    // 1. 11-tick radial graduation ring around the 270-degree sweep
+    for (int k = 0; k <= 10; ++k) {
+        const float t = float(k) / 10.0f;
+        const float ang = a0 + (a1 - a0) * t;
+        const bool active = (t <= float(norm_) + 1e-4f) && (norm_ > 0.002 || k == 0);
+        const bool major  = (k == 0 || k == 5 || k == 10);
+        const float rIn   = arcR + 2.6f;
+        const float rOut  = arcR + (major ? 5.6f : 4.4f);
+        g.setColour(active ? colour_.withAlpha(0.90f) : juce::Colour(0xff3d4654));
+        g.drawLine(cx + rIn * std::cos(ang), cy + rIn * std::sin(ang),
+                   cx + rOut * std::cos(ang), cy + rOut * std::sin(ang),
+                   major ? 1.4f : 1.0f);
+    }
+
+    // 2. Recessed 270-degree track arc
+    juce::Path trackArc;
+    trackArc.addArc(cx - arcR, cy - arcR, arcR * 2.0f, arcR * 2.0f, a0 + halfPi, a1 + halfPi, true);
+    g.setColour(juce::Colour(eqxui::borderControl).withAlpha(0.80f));
+    g.strokePath(trackArc, juce::PathStrokeType(2.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+
+    // 3. Dual-layer glowing LED value arc (soft outer halo + crisp core)
+    if (norm_ > 0.002) {
+        juce::Path valueArc;
+        valueArc.addArc(cx - arcR, cy - arcR, arcR * 2.0f, arcR * 2.0f, a0 + halfPi, av + halfPi, true);
+        g.setColour(colour_.withAlpha(0.24f));
+        g.strokePath(valueArc, juce::PathStrokeType(6.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour(colour_);
+        g.strokePath(valueArc, juce::PathStrokeType(2.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    }
+
+    // 4. Recessed dark bezel
+    const float bezelR = juce::jmax(5.0f, arcR - 3.0f);
+    g.setColour(juce::Colour(0xff0b0f15));
+    g.fillEllipse(cx - bezelR, cy - bezelR, bezelR * 2.0f, bezelR * 2.0f);
+    g.setColour(juce::Colour(0xff252e3b));
+    g.drawEllipse(cx - bezelR, cy - bezelR, bezelR * 2.0f, bezelR * 2.0f, 1.0f);
+
+    // 5. Metallic vertical-gradient knob cap + specular rim
+    const float capR = juce::jmax(4.0f, bezelR - 1.8f);
+    juce::ColourGradient capGrad(juce::Colour(0xff343f4f), cx, cy - capR,
+                                 juce::Colour(0xff161c24), cx, cy + capR, false);
+    g.setGradientFill(capGrad);
+    g.fillEllipse(cx - capR, cy - capR, capR * 2.0f, capR * 2.0f);
+    g.setColour(juce::Colour(0x6668778c));
+    g.drawEllipse(cx - capR + 0.5f, cy - capR + 0.5f, (capR - 0.5f) * 2.0f, (capR - 0.5f) * 2.0f, 1.0f);
+
+    // 6. Precision pointer notch on the cap + center hub dot
+    const float pIn  = capR * 0.28f;
+    const float pOut = juce::jmax(pIn + 2.0f, capR - 1.6f);
+    juce::Path pointer;
+    pointer.startNewSubPath(cx + pIn * std::cos(av), cy + pIn * std::sin(av));
+    pointer.lineTo(cx + pOut * std::cos(av), cy + pOut * std::sin(av));
+    g.setColour(colour_.withAlpha(0.38f));
+    g.strokePath(pointer, juce::PathStrokeType(4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     g.setColour(juce::Colour(eqxui::textPrimary));
-    g.setFont(eqxui::tabularFont(eqxui::kFontFloor + 5.0f));   // 16 px dial readout (+5 px readability)
-    g.drawText(display_, int(r.getX()), int(cy + radius - 1.0f), int(r.getWidth()), 17,
-               juce::Justification::centred, false);
+    g.strokePath(pointer, juce::PathStrokeType(eqxui::kGlyphStroke, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    g.setColour(juce::Colour(eqxui::chromeInk));
+    g.fillEllipse(cx - 1.1f, cy - 1.1f, 2.2f, 2.2f);
+
+    // 7. Tabular value readout pill underneath the dial (15 px legible tabular sans)
+    const auto pillW = juce::jmin(r.getWidth() - 2.0f, 84.0f);
+    const juce::Rectangle<float> pill(cx - pillW * 0.5f, r.getBottom() - textH, pillW, textH);
+    g.setColour(juce::Colour(eqxui::surfaceContainer).withAlpha(0.85f));
+    g.fillRoundedRectangle(pill, 6.0f);
+    g.setColour(juce::Colour(eqxui::borderHairline).withAlpha(0.75f));
+    g.drawRoundedRectangle(pill.reduced(0.5f), 6.0f, 0.8f);
+    g.setColour(juce::Colour(eqxui::textPrimary));
+    g.setFont(eqxui::tabularFont(eqxui::kFontFloor + 4.0f));   // 15 px crisp tabular readout
+    g.drawFittedText(display_, pill.toNearestInt().reduced(2, 0), juce::Justification::centred, 1);
 }
