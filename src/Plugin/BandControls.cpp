@@ -179,9 +179,9 @@ BandControls::BandControls(EquinoxProcessor& p) : proc(p), filterHud(*this) {
         trackVeils.back().veil->setOnHover([this, idx](bool entering, juce::ModifierKeys mods) { trackVeilHovered(idx, entering, mods); });
         trackVeils.back().veil->setAccessible(true);   // AC-A1 parity: reason text is the a11y surface
     };
-    addComboVeil(trackBox, kGroupTrack);
+    addComboVeil(trackBox, kGroupPitchTrack);
     addComboVeil(gateBox,  kGroupTrack);
-    addComboVeil(srcBox,   kGroupTrack);
+    addComboVeil(srcBox,   kGroupPitchTrack);
     for (auto& v : trackVeils) v.veil->toFront(false);   // veil strictly above its combo cell (JUCE Component::toFront; bringChildToFront is a Container, not Component, API)
 
     dynButton.onClick = [this] {
@@ -365,7 +365,8 @@ void BandControls::updateGroupStates() {
     if (typeUsesSlope(type))                       active |= kGroupSlope;
     if (isSpectralBellType(type))                  active |= kGroupAsymGate;
     if (dyn)                                       active |= kGroupDynamics;
-    if (isSpectralBellType(type))                  active |= kGroupTrack;   // UX2 TC-2: shipped predicate, never re-derived
+    if (isSpectralBellType(type))                  active |= kGroupTrack;
+    if (typeUsesPitchTrack(type))                  active |= kGroupPitchTrack;
 
     const bool maskChanged = active != activeGroups;
     const unsigned prevMask = activeGroups;   // applicability lane: classifier input
@@ -927,7 +928,7 @@ void BandControls::paint(Graphics& g) {
         g.setColour(Colour(eqxui::borderHairline));
         g.drawRoundedRectangle(card.reduced(0.5f), eqxui::kRadiusMedium, 1.0f);
 
-        const bool specOn = groupActive(kGroupTrack);
+        const bool specOn = groupActive(kGroupPitchTrack);
         g.setColour(specOn ? accent : Colour(eqxui::textDim));
         g.fillEllipse(10.0f, float(specY) + 14.0f, 7.0f, 7.0f);
         g.setColour(Colour(eqxui::textSecondary));
@@ -957,7 +958,7 @@ void BandControls::paint(Graphics& g) {
 // AND track > 0. On AsymBell the strings are byte-identical to the shipped
 // readout ("tracking <Hz> Hz" / "tracking...").
 String BandControls::trackingReadoutText() const {
-    if (! groupActive (kGroupTrack)) return String();
+    if (! groupActive (kGroupPitchTrack)) return String();
     if (int (rawParam (proc, band, "track")) <= 0) return String();
     const float pitch = proc.getTrackedPitchUi()[band];
     return pitch > 20.0f ? "tracking " + String (pitch, 1) + " Hz"

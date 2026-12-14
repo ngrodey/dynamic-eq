@@ -20,7 +20,7 @@ const std::vector<juce::String>& EquinoxProcessor::allParamIds() {
                                    "atk", "rel", "pmix", "type", "mode", "dyn", "en",
                                    "track", "gate", "asym", "grange", "sc", "bellshape" })
                 v.push_back(bandParamId(i, n));
-        for (const char* n : { "outGain", "autoGain", "phaseInvert" })
+        for (const char* n : { "outGain", "autoGain", "phaseInvert", "lowLatency" })
             v.push_back(juce::String(n));
         return v;
     }();
@@ -131,6 +131,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout EquinoxProcessor::createPara
         "autoGain", "Auto Gain", false));
     params.push_back(std::make_unique<AudioParameterBool>(
         "phaseInvert", "Phase Invert", false));
+    params.push_back(std::make_unique<AudioParameterBool>(
+        "lowLatency", "Low Latency", false));
 
     return { params.begin(), params.end() };
 }
@@ -227,6 +229,7 @@ void EquinoxProcessor::drainParams() {
     bank_.outputGainDb = apvts.getRawParameterValue("outGain")->load();
     bank_.autoGain     = dynamic_cast<AudioParameterBool*>(apvts.getParameter("autoGain"))->get();
     bank_.phaseInvert  = dynamic_cast<AudioParameterBool*>(apvts.getParameter("phaseInvert"))->get();
+    bank_.setLowLatency(apvts.getRawParameterValue("lowLatency")->load() > 0.5f);
     bank_.updateAutoGain();
 }
 

@@ -148,15 +148,19 @@ EquinoxEditor::EquinoxEditor(EquinoxProcessor& p)
     autoGainToggle.setButtonText("Auto Gain");
     phaseInvertToggle.setButtonText("Phase Invert");
     analyzerToggle.setButtonText("Analyzer");
+    lowLatencyToggle.setButtonText("Low Latency");
     analyzerToggle.setToggleState(true, dontSendNotification);
     analyzerToggle.onClick = [this] { display.setAnalyzerEnabled(analyzerToggle.getToggleState()); };
     addAndMakeVisible(autoGainToggle);
     addAndMakeVisible(phaseInvertToggle);
     addAndMakeVisible(analyzerToggle);
+    addAndMakeVisible(lowLatencyToggle);
     autoGainAtt = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment>(
         processor.getAPVTS(), "autoGain", autoGainToggle);
     phaseInvertAtt = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment>(
         processor.getAPVTS(), "phaseInvert", phaseInvertToggle);
+    lowLatencyAtt = std::make_unique<AudioProcessorValueTreeState::ButtonAttachment>(
+        processor.getAPVTS(), "lowLatency", lowLatencyToggle);
 
     selectBand(selectedBand);
     lastLatencySamples = processor.getLatencySamples();
@@ -192,8 +196,9 @@ void EquinoxEditor::paint(Graphics& g) {
 
     // Live latency pill (left of collapse button)
     const int lat = processor.getLatencySamples();
-    const String latText = lat > 0 ? (String(lat) + String(CharPointer_UTF8(" smp \xc2\xb7 Spectral")))
-                                   : String(CharPointer_UTF8("0 smp \xc2\xb7 Zero-Latency"));
+    const String latText = lat == 0   ? String(CharPointer_UTF8("0 smp \xc2\xb7 Zero-Latency"))
+                         : lat <= 384 ? (String(lat) + String(CharPointer_UTF8(" smp \xc2\xb7 Low-Lat")))
+                                      : (String(lat) + String(CharPointer_UTF8(" smp \xc2\xb7 Spectral")));
     const Rectangle<float> latPill(float(getWidth() - 270), 6.0f, 146.0f, 22.0f);
     g.setColour(Colour(eqxui::surfaceContainer));
     g.fillRoundedRectangle(latPill, 11.0f);
@@ -226,9 +231,10 @@ void EquinoxEditor::resized() {
     global.removeFromLeft(98);
     outGainSlider.setBounds(global.removeFromLeft(250).reduced(0, 3));
     global.removeFromLeft(12);
-    autoGainToggle.setBounds(global.removeFromLeft(112));
-    phaseInvertToggle.setBounds(global.removeFromLeft(122));
-    analyzerToggle.setBounds(global.removeFromLeft(102));
+    autoGainToggle.setBounds(global.removeFromLeft(108));
+    phaseInvertToggle.setBounds(global.removeFromLeft(118));
+    analyzerToggle.setBounds(global.removeFromLeft(98));
+    lowLatencyToggle.setBounds(global.removeFromLeft(118));
 
     // Right inspector pane (expanded 320 px or collapsed 40 px mini-rail)
     if (controls.isDetached())

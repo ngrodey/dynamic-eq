@@ -1050,6 +1050,86 @@ int main() {
                "t_929da0ce model-curve guard suite", fails16);
     }
 
+    // ---- Test 17: Low-Latency Spectral mode (512-pt FFT / 384 smp) ----
+    {
+        static EquinoxProcessor proc17;
+        proc17.setRateAndBufferSizeDetails(sr, block);
+        proc17.prepareToPlay(sr, block);
+        auto& a17 = proc17.getAPVTS();
+        auto set17 = [&](const juce::String& id, double v) {
+            auto* p = a17.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        set17("en0", 1.0); set17("freq0", 1000.0); set17("gain0", 6.0);
+        set17("q0", 4.0);  set17("bellshape0", 1.0); set17("lowLatency", 0.0);
+
+        auto sine1k = [&](int startSample, int n) {
+            AudioBuffer<float> b(2, n);
+            for (int i = 0; i < n; ++i) {
+                const double t = double(startSample + i) / sr;
+                const float s = float(0.5 * std::sin(2.0 * juce::MathConstants<double>::pi * 1000.0 * t));
+                b.setSample(0, i, s); b.setSample(1, i, s);
+            }
+            return b;
+        };
+        MidiBuffer m17;
+        for (int k = 0; k < 10; ++k) { auto b = sine1k(k * block, block); proc17.processBlock(b, m17); }
+        check("standard spectral latency = 768 smp", proc17.getLatencySamples(), 768.0, 0.0);
+
+        set17("lowLatency", 1.0);
+        for (int k = 10; k < 50; ++k) { auto b = sine1k(k * block, block); proc17.processBlock(b, m17); }
+        check("low-latency spectral latency = 384 smp", proc17.getLatencySamples(), 384.0, 0.0);
+        {
+            AudioBuffer<float> in = sine1k(50 * block, block);
+            AudioBuffer<float> inCopy(in);
+            proc17.processBlock(in, m17);
+            check("low-latency spectral +6 dB @1k", measureGainDb(inCopy, in), 6.0, 1.0);
+        }
+    }
+
+    // ---- Test 18: Zero-Latency Pitch Tracking on standard Bell band ----
+    {
+        static EquinoxProcessor proc18;
+        proc18.setRateAndBufferSizeDetails(sr, block);
+        proc18.prepareToPlay(sr, block);
+        auto& a18 = proc18.getAPVTS();
+        auto set18 = [&](const juce::String& id, double v) {
+            auto* p = a18.getParameter(id);
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(float(v)));
+        };
+        // Standard symmetric Bell (bellshape=0, type=0) parked at 1000 Hz, track=MIDI (2)
+        set18("en0", 1.0); set18("type0", 0.0); set18("bellshape0", 0.0);
+        set18("freq0", 1000.0); set18("gain0", 6.0); set18("q0", 4.0);
+        set18("track0", 2.0);
+
+        auto sine440 = [&](int startSample, int n) {
+            AudioBuffer<float> b(2, n);
+            for (int i = 0; i < n; ++i) {
+                const double t = double(startSample + i) / sr;
+                const float s = float(0.5 * std::sin(2.0 * juce::MathConstants<double>::pi * 440.0 * t));
+                b.setSample(0, i, s); b.setSample(1, i, s);
+            }
+            return b;
+        };
+        MidiBuffer m18;
+        m18.addEvent(juce::MidiMessage::noteOn(1, 69, juce::uint8(100)), 0);
+        for (int k = 0; k < 20; ++k) {
+            auto b = sine440(k * block, block);
+            MidiBuffer m;
+            if (k == 0) m = m18;
+            proc18.processBlock(b, m);
+        }
+        check("zero-latency Bell pitch track latency = 0 smp", proc18.getLatencySamples(), 0.0, 0.0);
+        check("zero-latency Bell MIDI tracked pitch = 440 Hz", proc18.getBank().trackedPitch(0), 440.0, 2.0);
+        {
+            AudioBuffer<float> in = sine440(20 * block, block);
+            AudioBuffer<float> inCopy(in);
+            MidiBuffer empty;
+            proc18.processBlock(in, empty);
+            check("zero-latency Bell MIDI boosts +6 dB @440", measureGainDb(inCopy, in), 6.0, 0.5);
+        }
+    }
+
     proc->releaseResources();
 
     printf(failures == 0 ? "\nALL PROCESSOR TESTS PASSED\n" : "\n%d PROCESSOR TEST(S) FAILED\n", failures);

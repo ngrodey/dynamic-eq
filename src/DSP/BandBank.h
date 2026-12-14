@@ -307,8 +307,28 @@ public:
     void setSpectralEngine(SpectralEngine* e) { engine_ = e; }
     bool isSpectral() const { return params.type == BandType::AsymBell; }
 
+    // Zero-latency biquad pitch tracking override: moves the Bell filter &
+    // dynamic detector to the tracked pitch via the existing 5 ms glitch-free
+    // crossfade without mutating params.freq.
+    void setTrackedFreq(double hz) {
+        if (hz <= 20.0 || isSpectral()) return;
+        if (trackedFreq_ <= 0.0 || std::fabs(std::log2(hz / trackedFreq_)) > 0.004) {
+            trackedFreq_ = hz;
+            rebuildTarget();
+        }
+    }
+    void clearTrackedFreq() {
+        if (trackedFreq_ > 0.0) {
+            trackedFreq_ = 0.0;
+            rebuildTarget();
+        }
+    }
+    double effectiveFreq() const { return (trackedFreq_ > 20.0 && !isSpectral()) ? trackedFreq_ : params.freq; }
+
     void setParams(const BandParams& p) {
         params = p;
+        if (params.type != BandType::Bell || params.track == 0 || !params.enabled)
+            trackedFreq_ = 0.0;
         rebuildTarget();          // retarget caches; crossfade makes it smooth
         env_.setTimeConstants(params.attackMs, params.releaseMs, fs_);
         gc_.set(params.thresholdDb, params.rangeDb);   // FX3: re-map restarts the knee deadband
@@ -475,10 +495,12 @@ public:
     // to slider changes with zero latency.
     double responseDb(double f) const {
         if (isSpectral()) {
-            if (specDirty_) {
+            const int fftN = engine_ ? engine_->fftSize() : SpectralEngine::kFft;
+            if (specDirty_ || cachedFftN_ != fftN) {
                 buildBandSpectrum(params.freq, params.asym, params.gainDb,
-                                  params.q, fs_, cachedSpec_);
+                                  params.q, fs_, cachedSpec_, fftN);
                 cachedTaps_ = kernelTapsFromSpectrum(cachedSpec_);
+                cachedFftN_ = fftN;
                 specDirty_ = false;
             }
             return evalBandResponseDbTaps(cachedTaps_, f, fs_, lastEng_);
@@ -557,9 +579,11 @@ private:
     double trimEngRef_ = 1.0;
     double engDev_     = 0.0;
     mutable bool specDirty_ = true;
+    mutable int  cachedFftN_ = SpectralEngine::kFft;
     mutable std::vector<std::complex<double>> cachedSpec_;
     mutable std::vector<std::complex<double>> cachedTaps_;   // impulse taps of cachedSpec_ (exact curve eval)
     double lastLevelDb_ = -200.0;
+    double trackedFreq_ = 0.0;
 
     static inline void blendCoeffs(const BiquadCoeffs& c0, const BiquadCoeffs& c1,
                                    double e, BiquadCoeffs& out) {
@@ -572,8 +596,10 @@ private:
 
     int fillCache(std::array<BiquadCoeffs, kMaxSections>& c0,
                   std::array<BiquadCoeffs, kMaxSections>& c1) const {
+        BandParams eff = params;
+        if (trackedFreq_ > 20.0 && !isSpectral()) eff.freq = trackedFreq_;
         std::vector<BiquadCoeffs> v0, v1;
-        addBandChainExtremes(v0, v1, params, fs_);
+        addBandChainExtremes(v0, v1, eff, fs_);
         const int n = static_cast<int>(v1.size());
         c0.fill(BiquadCoeffs{});
         c1.fill(BiquadCoeffs{});
@@ -582,7 +608,7 @@ private:
     }
 
     BiquadCoeffs detectorFilter() const {
-        const double f = std::clamp(params.freq, 10.0, fs_ * 0.499);
+        const double f = std::clamp(effectiveFreq(), 10.0, fs_ * 0.499);
         const double Q = std::clamp(params.q, 0.05, 36.0);
         switch (params.type) {
             case BandType::LowShelf:
@@ -664,24 +690,54 @@ public:
     SpectralEngine& getSpectral() { return spectral_; }
     const SpectralEngine& getSpectral() const { return spectral_; }
 
+    void setLowLatency(bool lowLat) { spectral_.setLowLatency(lowLat); }
+    bool isLowLatency() const { return spectral_.isLowLatency(); }
+
     void init(double fs) {
         fs_ = fs;
         spectral_.setSampleRate(fs);
-        for (int i = 0; i < kMaxBands; ++i) { bands[i].bankIndex = i; bands[i].init(fs); bands[i].setSpectralEngine(&spectral_); }
+        for (int i = 0; i < kMaxBands; ++i) {
+            bands[i].bankIndex = i;
+            bands[i].init(fs);
+            bands[i].setSpectralEngine(&spectral_);
+            biquadTrackers_[size_t(i)].setSampleRate(fs);
+            biquadTracked_[size_t(i)] = 0.0;
+            biquadMidiHz_[size_t(i)] = 0.0;
+        }
         updateAutoGain();
         appliedOutGain_ = gainTargetLin();   // FX1: a fresh bank starts AT its target (no startup ramp)
     }
     void setSampleRate(double fs) {
         fs_ = fs;
         spectral_.setSampleRate(fs);
-        for (int i = 0; i < kMaxBands; ++i) { bands[i].bankIndex = i; bands[i].setSampleRate(fs); bands[i].setSpectralEngine(&spectral_); }
+        for (int i = 0; i < kMaxBands; ++i) {
+            bands[i].bankIndex = i;
+            bands[i].setSampleRate(fs);
+            bands[i].setSpectralEngine(&spectral_);
+            biquadTrackers_[size_t(i)].setSampleRate(fs);
+            biquadTracked_[size_t(i)] = 0.0;
+            biquadMidiHz_[size_t(i)] = 0.0;
+        }
         updateAutoGain();
         appliedOutGain_ = gainTargetLin();   // FX1: rate change is not an audio-stream gain step
     }
 
-    // MIDI note-ons (from the host MIDI buffer) -> bands in MIDI track mode.
-    void injectMidiPitch(int i, double hz) { spectral_.setMidiPitch(i, hz); }
-    double trackedPitch(int i) const { return spectral_.trackedPitch(i); }
+    // MIDI note-ons (from the host MIDI buffer) -> bands in MIDI track mode
+    // (both Spectral Bell and zero-latency biquad Bell bands).
+    void injectMidiPitch(int i, double hz) {
+        spectral_.setMidiPitch(i, hz);
+        if (i >= 0 && i < kMaxBands && hz >= 20.0 && hz <= fs_ * 0.499) {
+            biquadMidiHz_[size_t(i)] = hz;
+            biquadTracked_[size_t(i)] = hz;
+        }
+    }
+    double trackedPitch(int i) const {
+        if (i < 0 || i >= kMaxBands) return 0.0;
+        if (bands[i].isSpectral()) return spectral_.trackedPitch(i);
+        if (bands[i].params.type == BandType::Bell && bands[i].params.track > 0)
+            return biquadTracked_[size_t(i)];
+        return 0.0;
+    }
 
     void setBandParams(int i, const BandParams& p) {
         if (i < 0 || i >= kMaxBands) return;
@@ -763,6 +819,30 @@ public:
         for (int i = 0; i < kMaxBands; ++i) {
             if (bands[i].isSpectral())
                 spectral_.setDynamicEngagement(i, bands[i].detectorEngagement());
+        }
+
+        // 1b. Zero-latency pitch tracking for standard biquad Bell bands:
+        //     feed per-band PitchTracker (Auto) or read MIDI pitch, then
+        //     smoothly retarget the biquad bell with 0 samples of added delay.
+        for (int b = 0; b < kMaxBands; ++b) {
+            const BandParams& bp = bands[b].params;
+            if (!bp.enabled || bp.type != BandType::Bell || bp.track == 0) {
+                biquadTracked_[size_t(b)] = 0.0;
+                continue;
+            }
+            double pitch = 0.0;
+            if (bp.track == 1) {
+                const double* src = (bp.sc == 1 && scL) ? scL : L;
+                for (int i = 0; i < n; ++i)
+                    biquadTrackers_[size_t(b)].processSample(src[i]);
+                pitch = biquadTrackers_[size_t(b)].frequency();
+            } else if (bp.track == 2) {
+                pitch = biquadMidiHz_[size_t(b)];
+            }
+            if (pitch > 20.0) {
+                biquadTracked_[size_t(b)] = pitch;
+                bands[b].setTrackedFreq(pitch);
+            }
         }
 
         // 2. biquad bands (AsymBell passes through untouched here)
@@ -900,6 +980,9 @@ private:
     double outPeakDb_ = -200.0;
     bool   autoGainDirty_ = true;
     SpectralEngine spectral_;
+    std::array<PitchTracker, kMaxBands> biquadTrackers_{};
+    std::array<double, kMaxBands> biquadTracked_{};
+    std::array<double, kMaxBands> biquadMidiHz_{};
     std::vector<double> scratchL_, scratchR_;   // spectral engine out staging
 };
 

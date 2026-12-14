@@ -331,12 +331,10 @@ void BandTabStrip::paint(Graphics& g)
         auto* dynP = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(selected, "dyn"));
         auto* trkP = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(selected, "track"));
         auto* typP = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(selected, "type"));
-        auto* shpP = apvts.getRawParameterValue(EquinoxProcessor::bandParamId(selected, "bellshape"));
         const bool dynOn = dynP != nullptr && dynP->load() > 0.5f;
         const int rawT = typP ? int(typP->load()) : 0;
-        const int shp  = shpP ? int(shpP->load()) : 0;
-        const bool isSpec = (rawT == int(eqx::BandType::AsymBell)) || (rawT == int(eqx::BandType::Bell) && shp == 1);
-        const bool ptOn   = isSpec && trkP != nullptr && trkP->load() > 0.5f;
+        const bool canTrack = (rawT == int(eqx::BandType::Bell)) || (rawT == int(eqx::BandType::AsymBell));
+        const bool ptOn     = canTrack && trkP != nullptr && trkP->load() > 0.5f;
 
         auto drawBadge = [&](int y, const char* label, bool on, Colour c)
         {

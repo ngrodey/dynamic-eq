@@ -122,27 +122,33 @@ inline void fftInplace(std::vector<std::complex<double>>& a, bool inverse) {
 // are one formula.
 // ---------------------------------------------------------------------------
 inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
-                              double fs, std::vector<std::complex<double>>& H) {
-    constexpr int N = 1024, K = 512;
+                              double fs, std::vector<std::complex<double>>& H,
+                              int fftSize = 1024) {
+    const int N = (fftSize == 512) ? 512 : 1024;
+    const int K = N / 2;
+    const double center   = double(K) * 0.5;          // 256 (N=1024) or 128 (N=512)
+    const double minSigma = (N == 512) ? 4.0 : 6.0;
+    const double maxSigma = (N == 512) ? 80.0 : 160.0;
+
     const double f0c = std::clamp(f0, 20.0, fs * 0.499);
     const double a = std::clamp(asym, 0.25, 4.0);
     const double G = std::pow(10.0, gainDb / 20.0);
 
     const double rawSigma = fs * std::clamp(q, 0.05, 36.0) / (2.0 * kPi * f0c);
-    double sigma = std::clamp(rawSigma, 6.0, 160.0);
-    double lam = 0.0, sigmaOne = 0.0;      // blend zone above the 160-tap cap (t_9d114a02)
-    if (rawSigma > 160.0) {
-        const double r = std::min((rawSigma - 160.0) / 200.0, 1.0);
+    double sigma = std::clamp(rawSigma, minSigma, maxSigma);
+    double lam = 0.0, sigmaOne = 0.0;      // blend zone above the maxSigma cap (t_9d114a02)
+    if (rawSigma > maxSigma) {
+        const double r = std::min((rawSigma - maxSigma) / 200.0, 1.0);
         lam = r * r * (3.0 - 2.0 * r);                // smoothstep 0 -> 1
-        sigmaOne = std::min(rawSigma, 160.0);         // one-sided decay keeps the 160-tap support
+        sigmaOne = std::min(rawSigma, maxSigma);      // one-sided decay keeps the half-frame support
     }
 
     std::vector<double> bell(size_t(K), 0.0);
     double sum = 0.0;
     for (int n = 0; n < K; ++n) {
-        const double x = double(n) - 256.0;
+        const double x = double(n) - center;
         const double s = x >= 0.0 ? sigma / a : sigma * a;   // narrow above f0
-        const double w = 0.5 + 0.5 * std::cos(kPi * x / 256.0);   // raised-cosine: 1 at centre, 0 at edges
+        const double w = 0.5 + 0.5 * std::cos(kPi * x / center);   // raised-cosine: 1 at centre, 0 at edges
         double val = std::exp(-0.5 * (x / s) * (x / s))
                    * std::cos(2.0 * kPi * f0c * x / fs) * w;
         if (lam > 0.0) {
@@ -160,7 +166,7 @@ inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
     fftInplace(B, false);
 
     // At bin k0 the delta and the (symmetric-centred) bell share the same
-    // 256-sample delay phase, so |H(k0)| = 1 + t*|B(k0)| = G.
+    // center-sample delay phase, so |H(k0)| = 1 + t*|B(k0)| = G.
     const int k0 = std::clamp(int(f0c * N / fs + 0.5), 1, N / 2);
     const double bmag = std::abs(B[size_t(k0)]);
     double t;
@@ -169,7 +175,7 @@ inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
     } else {
         // Blended bell: delta and bell no longer share phase at k0, so solve
         // |D(k0) + t*B(k0)|^2 = G^2 for t >= 0 (quadratic; positive root).
-        const double ang0 = -2.0 * kPi * 256.0 * k0 / N;
+        const double ang0 = -2.0 * kPi * center * k0 / N;
         const std::complex<double> B0 = B[size_t(k0)];
         const double c = std::cos(ang0) * B0.real() + std::sin(ang0) * B0.imag();
         const double bb = bmag * bmag;
@@ -178,7 +184,7 @@ inline void buildBandSpectrum(double f0, double asym, double gainDb, double q,
 
     H.assign(size_t(N), std::complex<double>(0.0, 0.0));
     for (int k = 0; k < N; ++k) {
-        const double ang = -2.0 * kPi * 256.0 * k / N;       // delta@256 spectrum
+        const double ang = -2.0 * kPi * center * k / N;      // delta@center spectrum
         H[size_t(k)] = std::complex<double>(std::cos(ang), std::sin(ang)) + t * B[size_t(k)];
     }
 }
@@ -328,11 +334,15 @@ inline double gateEngagement(double pitchHz, double f0, double rangeSemis, int g
 // ---------------------------------------------------------------------------
 class SpectralEngine {
 public:
-    static constexpr int kFft   = 1024;   // frame size
-    static constexpr int kHop   = 512;    // 50% overlap
+    static constexpr int kFft   = 1024;   // standard frame size
+    static constexpr int kHop   = 512;    // 50% overlap (standard)
     static constexpr int kKern  = 512;    // kernel taps (centred at 256)
     static constexpr int kMaxBands = 24;
-    static constexpr int kLatency = 768;  // frame-aligned OLA group delay
+    static constexpr int kLatency = 768;  // standard frame-aligned OLA group delay (16 ms @ 48 kHz)
+
+    static constexpr int kFftLowLat     = 512;   // low-latency frame size
+    static constexpr int kHopLowLat     = 256;   // 50% overlap (low-latency)
+    static constexpr int kLatencyLowLat = 384;   // low-latency OLA group delay (8 ms @ 48 kHz)
 
     struct BandCfg {
         bool   enabled   = false;
@@ -363,8 +373,8 @@ public:
             outRing_[ch].assign(kHop, 0.0);
         }
         pendN_ = emitPos_ = 0;
-        spec_.assign(kMaxBands, std::vector<std::complex<double>>(kFft, { 1.0, 0.0 }));
-        taps_.assign(kMaxBands, std::vector<std::complex<double>>(kFft, { 0.0, 0.0 }));
+        spec_.assign(kMaxBands, std::vector<std::complex<double>>(size_t(fftN_), { 1.0, 0.0 }));
+        taps_.assign(kMaxBands, std::vector<std::complex<double>>(size_t(fftN_), { 0.0, 0.0 }));
         for (auto& t : taps_) t[0] = { 1.0, 0.0 };   // identity spectrum <-> delta kernel
         cfg_.assign(kMaxBands, BandCfg{});
         kernelF0_.assign(kMaxBands, 0.0);
@@ -374,8 +384,29 @@ public:
         appliedEng_.assign(kMaxBands, 0.0);
         dirty_.assign(kMaxBands, true);
         for (auto& t : trackers_) t.setSampleRate(fs);
-        engLerp_ = 1.0 - std::exp(-(kHop / fs_) / 0.008);   // ~8 ms gate/eng slew
+        engLerp_ = 1.0 - std::exp(-(hopN_ / fs_) / 0.008);   // ~8 ms gate/eng slew
     }
+    void setLowLatency(bool lowLat) {
+        if (lowLat == lowLatency_) return;
+        lowLatency_ = lowLat;
+        fftN_ = lowLatency_ ? kFftLowLat : kFft;
+        hopN_ = lowLatency_ ? kHopLowLat : kHop;
+        for (int ch = 0; ch < 2; ++ch) {
+            std::fill(ring_[ch].begin(), ring_[ch].end(), 0.0);
+            std::fill(pend_[ch].begin(), pend_[ch].end(), 0.0);
+            std::fill(outRing_[ch].begin(), outRing_[ch].end(), 0.0);
+        }
+        pendN_ = emitPos_ = 0;
+        for (int b = 0; b < kMaxBands; ++b) {
+            if (size_t(b) < spec_.size()) spec_[size_t(b)].assign(size_t(fftN_), { 1.0, 0.0 });
+            if (size_t(b) < taps_.size()) { taps_[size_t(b)].assign(size_t(fftN_), { 0.0, 0.0 }); taps_[size_t(b)][0] = { 1.0, 0.0 }; }
+            if (size_t(b) < dirty_.size()) dirty_[size_t(b)] = true;
+        }
+        if (fs_ > 0.0)
+            engLerp_ = 1.0 - std::exp(-(hopN_ / fs_) / 0.008);
+    }
+    bool isLowLatency() const { return lowLatency_; }
+    int fftSize() const { return fftN_; }
     void reset() {
         for (int ch = 0; ch < 2; ++ch) {
             std::fill(ring_[ch].begin(), ring_[ch].end(), 0.0);
@@ -407,7 +438,7 @@ public:
         for (const auto& c : cfg_) if (c.enabled) return true;
         return false;
     }
-    int latencySamples() const { return kLatency; }
+    int latencySamples() const { return lowLatency_ ? kLatencyLowLat : kLatency; }
     double trackedPitch(int i) const { return (i >= 0 && i < kMaxBands) ? tracked_[i] : 0.0; }
     double bandEngagement(int i) const { return (i >= 0 && i < kMaxBands) ? appliedEng_[i] : 0.0; }
     // UX1-D1 RT-2 (card t_b0ffe0cd): the live getter kernelFreqHz() is KILLED —
@@ -441,8 +472,8 @@ public:
             pend_[1][size_t(pendN_)] = inR[i];
             outL[i] = outRing_[0][size_t(emitPos_)];
             outR[i] = outRing_[1][size_t(emitPos_)];
-            if (++emitPos_ >= kHop) emitPos_ = 0;
-            if (++pendN_ >= kHop) {
+            if (++emitPos_ >= hopN_) emitPos_ = 0;
+            if (++pendN_ >= hopN_) {
                 pendN_ = 0;
                 shiftAndFill();
                 updateBands();
@@ -527,6 +558,9 @@ public:
 
 private:
     double fs_ = 0.0;
+    bool lowLatency_ = false;
+    int fftN_ = kFft;
+    int hopN_ = kHop;
     int pendN_ = 0, emitPos_ = 0;
     double engLerp_ = 0.7;
     std::vector<double> ring_[2], pend_[2], outRing_[2];
@@ -545,8 +579,8 @@ private:
     void shiftAndFill() {
         for (int ch = 0; ch < 2; ++ch) {
             auto& r = ring_[ch];
-            for (int i = 0; i < kHop; ++i) r[size_t(i)] = r[size_t(i + kHop)];
-            for (int i = 0; i < kHop; ++i) r[size_t(kHop + i)] = pend_[ch][size_t(i)];
+            for (int i = 0; i < hopN_; ++i) r[size_t(i)] = r[size_t(i + hopN_)];
+            for (int i = 0; i < hopN_; ++i) r[size_t(hopN_ + i)] = pend_[ch][size_t(i)];
         }
     }
 
@@ -565,7 +599,7 @@ private:
             const double kf = (c.track > 0 && tracked_[b] > 0.0) ? tracked_[b] : c.baseFreq;
             if (dirty_[b] || kernelF0_[b] <= 0.0 ||
                 std::fabs(std::log2(kf / kernelF0_[b])) > 0.004) {
-                buildBandSpectrum(kf, c.asym, c.gainDb, c.q, fs_, spec_[size_t(b)]);
+                buildBandSpectrum(kf, c.asym, c.gainDb, c.q, fs_, spec_[size_t(b)], fftN_);
                 taps_[size_t(b)] = kernelTapsFromSpectrum(spec_[size_t(b)]);
                 kernelF0_[b] = kf;
                 dirty_[b] = false;
@@ -580,38 +614,27 @@ private:
         }
     }
 
-    // Frame-aligned overlap-add: convolve the 1024-sample frame with every
-    // active band (spectral product = series), emit samples 512..1023 only.
-    // A dynamic band engaged by e contributes (1-e)*D[k] + e*H[k] — dry and wet
-    // both carry the kernel's 256-sample delay, so a partially engaged bell
-    // cannot comb-cancel against itself (defect D1 / card t_30706543). Kernels
-    // stay localised within half the frame (sigma_t <= 160 taps), which is what
-    // makes this circular convolution alias-free.
     void runHop() {
-        xbuf_.assign(size_t(kFft), std::complex<double>(0.0, 0.0));
+        xbuf_.assign(size_t(fftN_), std::complex<double>(0.0, 0.0));
         for (int ch = 0; ch < 2; ++ch) {
-            for (int i = 0; i < kFft; ++i) xbuf_[size_t(i)] = ring_[ch][size_t(i)];
+            for (int i = 0; i < fftN_; ++i) xbuf_[size_t(i)] = ring_[ch][size_t(i)];
             fftInplace(xbuf_, false);
             for (int b = 0; b < kMaxBands; ++b) {
                 const double e = appliedEng_[b];
                 if (!cfg_[b].enabled || e <= 1e-6) continue;   // e=0 -> identity
                 const auto& H = spec_[size_t(b)];
                 if (e >= 1.0 - 1e-6) {
-                    // Full depth: the cached kernel already IS the blend at e=1.
-                    for (int k = 0; k < kFft; ++k)
+                    for (int k = 0; k < fftN_; ++k)
                         xbuf_[size_t(k)] *= H[size_t(k)];
                 } else {
-                    // Partial engagement (dynamic OR spectral gate): exactly the
-                    // blend the GUI curve evaluates through evalBandResponseDb()
-                    // -> audio and curve cannot disagree (defect D1).
-                    for (int k = 0; k < kFft; ++k)
+                    for (int k = 0; k < fftN_; ++k)
                         xbuf_[size_t(k)] *= blendEngagedKernel(H[size_t(k)], k, e);
                 }
             }
             fftInplace(xbuf_, true);
-            const double invN = 1.0 / kFft;
-            for (int i = 0; i < kHop; ++i)
-                outRing_[ch][size_t(i)] = xbuf_[size_t(kHop + i)].real() * invN;
+            const double invN = 1.0 / fftN_;
+            for (int i = 0; i < hopN_; ++i)
+                outRing_[ch][size_t(i)] = xbuf_[size_t(hopN_ + i)].real() * invN;
         }
     }
 };

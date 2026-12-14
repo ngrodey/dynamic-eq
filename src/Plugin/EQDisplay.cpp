@@ -1214,17 +1214,13 @@ double EQDisplay::probeDbToY(double db) const {
 // AC-TP8); never a new ad-hoc type test.
 double EQDisplay::displayCenter(int band, const eqx::BandParams& bp) const {
     if (band >= 0 && band < eqx::kMaxBands
-        && BandControls::isSpectralBellType(int (bp.type)) && bp.track > 0
+        && BandControls::typeUsesPitchTrack(int (bp.type)) && bp.track > 0
         && processor.getTrackedPitchUi()[band] > 0.0f) return double(processor.getTrackedPitchUi()[band]);
     return double(bp.freq);
 }
 
-// UX1 TP-5 ghost visibility rule (gate-mode-independent per the approved review
-// caveat on card t_43435339): AsymBell && track>0 && trackedUi>0 &&
-// |log2(trackedUi/parked)| > 0.004 — the same 4.8-cent threshold the engine's
-// kernel-retune rule uses (SpectralEngine.h). Decoration-only; no hit targets.
 bool EQDisplay::asymGhostVisible(int band, const eqx::BandParams& bp) const {
-    if (!BandControls::isSpectralBellType(int (bp.type)) || bp.track <= 0) return false;
+    if (!BandControls::typeUsesPitchTrack(int (bp.type)) || bp.track <= 0) return false;
     const float t = processor.getTrackedPitchUi()[band];
     if (t <= 0.0f) return false;
     return std::abs(std::log2(double(t) / double(bp.freq))) > 0.004;

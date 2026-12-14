@@ -60,9 +60,9 @@ private:
 
     // global bar
     juce::Slider outGainSlider;
-    juce::ToggleButton autoGainToggle, phaseInvertToggle, analyzerToggle;
+    juce::ToggleButton autoGainToggle, phaseInvertToggle, analyzerToggle, lowLatencyToggle;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> outGainAtt;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> autoGainAtt, phaseInvertAtt;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> autoGainAtt, phaseInvertAtt, lowLatencyAtt;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EquinoxEditor)
 };

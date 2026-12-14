@@ -157,7 +157,8 @@ struct BandControls : public juce::Component, public juce::Timer
         // engine (03-grounding TG17-TG27) — active iff the shipped
         // isSpectralBellType predicate holds (single source of truth; never
         // re-derive the type test).
-        kGroupTrack    = 1u << 6,   // track + gate + src combos — Spectral Bell only
+        kGroupTrack      = 1u << 6,   // gate combo — Spectral Bell only
+        kGroupPitchTrack = 1u << 7,   // track + src combos — Bell (0-latency) & Spectral Bell
     };
 
     // Single source of truth for the rules — public so U3b/U5/U6 lanes gate
@@ -167,6 +168,8 @@ struct BandControls : public juce::Component, public juce::Timer
                 || typeValue == 7; }                 // + TiltShelf (BandType idx)
     static bool isSpectralBellType(int typeValue) noexcept
         { return typeValue == 10; }                  // BandType::AsymBell
+    static bool typeUsesPitchTrack(int typeValue) noexcept
+        { return typeValue == 0 || typeValue == 10; } // Bell (0-latency biquad) + Spectral Bell
     // t_07089206 (dead-dial audit): freq/gain/Q applicability per band type,
     // grounded in designFullChain's consumption matrix (src/DSP/BandBank.h).
     static bool typeUsesFreq(int typeValue) noexcept
@@ -191,7 +194,7 @@ struct BandControls : public juce::Component, public juce::Timer
     // groupActive(kGroupTrack) / the trackVeils registry, never via this
     // legacy mask. The mask u4 reads stays byte-stable (11 states, zero test
     // edits); trackVeils' own group bit still drives the veil loop.
-    unsigned activeGroupMask() const noexcept { return activeGroups & ~kGroupTrack; }
+    unsigned activeGroupMask() const noexcept { return activeGroups & ~(kGroupTrack | kGroupPitchTrack); }
 
     // Ghost-veil overlay painted OVER a dial cell of an inapplicable group.
     // The veil is z-ordered above its dial (added after it in the ctor): a
